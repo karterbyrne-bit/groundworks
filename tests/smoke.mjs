@@ -137,6 +137,8 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.locator('select[data-p="facade.look"]').selectOption("brick"); await page.waitForTimeout(300);
   await page.locator('select[data-p="facade.winLook"]').selectOption("big"); await page.waitForTimeout(300);
   check(await page.evaluate(() => { const f = window.__gw.state().bowl.facade; return f.windows === .75 && f.winSize === 1.5; }), "on brick, the Windows menu sets how many windows and how big");
+  await page.locator('select[data-p="facade.street"]').selectOption("brick"); await page.waitForTimeout(300);
+  check((await page.evaluate(() => window.__gw.state().bowl.facade.street)) === "brick" && errors.length === 0, "the street level can be red brick under a different wall above");
   await page.locator('select[data-p="facade.look"]').selectOption("glass"); await page.waitForTimeout(300);
   await page.click('#panes [data-pane="start"]');
 

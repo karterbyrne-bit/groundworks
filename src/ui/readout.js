@@ -187,8 +187,22 @@ let keptOpen = {};
 try { keptOpen = JSON.parse(localStorage.getItem("groundworks-open")) || {}; } catch(e) {}
 document.querySelectorAll("details[data-keep]").forEach(d => { const k = d.dataset.keep; if (k in keptOpen) d.open = !!keptOpen[k];
   d.addEventListener("toggle", () => { keptOpen[k] = d.open; try { localStorage.setItem("groundworks-open", JSON.stringify(keptOpen)); } catch(e) {} }); });
+/* What a change just did, for a few seconds above the count: "+2,400 places · +1,800 under cover". Changes made in a quick
+   run (a slider being dragged) add up from where the run started; loading a design, a preset or an undo shows nothing. */
+const delta = {el:null, base:null, t:0};
+function showDelta(wasQuiet){
+  const now = {n:LAST.total, c:LAST.covered || 0}, live = delta.el && !delta.el.hidden;
+  if (wasQuiet || !delta.last){ delta.last = now; return; }
+  const from = live ? delta.base : delta.last; delta.last = now;
+  const dn = now.n - from.n, dc = now.c - from.c; if (!dn && !dc) return;
+  if (!live) delta.base = from;
+  const part = (v, w) => v ? `<span class="${v > 0 ? "up" : "down"}">${v > 0 ? "+" : "−"}${fmt(Math.abs(v))}</span> ${w}` : "";
+  const el = delta.el || (delta.el = $("hudDelta")); el.innerHTML = [part(dn, "places"), part(dc, "under cover")].filter(Boolean).join(" · "); el.hidden = false;
+  clearTimeout(delta.t); delta.t = setTimeout(() => { el.hidden = true; }, 3500);
+}
 function updateHud(){
   if (!LAST) return;
+  showDelta(quiet);
   countTo($("hudCap"), LAST.total);
   const hard = LAST.issues.filter(i => i.cat !== "geo").length, geo = LAST.issues.length - hard;
   if (wasHard && !hard && !quiet) toast("✅ <b>Every check passes.</b> Fans can see the play and get out in time.");

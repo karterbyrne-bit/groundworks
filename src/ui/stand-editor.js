@@ -234,7 +234,7 @@ function renderEditor(){
         <p class="hint">The accent colours the trims, bands, ribs and fins.</p>
         ${!["brick", "timber", "deco", "concrete", "grid"].includes(FACADE_LOOKS[fac.look] ? fac.look : sty.look || "plain") ? `<p class="hint">This look has no windows of its own: pick brick, timber, art deco, concrete or windows all over to choose them.</p>` : (() => { const w = fac.windows == null ? 1 : fac.windows, z = fac.winSize || 1, near = Object.keys(WINDOW_LOOKS).sort((a, b) => { const d = k => Math.abs(WINDOW_LOOKS[k][1][0] - w) + Math.abs(WINDOW_LOOKS[k][1][1] - z); return d(a) - d(b); })[0];
           return pick("Windows", "facade.winLook", near, Object.fromEntries(Object.entries(WINDOW_LOOKS).map(([k, v]) => [k, v[0]]))); })()}
-        ${check("Glazed concourse along the ground floor", "facade.concourse", fac.concourse)}
+        ${pick("Street level", "facade.street", fac.street != null ? fac.street : fac.concourse ? "glass" : "", STREET_LEVELS)}
         <div class="row"><label for="facSign">Lettering</label><input type="text" id="facSign" data-p="facade.sign" maxlength="30" value="${esc(fac.sign || "")}" placeholder="e.g. YOUR CLUB" aria-label="Lettering"></div>
         ${fac.sign ? pick("Lettering goes", "facade.signAt", fac.signAt || "wall", {wall:"On the outside wall", roof:"Along the roof front"}) + colourPick("Lettering colour", "facade.signColour", fac.signColour, "#ffffff") : ""}
         ${check("Stair towers", "facade.towers", fac.towers)}${check("Entrance gates", "facade.gates", fac.gates)}${check("A grand main entrance: glass reception, canopy, forecourt with flags, ticket office and shop", "facade.mainEntrance", !!fac.mainEntrance)}
