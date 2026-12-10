@@ -135,6 +135,11 @@ function toast(msg, action, ms){
   return el;
 }
 window.gwToast = msg => toast(msg);
+/* A newer version has come down in the background (the live site opens on the copy kept from last time): offer it. */
+if (navigator.serviceWorker){ let told = false;
+  navigator.serviceWorker.addEventListener("message", e => { if (e.data === "groundworks-update" && !told){ told = true;
+    toast("<b>A new version of Stadio is ready.</b>", {label:"Reload", run:() => location.reload()}, 60000); } });
+  setTimeout(() => { const c = navigator.serviceWorker.controller; if (c) c.postMessage("groundworks-hello"); }, 1500); } // ask, in case the news came before this page was listening
 const UNDO = {label:"Undo", run:() => restore(hIdx - 1)};
 function flash(msg, action){ toast(msg, action === undefined && /Undo/.test(msg) ? UNDO : action); }
 function runFix(is){
