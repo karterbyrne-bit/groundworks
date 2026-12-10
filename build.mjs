@@ -60,7 +60,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Groundworks: build your own stadium</title>
+<title>Stadio: build your own stadium</title>
 <meta name="description" content="${DESC}">
 <meta name="theme-color" content="#eef1ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111714" media="(prefers-color-scheme: dark)">
@@ -69,7 +69,7 @@ const html = `<!doctype html>
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Groundworks: build your own stadium">
+<meta property="og:title" content="Stadio: build your own stadium">
 <meta property="og:description" content="${DESC}">
 <meta property="og:url" content="${SITE}">
 <meta property="og:image" content="${SITE}og.png">
