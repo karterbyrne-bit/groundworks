@@ -18,7 +18,12 @@ function syncLimits(){
 }
 
 /* ================= floors, site plot, layout ================= */
-$("kinds").innerHTML = Object.entries(KINDS).map(([k,o]) => `<button data-kind="${k}" aria-pressed="false">${o.label}</button>`).join("");
+/* Wrestleball is the owner's own sport, kept out of sight: it's only offered on a device where the site has been opened once
+   with ?wrestleball on the end of the address. Designs that already use it still open anywhere. */
+const WRESTLE_OK = (() => { try { if (/[?&]wrestleball\b/.test(location.search)) localStorage.setItem("groundworks-wrestleball", "1");
+  return localStorage.getItem("groundworks-wrestleball") === "1"; } catch(e) { return /[?&]wrestleball\b/.test(location.search); } })();
+if (!WRESTLE_OK) document.querySelectorAll('#presets [data-p="wrestle"]').forEach(b => b.remove());
+$("kinds").innerHTML = Object.entries(KINDS).filter(([k]) => WRESTLE_OK || k !== "wrestleball").map(([k,o]) => `<button data-kind="${k}" aria-pressed="false">${o.label}</button>`).join("");
 $("kinds").addEventListener("click", e => {
   const b = e.target.closest("[data-kind]"); if (!b) return;
   const k = KINDS[b.dataset.kind];
