@@ -19,9 +19,9 @@
   }
   var gl = hasWebGL();
   function fail(err){
-    if (!gl) return card("This device can't show the 3D view", "Groundworks needs 3D graphics (WebGL). Try an up-to-date Chrome, Safari, Firefox or Edge, and check hardware acceleration is switched on.", false);
+    if (!gl) return card("This device can't show the 3D view", "Stadio needs 3D graphics (WebGL). Try an up-to-date Chrome, Safari, Firefox or Edge, and check hardware acceleration is switched on.", false);
     if (!started && typeof THREE === "undefined") return card3d();
-    if (!started) return card("Groundworks couldn't start", "Something went wrong while loading. Reloading usually fixes it. If it keeps happening, start with a fresh design: your saved designs are kept.", true);
+    if (!started) return card("Stadio couldn't start", "Something went wrong while loading. Reloading usually fixes it. If it keeps happening, start with a fresh design: your saved designs are kept.", true);
     if (window.gwToast) window.gwToast("<b>Something went wrong.</b> Your design is saved. If anything looks odd, reload the page.");
   }
   /* The 3D engine is packed into this page, so it's missing only when the page itself didn't arrive in full

@@ -560,6 +560,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.waitForFunction(() => document.getElementById("welcome").open, null, {timeout:5000}).catch(() => {}); await page.click("#welcome .btn.primary").catch(() => {});
   const shown = sel => page.evaluate(s => { const e = document.querySelector(s); return !!(e && e.offsetParent); }, sel);
   check(await page.evaluate(() => document.body.classList.contains("simple")) && !(await shown('#panes [data-pane="details"]')), "\n  Simple mode hides the Details tab");
+  check((await page.locator("#help #reportLink").getAttribute("href")) === "mailto:stadio.stadiumapp@gmail.com", "Help has a Report a problem email link");
   check(!(await page.locator('[data-p="wrestle"]').count()) && !(await page.locator('[data-kind="wrestleball"]').count()), "Wrestleball isn't offered to an ordinary visitor (only with ?wrestleball on the address)");
   await page.click('#panes [data-pane="start"]');
   const inSimple = sel => page.evaluate(s => { const e = document.querySelector(s); return !!e && !e.closest(".adv"); }, sel);

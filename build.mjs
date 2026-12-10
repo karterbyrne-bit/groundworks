@@ -53,14 +53,14 @@ const outBody = dev ? body : body.replace(/\n\s+/g, "\n");
 
 // The address used in link previews. On Vercel it picks up the project's own address automatically.
 const SITE = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}/` : "https://karterbyrne-bit.github.io/groundworks/");
-const DESC = "Design your own 3D football stadium in the browser. Build stands tier by tier, add roofs and floodlights, and see capacity, sightlines and safety checks update live.";
+const DESC = "Design your dream football ground in 3D, free in your browser. Start from a real ground or a bare pitch, see the view from any seat, check capacity and safety as you build, and watch it under the lights in a kick-off flyover.";
 
 const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Groundworks: build your own stadium</title>
+<title>Stadio: build your own stadium</title>
 <meta name="description" content="${DESC}">
 <meta name="theme-color" content="#eef1ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111714" media="(prefers-color-scheme: dark)">
@@ -69,7 +69,7 @@ const html = `<!doctype html>
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Groundworks: build your own stadium">
+<meta property="og:title" content="Stadio: build your own stadium">
 <meta property="og:description" content="${DESC}">
 <meta property="og:url" content="${SITE}">
 <meta property="og:image" content="${SITE}og.png">

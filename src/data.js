@@ -333,7 +333,7 @@ function dropRemovedSports(s){
   delete s.cricket; delete s.ballpark; delete s.convert; return s; // (convertible grounds were taken out in November 2026: a design that had one opens set up for its own sport)
 }
 const noteSwappedSport = () => { if (!swappedSport) return;
-  toast(swappedSport === "tennis" ? "<b>Converting to tennis is switched off.</b> Groundworks no longer has tennis." : `<b>Switched to football.</b> This design used ${swappedSport}, which Groundworks no longer has.`); swappedSport = null; };
+  toast(swappedSport === "tennis" ? "<b>Converting to tennis is switched off.</b> Stadio no longer has tennis." : `<b>Switched to football.</b> This design used ${swappedSport}, which Stadio no longer has.`); swappedSport = null; };
 function upgradeCorners(s){
   dropRemovedSports(s);
   if (s && s.limits) for (const k in STANDARDS.minimum) if (s.limits[k] == null) s.limits[k] = STANDARDS[s.standard === "recommended" ? "recommended" : "minimum"][k]; // rules added since it was saved
