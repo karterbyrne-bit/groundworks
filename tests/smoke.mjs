@@ -13,7 +13,7 @@ const server = createServer((req, res) => {
   try { const body = readFileSync(new URL(path, root)); res.writeHead(200, { "content-type": types[path.split(".").pop()] || "application/octet-stream" }); res.end(body); }
   catch { res.writeHead(404); res.end(); }
 }).listen(0);
-const base = `http://localhost:${server.address().port}/`;
+const base = `http://localhost:${server.address().port}/`, unlocked = base + "?wrestleball"; // (the owner's view, with Wrestleball offered)
 
 let failures = 0;
 const check = (ok, what) => { console.log(`${ok ? "  ok  " : "  FAIL"} ${what}`); if (!ok) failures++; };
@@ -34,7 +34,7 @@ const quick = process.argv.includes("--quick");
   const ctx = await browser.newContext({ viewport: { width: 420, height: 480 } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(120000);
-  await page.goto(base, { timeout: 120000 });
+  await page.goto(unlocked, { timeout: 120000 });
   await page.waitForFunction(() => document.documentElement.classList.contains("ready") && !window.__gw.busy());
   const numbers = () => page.evaluate(() => ({ capacity: window.__gw.last().total, issues: window.__gw.last().issues.length }));
   const found = { default: await numbers() };
@@ -75,7 +75,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   page.on("request", r => { if (!r.url().startsWith(base) && !r.url().startsWith("data:")) external.push(r.url()); });
 
   const t0 = Date.now();
-  await page.goto(base, { timeout: 120000 });
+  await page.goto(unlocked, { timeout: 120000 });
   await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
   console.log(`        first frame after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   check(external.length === 0, "loads nothing from other websites" + (external.length ? `: ${external.join(", ")}` : ""));
@@ -558,6 +558,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.waitForFunction(() => document.getElementById("welcome").open, null, {timeout:5000}).catch(() => {}); await page.click("#welcome .btn.primary").catch(() => {});
   const shown = sel => page.evaluate(s => { const e = document.querySelector(s); return !!(e && e.offsetParent); }, sel);
   check(await page.evaluate(() => document.body.classList.contains("simple")) && !(await shown('#panes [data-pane="details"]')), "\n  Simple mode hides the Details tab");
+  check(!(await page.locator('[data-p="wrestle"]').count()) && !(await page.locator('[data-kind="wrestleball"]').count()), "Wrestleball isn't offered to an ordinary visitor (only with ?wrestleball on the address)");
   await page.click('#panes [data-pane="start"]');
   const inSimple = sel => page.evaluate(s => { const e = document.querySelector(s); return !!e && !e.closest(".adv"); }, sel);
   check(await shown("#shareBtn") && await shown("#imageBtn") && await inSimple('[data-keep="look-night"]') && await inSimple('[data-keep="look-night"] [data-fly="play"]'), "Simple shows Share, Save as image, and Night and spectacle with the kick-off flyover");
