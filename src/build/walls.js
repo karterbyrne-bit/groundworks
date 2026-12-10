@@ -1,5 +1,6 @@
 /* Façade looks. Each draws onto one stretch of outside wall from a to b (points on the ground), whose top runs from ya to
    yb, facing out along n. Everything stands slightly proud of the wall so it reads from the street and from the air. */
+const STREET_LEVELS = {"":"The same as the wall above", glass:"A glazed concourse under a canopy", brick:"Red brick, with arched ways in", stone:"Pale stone, under a cornice"};
 const FACADE_LOOKS = {brick:"Brick, with rows of windows", timber:"Painted timber", deco:"Art deco ribs", concrete:"Concrete bands",
   sheet:"Metal cladding with a club-colour stripe", fins:"Metal fins over a glazed concourse", glass:"Glass and steel (like Anfield's, on a big stand)", veil:"Perforated metal over glass (like Tottenham's)", grid:"Windows all over",
   exposed:"Exposed structure: raking beams, stair cores and open concourse bays", plain:"Plain wall"};
@@ -96,7 +97,10 @@ function dressWall(buf, look, wallKey, a, b, ya, yb, n, opt){
   const len = Math.hypot(b[0]-a[0], b[1]-a[1]); if (len < 0.5) return;
   opt = opt || {}; const dens = opt.windows == null ? 1 : opt.windows, wsz = opt.winSize || 1, buf0 = buf;
   buf = k => buf0(opt.accent && ACCENTS.has(k) ? tint(k, opt.accent) : k); // trims, bands and fins in the accent colour
-  const tg = [(b[0]-a[0])/len, (b[1]-a[1])/len], lo = Math.min(ya, yb), yl = opt.lift || 0; // over a road, nothing comes below the opening's top
+  const tg = [(b[0]-a[0])/len, (b[1]-a[1])/len], lo = Math.min(ya, yb);
+  // over a road, nothing comes below the opening's top; and with its own street level chosen, the look starts above that
+  const street = opt.street, bareBase = lo > 6 && !["fins", "glass", "exposed", "veil"].includes(look), streetTop = bareBase && street ? (street === "glass" ? 4.75 : 5.1) : 0;
+  let yl = Math.max(opt.lift || 0, streetTop);
   const P = (f, out) => [a[0] + (b[0]-a[0])*f + n[0]*out, a[1] + (b[1]-a[1])*f + n[1]*out];
   const Q = (p, y) => [p[0], y, p[1]];
   const top = f => ya + (yb - ya)*f;
@@ -209,7 +213,16 @@ function dressWall(buf, look, wallKey, a, b, ya, yb, n, opt){
     for (let k=0;k<cores;k++){ const d = (k + .5)*total/cores; if (!here(d)) continue; const fc = at(d); // stair cores: solid concrete towers with a slit of window up each
       block("concrete", fc - cwid, fc + cwid, 0, top(fc) + 1, 0, 3.4); panel("window", fc - .25/len, fc + .25/len, 1.5, Math.max(2, top(fc) - 1), 3.43); }
   }
-  if (opt.concourse && lo > 6 && look !== "fins" && look !== "glass" && look !== "exposed"){ // a glazed concourse along the ground floor, under a canopy
+  yl = opt.lift || 0; // the street level itself, from the ground up
+  if (street === "brick" && bareBase){ // a red-brick ground floor with round-arched ways in, under a stone band (a modern stand on an old base)
+    panel(textured("clad_historic", "brick"), 0, 1, .3, 4.6, .18); // (standing in front of whatever the look puts at street level)
+    for (let d = Math.ceil((s0 - 3)/6)*6 + 3; d < s0 + len; d += 6){ const fc = at(d); panel("void", fc - 1.1/len, fc + 1.1/len, .3, 2.7, .19); arch("trim", fc, 1.1, 2.7, 1, .15); }
+    ledge("trim", 4.6, 5, .35);
+  } else if (street === "stone" && bareBase){ // pale rusticated stone, its courses picked out, under a deep cornice
+    panel("trim", 0, 1, .3, 4.6, .18); for (let y = 1; y < 4.5; y += .7) panel("frame", 0, 1, y, y + .05, .185);
+    ledge("trim", 4.6, 5.1, .55);
+  }
+  if (street === "glass" && bareBase){ // a glazed concourse along the ground floor, under a canopy
     panel("window", 0, 1, .3, 4.4, .08); panel("glass", 0, 1, .3, 4.4, .5);
     for (let c=0;c<=cells(2.4);c++) rib("steel", c/cells(2.4), .12, .3, 4.4, .55);
     ledge("steel", 4.4, 4.75, 1.6);

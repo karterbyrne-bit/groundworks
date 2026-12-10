@@ -53,7 +53,7 @@ const outBody = dev ? body : body.replace(/\n\s+/g, "\n");
 
 // The address used in link previews. On Vercel it picks up the project's own address automatically.
 const SITE = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}/` : "https://karterbyrne-bit.github.io/groundworks/");
-const DESC = "Design your own 3D football stadium in the browser. Build stands tier by tier, add roofs and floodlights, and see capacity, sightlines and safety checks update live.";
+const DESC = "Design your dream football ground in 3D, free in your browser. Start from a real ground or a bare pitch, see the view from any seat, check capacity and safety as you build, and watch it under the lights in a kick-off flyover.";
 
 const html = `<!doctype html>
 <html lang="en">
