@@ -97,7 +97,10 @@ function dressWall(buf, look, wallKey, a, b, ya, yb, n, opt){
   const len = Math.hypot(b[0]-a[0], b[1]-a[1]); if (len < 0.5) return;
   opt = opt || {}; const dens = opt.windows == null ? 1 : opt.windows, wsz = opt.winSize || 1, buf0 = buf;
   buf = k => buf0(opt.accent && ACCENTS.has(k) ? tint(k, opt.accent) : k); // trims, bands and fins in the accent colour
-  const tg = [(b[0]-a[0])/len, (b[1]-a[1])/len], lo = Math.min(ya, yb), yl = opt.lift || 0; // over a road, nothing comes below the opening's top
+  const tg = [(b[0]-a[0])/len, (b[1]-a[1])/len], lo = Math.min(ya, yb);
+  // over a road, nothing comes below the opening's top; and with its own street level chosen, the look starts above that
+  const street = opt.street, bareBase = lo > 6 && !["fins", "glass", "exposed", "veil"].includes(look), streetTop = bareBase && street ? (street === "glass" ? 4.75 : 5.1) : 0;
+  let yl = Math.max(opt.lift || 0, streetTop);
   const P = (f, out) => [a[0] + (b[0]-a[0])*f + n[0]*out, a[1] + (b[1]-a[1])*f + n[1]*out];
   const Q = (p, y) => [p[0], y, p[1]];
   const top = f => ya + (yb - ya)*f;
@@ -210,7 +213,7 @@ function dressWall(buf, look, wallKey, a, b, ya, yb, n, opt){
     for (let k=0;k<cores;k++){ const d = (k + .5)*total/cores; if (!here(d)) continue; const fc = at(d); // stair cores: solid concrete towers with a slit of window up each
       block("concrete", fc - cwid, fc + cwid, 0, top(fc) + 1, 0, 3.4); panel("window", fc - .25/len, fc + .25/len, 1.5, Math.max(2, top(fc) - 1), 3.43); }
   }
-  const street = opt.street, bareBase = lo > 6 && look !== "fins" && look !== "glass" && look !== "exposed" && look !== "veil";
+  yl = opt.lift || 0; // the street level itself, from the ground up
   if (street === "brick" && bareBase){ // a red-brick ground floor with round-arched ways in, under a stone band (a modern stand on an old base)
     panel(textured("clad_historic", "brick"), 0, 1, .3, 4.6, .18); // (standing in front of whatever the look puts at street level)
     for (let d = Math.ceil((s0 - 3)/6)*6 + 3; d < s0 + len; d += 6){ const fc = at(d); panel("void", fc - 1.1/len, fc + 1.1/len, .3, 2.7, .19); arch("trim", fc, 1.1, 2.7, 1, .15); }
