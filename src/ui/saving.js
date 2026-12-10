@@ -98,6 +98,11 @@ async function readShareCode(code){
   if (code[0] === "z") bytes = await pipe(bytes, new DecompressionStream("deflate-raw"));
   return JSON.parse(new TextDecoder().decode(bytes));
 }
+/* Report a problem: an email to the maker, with a link to the design on screen (when it's short enough for an email link). */
+$("reportLink").addEventListener("click", async e => { e.preventDefault(); let link = "";
+  try { link = location.href.split("#")[0] + "#d=" + await shareCode(); } catch(err) {}
+  const body = "What happened, and what did you expect?\n\n\nPhone or computer, and which browser:\n\n" + (link && link.length < 1500 ? "The design I was looking at:\n" + link + "\n" : "");
+  location.href = "mailto:stadio.stadiumapp@gmail.com?subject=" + encodeURIComponent("Stadio: a problem") + "&body=" + encodeURIComponent(body); });
 $("shareBtn").addEventListener("click", async () => {
   const url = location.href.split("#")[0] + "#d=" + await shareCode();
   if (navigator.share && matchMedia("(pointer:coarse)").matches){ try { await navigator.share({title: sponsorsOf().title || "My Groundworks stadium", text:`${sponsorsOf().title || "My stadium"} holds ${fmt(LAST.total)}. Have a look:`, url}); return; } catch(e) { if (e && e.name === "AbortError") return; } }
