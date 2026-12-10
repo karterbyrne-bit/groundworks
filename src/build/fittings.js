@@ -86,7 +86,7 @@ function scoreboardTexture(){
   const k = S.seat + S.sport; if (boardTex[k]) return boardTex[k];
   const c = document.createElement("canvas"); c.width = 512; c.height = 216; const g = c.getContext("2d");
   g.fillStyle = "#06090d"; g.fillRect(0,0,512,216); g.fillStyle = S.seat; g.fillRect(0,0,512,26); g.fillRect(0,190,512,26);
-  g.fillStyle = "#ffffff"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.fillText("GROUNDWORKS", 256, 20);
+  g.fillStyle = "#ffffff"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.fillText("STADIO", 256, 20);
   g.font = "bold 74px sans-serif"; g.fillText("2 – 1", 256, 128);
   g.font = "bold 30px sans-serif"; g.fillText("HOME", 96, 120); g.fillText("AWAY", 416, 120);
   g.fillStyle = "#ffd65a"; g.font = "bold 26px monospace"; g.fillText("63:12", 256, 172);
@@ -96,7 +96,7 @@ function scoreboardTexture(){
    Advertising boards round the pitch and LED ribbons along the tier fronts show the sponsors' names, each on a panel in
    its own colours, glowing a little (more at night). The stadium can carry a sponsor's name too (naming rights). */
 const boardSetOf = () => Object.assign({end:5, side:4, height:0.9}, S.boardSet || {}); // how far the pitch-side boards sit from the play, and how tall
-const DEFAULT_SPONSORS = ["GROUNDWORKS", "KESTREL BANK", "NORTHLINE RAIL", "BLUEPEAK", "ORBIT FM", "HARBOUR ALES"];
+const DEFAULT_SPONSORS = ["STADIO", "KESTREL BANK", "NORTHLINE RAIL", "BLUEPEAK", "ORBIT FM", "HARBOUR ALES"];
 const sponsorsOf = () => Object.assign({names:DEFAULT_SPONSORS.slice(), title:"", titleColour:"#ffffff", onStand:true}, S.sponsors || {});
 const AD_PANEL = 7, AD_COLOURS = [["#0b2a5b","#ffffff"],["#ffd23f","#111111"],["#c8102e","#ffffff"],["#111111","#7cf0c8"],["#f4f4f0","#0b2a5b"],["#1f7a3a","#ffffff"],["#5a2ca0","#ffd23f"],["#ff6a13","#ffffff"]];
 const adMats = {}, ADS_USED = new Set();
