@@ -54,7 +54,7 @@ function textured(key, kind){
 const signTex = {}, SIGN_USED = new Set();
 function signMaterial(text, colour){
   const k = text + "|" + colour; SIGN_USED.add(k); if (signTex[k]) return signTex[k];
-  const font = "800 110px 'Big Shoulders Display', 'Arial Narrow', sans-serif", c = document.createElement("canvas"), g = c.getContext("2d");
+  const font = "700 110px 'Inter Display', 'Arial', sans-serif", c = document.createElement("canvas"), g = c.getContext("2d");
   g.font = font; c.width = Math.min(4096, Math.ceil(g.measureText(text).width) + 40); c.height = 140;
   g.font = font; g.fillStyle = colour; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, c.width/2, 76);
   // kept between builds once the lettering font has loaded; until then made afresh and freed with the build

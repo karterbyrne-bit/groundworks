@@ -3,7 +3,7 @@
   --paper:#eef1ec; --panel:#f7f8f4; --sunk:#eaeee8; --ink:#17201b; --muted:#5b6860; --line:#d2d9d1;
   --accent:#2b5a87; --accent-ink:#ffffff; --scene:#dde5de; --ground:#c3cbc0; --plaza:#d4d8d1;
   --good:#2d7a48; --warn:#a8650f; --bad:#ad342b; --bad-bg:#f6e3e0;
-  --f-display:"Big Shoulders Display", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --f-display:"Inter Display", "Arial", sans-serif;
   --f-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
@@ -21,7 +21,7 @@ body{font-synthesis:none;background:var(--paper);color:var(--ink);font-family:va
 .app{display:grid;grid-template-columns:390px minmax(0,1fr);height:100%}
 .panel{background:var(--panel);border-right:1px solid var(--line);overflow:hidden;min-height:0;display:flex;flex-direction:column}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px 8px max(16px, env(safe-area-inset-left,0px))}
-.topbar h1{font-family:var(--f-display);font-weight:800;font-size:26px;letter-spacing:.02em;text-transform:uppercase;margin:0;line-height:1}
+.topbar h1{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:.02em;text-transform:uppercase;margin:0;line-height:1}
 .panes{display:flex;gap:2px;padding:0 12px 0 max(10px, env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;flex:none}
 .panes::-webkit-scrollbar{display:none}
 .panes button{font:inherit;font-size:13px;font-weight:500;padding:9px 10px 10px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:5px;flex:1 0 auto;justify-content:center}
@@ -34,11 +34,11 @@ body{font-synthesis:none;background:var(--paper);color:var(--ink);font-family:va
 .brandline{margin:0}
 .panebody .readout{background:none;border:0;padding:0;max-height:none;overflow:visible;grid-template-columns:1fr}
 .hud{position:absolute;left:max(12px, env(safe-area-inset-left,0px));bottom:12px;display:flex;align-items:baseline;gap:8px;font:inherit;padding:7px 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.12)}
-.hud b{font-family:var(--f-display);font-weight:800;font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.hud b{font-family:var(--f-display);font-weight:700;font-size:18px;line-height:1;font-variant-numeric:tabular-nums}
 .hud span{font-size:12px;color:var(--muted)}
 .hud span .pill{margin-left:4px}
 body.present .hud{display:none}
-.brand h1{font-family:var(--f-display);font-weight:800;font-size:34px;letter-spacing:.02em;text-transform:uppercase;margin:0;line-height:1}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:.02em;text-transform:uppercase;margin:0;line-height:1}
 .brand p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
 [hidden]{display:none !important}
 .group{display:flex;flex-direction:column;gap:10px}
@@ -104,7 +104,7 @@ details.group{gap:0}
 /* The view buttons sit in a strip above the 3D view rather than over it, so they never hide the stadium. */
 .viewbar{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:8px max(12px, env(safe-area-inset-right,0px)) 8px max(12px, env(safe-area-inset-left,0px));background:var(--panel);border-bottom:1px solid var(--line)}
 .cams,.shows{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
-.stadium-title{position:absolute;right:max(12px, env(safe-area-inset-right,0px));bottom:10px;margin:0;max-width:45%;font-family:var(--f-display);font-weight:800;font-size:22px;letter-spacing:.02em;text-transform:uppercase;color:var(--ink);background:color-mix(in srgb, var(--panel) 82%, transparent);padding:2px 10px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.stadium-title{position:absolute;right:max(12px, env(safe-area-inset-right,0px));bottom:10px;margin:0;max-width:45%;font-family:var(--f-display);font-weight:700;font-size:17px;letter-spacing:.02em;text-transform:uppercase;color:var(--ink);background:color-mix(in srgb, var(--panel) 82%, transparent);padding:2px 10px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 #spNames{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);resize:vertical}
 .cams button,.shows button{font:inherit;font-size:12px;font-weight:500;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .cams button[aria-pressed="true"],.shows button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -117,7 +117,7 @@ details.group{gap:0}
 .readout{background:var(--panel);border-top:1px solid var(--line);padding-block:14px 16px;max-height:46vh;overflow-y:auto;
   padding-left:max(20px, env(safe-area-inset-left,0px));padding-right:max(20px, env(safe-area-inset-right,0px));
   display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 28px;align-items:start}
-.cap .big{font-family:var(--f-display);font-weight:800;font-size:52px;line-height:.9;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.cap .big{font-family:var(--f-display);font-weight:700;font-size:40px;line-height:.9;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .cap .lbl{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:6px}
 .cap .mix{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;max-width:220px}
 .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:12px 20px;min-width:0}
@@ -171,7 +171,7 @@ table.tiers .lo{color:var(--bad, #c0392b);font-weight:500}
   .stage{order:-1;grid-template-rows:auto auto minmax(0,1fr)}
   .panel{border-right:0;border-top:1px solid var(--line)}
   .topbar{padding:8px max(16px, env(safe-area-inset-right,0px)) 4px max(16px, env(safe-area-inset-left,0px))}
-  .topbar h1{font-size:20px}
+  .topbar h1{font-size:16px}
   .panebody{padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:14px 32px}
   .panes{gap:0;padding-inline:max(4px, env(safe-area-inset-left,0px)) 4px}
   .panes button{padding:8px 3px 9px;font-size:12px;flex:1 1 auto}
@@ -183,12 +183,12 @@ table.tiers .lo{color:var(--bad, #c0392b);font-weight:500}
   .viewbar > .shows,.viewbar > .cams{flex:none}
   .cams button,.shows button{flex:none;padding:5px 9px}
   .more,.bookmarks{top:8px}
-  .stadium-title{top:8px;bottom:auto;max-width:72%;font-size:17px} /* clear of the places box */
+  .stadium-title{top:8px;bottom:auto;max-width:72%;font-size:14px} /* clear of the places box */
   .tip{display:none}
   .tip.msg{display:block;font-size:11.5px;color:var(--ink)}
   .hud{bottom:8px;padding:5px 9px}
   .hud b{font-size:18px}
-  .cap .big{font-size:44px}
+  .cap .big{font-size:34px}
 }
 .fold > summary{font-family:var(--f-mono);font-weight:400;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .fold > summary small{text-transform:none;letter-spacing:0}
@@ -238,7 +238,7 @@ body.present .exitp{display:flex;gap:6px;position:absolute;top:12px;right:max(12
 .veil.on{opacity:1}
 .flytitle{position:absolute;left:0;right:0;bottom:16%;text-align:center;color:#fff;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .9s ease,transform .9s ease;text-shadow:0 2px 14px rgba(0,0,0,.75)}
 .flytitle.on{opacity:1;transform:none}
-.flytitle b{display:block;font-family:var(--f-display);font-weight:800;font-size:clamp(26px,7vw,54px);line-height:1;letter-spacing:.02em;text-transform:uppercase}
+.flytitle b{display:block;font-family:var(--f-display);font-weight:700;font-size:clamp(22px,5.5vw,42px);line-height:1;letter-spacing:.02em;text-transform:uppercase}
 .flytitle span{display:block;font-family:var(--f-mono);font-size:clamp(14px,3.4vw,22px);margin-top:6px}
 body.flying .sidehints,body.present .sidehints,body:not(.simple) .sidehints,body.flying .hud,body.flying .tip,body.flying .viewbar,body.flying .bookmarks{visibility:hidden}
 .exitp button{font:inherit;font-size:12px;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
@@ -300,14 +300,14 @@ body.flying .sidehints,body.present .sidehints,body:not(.simple) .sidehints,body
 .splash-in{display:grid;justify-items:center;gap:10px}
 .splash-pitch{width:120px;height:80px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-dasharray:400;stroke-dashoffset:400;animation:draw 1.6s var(--ease) infinite alternate}
 @keyframes draw{to{stroke-dashoffset:0}}
-.splash-name{font-family:var(--f-display);font-weight:800;font-size:34px;letter-spacing:.02em;text-transform:uppercase}
+.splash-name{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:.02em;text-transform:uppercase}
 .splash-msg{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
 
 /* start-up failure card */
 .fatal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:var(--paper)}
 .fatal[hidden]{display:none}
 .fatal-card,.sheet{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:22px;max-width:460px;width:100%;box-sizing:border-box}
-.fatal-card h2,.sheet h2{font-family:var(--f-display);font-weight:800;font-size:28px;text-transform:uppercase;letter-spacing:.02em;margin:0 0 8px;line-height:1}
+.fatal-card h2,.sheet h2{font-family:var(--f-display);font-weight:700;font-size:22px;text-transform:uppercase;letter-spacing:.02em;margin:0 0 8px;line-height:1}
 .fatal-card p{margin:0 0 16px;line-height:1.5;color:var(--muted)}
 .fatal-acts,.sheet-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin:16px 0 0}
 
@@ -397,6 +397,6 @@ body.simple .simple-only{display:block}
 .ssmenu button{font:inherit;font-size:13px;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}
 .ssmenu button:hover{border-color:var(--accent)}
 .famous .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-@media (max-width:480px){ .topbar h1{font-size:17px} .modes{margin-right:6px} .modes button{font-size:11px;padding:4px 6px} .toolbar .btn.icon{padding-inline:6px} }
+@media (max-width:480px){ .topbar h1{font-size:14px} .modes{margin-right:6px} .modes button{font-size:11px;padding:4px 6px} .toolbar .btn.icon{padding-inline:6px} }
 .sidehints{position:absolute;inset:0;pointer-events:none}
 .sidehints button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.18)}
