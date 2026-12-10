@@ -105,7 +105,7 @@ $("reportLink").addEventListener("click", async e => { e.preventDefault(); let l
   location.href = "mailto:stadio.stadiumapp@gmail.com?subject=" + encodeURIComponent("Stadio: a problem") + "&body=" + encodeURIComponent(body); });
 $("shareBtn").addEventListener("click", async () => {
   const url = location.href.split("#")[0] + "#d=" + await shareCode();
-  if (navigator.share && matchMedia("(pointer:coarse)").matches){ try { await navigator.share({title: sponsorsOf().title || "My Groundworks stadium", text:`${sponsorsOf().title || "My stadium"} holds ${fmt(LAST.total)}. Have a look:`, url}); return; } catch(e) { if (e && e.name === "AbortError") return; } }
+  if (navigator.share && matchMedia("(pointer:coarse)").matches){ try { await navigator.share({title: sponsorsOf().title || "My Stadio stadium", text:`${sponsorsOf().title || "My stadium"} holds ${fmt(LAST.total)}. Have a look:`, url}); return; } catch(e) { if (e && e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(url); toast(`<b>Link copied.</b> Anyone who opens it gets this exact stadium.`); }
   catch(e) { prompt("Copy this link to share your stadium:", url); } // (the browser wouldn't copy it for us)
 });
@@ -126,13 +126,13 @@ async function stadiumImage(){
     renderer.setPixelRatio(keep.pr); sun.shadow.mapSize.copy(keep.map); sun.shadow.radius = keep.radius; freshShadows();
     ortho.left = keep.ol; ortho.right = keep.or; ortho.updateProjectionMatrix(); if (AO) AO.off = keep.aoOff; resize(); }
   // the caption: the ground's name (or My stadium), its capacity, and a small credit with the site's address
-  const site = /^https?:/.test(location.protocol) ? (location.host + location.pathname.replace(/index\.html$/, "")).replace(/\/$/, "") : "Groundworks";
+  const site = /^https?:/.test(location.protocol) ? (location.host + location.pathname.replace(/index\.html$/, "")).replace(/\/$/, "") : "Stadio";
   const name = (sponsorsOf().title || "My stadium").toUpperCase(), y = h + cap/2;
   g.fillStyle = "#111714"; g.fillRect(0, h, w, cap); g.textBaseline = "middle";
   g.font = `800 ${Math.round(cap*.5)}px 'Big Shoulders Display', 'Arial Narrow', sans-serif`; g.fillStyle = "#ffffff"; g.fillText(name, cap*.45, y);
   const nw = g.measureText(name).width;
   g.font = `500 ${Math.round(cap*.32)}px 'IBM Plex Sans', sans-serif`; g.fillStyle = "#cfd8d2"; g.fillText(`${fmt(LAST.total)} capacity`, cap*.45 + nw + cap*.5, y);
-  g.textAlign = "right"; g.font = `400 ${Math.round(cap*.24)}px 'IBM Plex Mono', monospace`; g.fillStyle = "#9fb0a6"; g.fillText(`Made with Groundworks · ${site}`, w - cap*.45, y);
+  g.textAlign = "right"; g.font = `400 ${Math.round(cap*.24)}px 'IBM Plex Mono', monospace`; g.fillStyle = "#9fb0a6"; g.fillText(`Made with Stadio · ${site}`, w - cap*.45, y);
   return new Promise((res, rej) => pic.toBlob(b => b ? res(b) : rej(new Error("no image")), "image/png"));
 }
 /* Phones get the share sheet with the picture where they can; everything else downloads it. */
@@ -142,7 +142,7 @@ async function saveImage(btn, make, what){
     const blob = await (make || stadiumImage)(), fname = ((sponsorsOf().title || "my stadium").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "my-stadium") + (what || "") + ".png";
     const file = new File([blob], fname, {type:"image/png"});
     if (navigator.canShare && matchMedia("(pointer:coarse)").matches && navigator.canShare({files:[file]})){
-      try { await navigator.share({files:[file], title: sponsorsOf().title || "My Groundworks stadium"}); return; } catch(e) { if (e && e.name === "AbortError") return; } }
+      try { await navigator.share({files:[file], title: sponsorsOf().title || "My Stadio stadium"}); return; } catch(e) { if (e && e.name === "AbortError") return; } }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     toast("<b>Picture saved.</b> Look for it in your downloads.");
@@ -158,7 +158,7 @@ async function openFromLink(){
 }
 function randomStadium(){
   const pick = a => a[Math.floor(Math.random()*a.length)];
-  const keys = Object.keys(PRESETS), styleKeys = Object.keys(STYLES);
+  const keys = Object.keys(PRESETS).filter(k => WRESTLE_OK || k !== "wrestle"), styleKeys = Object.keys(STYLES);
   openState(clone(PRESETS[pick(keys)]), null, () => {
     if (isBowl()) applyStyle(S.bowl, pick(styleKeys), false);
     else { const one = Math.random() < .5 ? pick(styleKeys) : null;

@@ -92,7 +92,7 @@ function renderStats(){
   sf.innerHTML = head + (D.issues.length ? groups : `<p class="ok">Nothing to report against ${std}.</p>`) +
     `<label class="toggle small"><input type="checkbox" id="trimToggle"${S.trim ? " checked" : ""}> Mark problem tiers in red in the 3D view</label>
      <label class="toggle small"><input type="checkbox" id="obsToggle"${S.showObstructed ? " checked" : ""}> Show obstructed views (amber: part of the pitch is hidden, red: a lot of it)</label>
-     <p class="disclaimer">Groundworks is a creative sandbox. Passing these checks doesn't mean a design is safe, legal or buildable; real stadiums need professional design and approval.</p>`;
+     <p class="disclaimer">Stadio is a creative sandbox. Passing these checks doesn't mean a design is safe, legal or buildable; real stadiums need professional design and approval.</p>`;
   const merged = foldBowlIntoSides(mergeParts(D.parts), D.bowlSides, D.bowlKinds);
   const max = Math.max(1, ...merged.map(p => p.seats));
   document.getElementById("standSeats").innerHTML = merged.length ? `<h3 class="bd-h">Places by stand</h3>` + merged.map(p =>
@@ -135,6 +135,11 @@ function toast(msg, action, ms){
   return el;
 }
 window.gwToast = msg => toast(msg);
+/* A newer version has come down in the background (the live site opens on the copy kept from last time): offer it. */
+if (navigator.serviceWorker){ let told = false;
+  navigator.serviceWorker.addEventListener("message", e => { if (e.data === "groundworks-update" && !told){ told = true;
+    toast("<b>A new version of Stadio is ready.</b>", {label:"Reload", run:() => location.reload()}, 60000); } });
+  setTimeout(() => { const c = navigator.serviceWorker.controller; if (c) c.postMessage("groundworks-hello"); }, 1500); } // ask, in case the news came before this page was listening
 const UNDO = {label:"Undo", run:() => restore(hIdx - 1)};
 function flash(msg, action){ toast(msg, action === undefined && /Undo/.test(msg) ? UNDO : action); }
 function runFix(is){

@@ -1,6 +1,6 @@
 {
-  "name": "Groundworks",
-  "short_name": "Groundworks",
+  "name": "Stadio",
+  "short_name": "Stadio",
   "description": "Design your own 3D stadium in the browser.",
   "start_url": "./",
   "scope": "./",
