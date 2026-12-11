@@ -72,7 +72,7 @@ const html = `<!doctype html>
 <meta property="og:title" content="Stadio: build your own stadium">
 <meta property="og:description" content="${DESC}">
 <meta property="og:url" content="${SITE}">
-<meta property="og:image" content="${SITE}og.png">
+<meta property="og:image" content="${SITE}og.png?v=2"><!-- bump v when og.png changes, so apps that cached the old card fetch the new one -->
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
