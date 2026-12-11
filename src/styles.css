@@ -186,7 +186,7 @@ table.tiers .lo{color:var(--bad, #c0392b);font-weight:500}
   .stadium-title{top:8px;bottom:auto;max-width:72%;font-size:14px} /* clear of the places box */
   .tip{display:none}
   .tip.msg{display:block;font-size:11.5px;color:var(--ink)}
-  .hud{bottom:8px;padding:5px 9px}
+  .hud{bottom:8px;padding:5px 9px} .hud-delta{bottom:48px}
   .hud b{font-size:18px}
   .cap .big{font-size:34px}
 }
@@ -291,7 +291,10 @@ body.flying .sidehints,body.present .sidehints,body:not(.simple) .sidehints,body
 .cap .big,.hud b{display:inline-block;transform-origin:left center}
 .cap .like{font-size:12.5px;margin-top:8px;line-height:1.45;max-width:240px}
 .cap .like:empty{display:none}
-.hud .up{color:var(--good)} .hud .down{color:var(--bad)}
+.hud .up,.hud-delta .up{color:var(--good)} .hud .down,.hud-delta .down{color:var(--bad)}
+.hud-delta{position:absolute;left:max(12px, env(safe-area-inset-left,0px));bottom:58px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:6px;background:var(--panel);color:var(--muted);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.1);pointer-events:none}
+.hud-delta[hidden]{display:none}
+body.present .hud-delta,body.flying .hud-delta{display:none}
 
 /* loading screen */
 .splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--paper);transition:opacity .45s var(--ease),visibility .45s}
