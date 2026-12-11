@@ -932,7 +932,7 @@ function build(){
       facade:Object.assign({}, (sa.tiers.length ? sa : sb).facade, {towers:false, gates:false, sign:""})}; }; // corners wear their stand's walls
   /* Upper tiers on their own outline, like La Cartuja or the Monumental: the lower tier keeps hugging the play while every
      tier above it is bent, slice by slice, onto an oval or a circle. "ring" puts the front of the upper tiers on the outline;
-     "fill" grows the top tier back to it, so the outer wall and roof trace the shape. */
+     "fill" grows the top tier back to it, so the outer wall and roof trace the shape; "low" grows the lower tier out to it. */
   const OUT = Object.assign({shape:"follow", fit:"ring", size:0}, S.outer || {});
   const nLow = lay === "bowl" ? 1 : S.bowl.tiers.length;
   let shapeT = tiers => tiers;
@@ -964,8 +964,8 @@ function build(){
         const pr = profile(tt, set); let k = pr.length - 1; while (k >= nLow && !(pr[k].rows > 0.5)) k--; if (k < nLow) return tiers;
         tt[k].rows = Math.max(1, Math.min(120, Math.round(tt[k].rows + (d - pr[k].back)/pr[k].T)));
       } else {
-        const lb = lastBack(profile(tt.slice(0, nLow), set)); if (lb == null) return tiers;
-        tt[nLow].over = Math.max(-60, Math.min(30, lb - d));
+        const lp = profile(tt.slice(0, nLow), set), lb = lastBack(lp), lw = lp[nLow - 1]; if (lb == null) return tiers; // "low": the lower tier grows back over the gap, like the Monumental's over its old track
+        if (OUT.fit === "low" && lw && lw.T > 0 && d > lb) tt[nLow - 1].rows = Math.min(120, tt[nLow - 1].rows + Math.floor((d - lb)/lw.T)); tt[nLow].over = Math.max(-60, Math.min(30, lastBack(profile(tt.slice(0, nLow), set)) - d));
       }
       return tt;
     };

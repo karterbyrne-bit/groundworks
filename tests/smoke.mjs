@@ -130,6 +130,9 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   const capBefore = await cap();
   for (const [shape, fit] of [["circle", "fill"], ["follow", "ring"], ["oval", "ring"]]) { await page.click(`label[for="os-${shape}"]`); if (shape !== "follow") await page.click(`label[for="of-${fit}"]`); await page.waitForTimeout(300); }
   check((await cap()) === capBefore, "switching the upper-tier outline round and back restores the stadium");
+  await page.click('label[for="of-low"]'); await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy()); const capLow = await cap();
+  await page.click('label[for="of-ring"]'); await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy());
+  check(capLow > capBefore && (await cap()) === capBefore, `the lower tier can grow out to meet the upper tiers on the outline, filling the gap (${capBefore} → ${capLow})`);
   await page.click('#panes [data-pane="stands"]');
   await page.locator('select[data-p="facade.look"]').selectOption("glass"); await page.waitForTimeout(300);
   check((await page.evaluate(() => window.__gw.state().bowl.facade.look)) === "glass", "the outside-wall look can be changed");
