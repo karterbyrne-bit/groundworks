@@ -226,17 +226,18 @@ const PRESETS = {
     corners:allCorners("open"),lights:false,boards:false,crowd:true}),
   /* Old Trafford today, about 74,000: the lower tier runs right round as a bowl; above it the three-tier Sir Alex Ferguson
      Stand, the two-tier Stretford End and East Stand, and on the far side the Sir Bobby Charlton Stand, just the lower tier
-     under its own low roof (the railway runs behind it). The two north corners have been filled since 2006, the main
-     stand's tiers wrapping round to meet the ends. Its back row is famously far from the far corner, so the app says so. */
-  ot:Pz({sport:"football",layout:"hybrid",cornerShape:"curved",setback:8,corner:6,
-    bowl:fac(mk("modern",[t("seated",40,20)],{shape:"none"}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true}),
+     under its own low roof (the railway runs behind it). The corners are filled, the tiers running straight into gently
+     rounded corners to meet; the roofs tilt down towards the pitch on exposed steel. Its back row is famously far from
+     the far corner, so the app says so. */
+  ot:Pz({sport:"football",layout:"hybrid",cornerShape:"curved",setback:8,corner:3,
+    bowl:fac(mk("modern",[t("seated",39,20)],{shape:"none"}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true}),
     stands:{
-      N:Object.assign(fac(mk("modern",[t("exec",4,22,true,{over:0,gap:3}),t("seated",26,27,true,{over:0,gap:3.2}),t("seated",28,32,true,{over:-5,gap:3})],
-        {shape:"slope",mat:"translucent",support:"ribs",reach:3,lift:6,tilt:4}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5}), {wrap0:0.5, wrap1:0.5}),
+      N:Object.assign(fac(mk("modern",[t("exec",4,22,true,{over:0,gap:3}),t("seated",24,27,true,{over:0,gap:3.2}),t("seated",28,32,true,{over:-5,gap:3})],
+        {shape:"slope",mat:"translucent",support:"ribs",reach:3,lift:6,tilt:16}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5}), {wrap0:0.5, wrap1:0.5}),
       S:fac(mk("regular",[],{shape:"slope",mat:"translucent",support:"none",reach:1,lift:3.5,tilt:6}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b"}),
-      E:Object.assign(fac(mk("modern",[t("exec",3,22,true,{over:0,gap:3}),t("seated",40,29,true,{over:-3,gap:3.4})],{shape:"slope",mat:"translucent",support:"ribs",reach:2,lift:5,tilt:4}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5}), {wrap0:0.5}),
-      W:Object.assign(fac(mk("modern",[t("exec",3,22,true,{over:0,gap:3}),t("seated",40,29,true,{over:-3,gap:3.4})],{shape:"slope",mat:"translucent",support:"ribs",reach:2,lift:5,tilt:4}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5}), {wrap1:0.5})},
-    corners:{NE:corner("fill"),SE:corner("open"),SW:corner("open"),NW:corner("fill")},
+      E:Object.assign(fac(mk("modern",[t("exec",3,22,true,{over:0,gap:3}),t("seated",32,29,true,{over:-3,gap:3.4})],{shape:"slope",mat:"translucent",support:"ribs",reach:2,lift:5,tilt:16}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5}), {wrap0:0.5, wrap1:0.5}),
+      W:Object.assign(fac(mk("modern",[t("exec",3,22,true,{over:0,gap:3}),t("seated",32,29,true,{over:-3,gap:3.4})],{shape:"slope",mat:"translucent",support:"ribs",reach:2,lift:5,tilt:16}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5}), {wrap0:0.5, wrap1:0.5})},
+    corners:allCorners("fill"),
     types:{seated:{row:0.8,width:0.47},exec:{row:1.05,width:0.6},rail:{row:0.8,width:0.5},bench:{row:0.76,width:0.46},terrace:{row:0.38,density:4.7}},
     design:{gangEvery:28,gangWidth:1.1,barrierEvery:9,exitEvery:14,exitWidth:2.4},seat:"#c3322b",lights:true,floodlights:"roof"}),
   /* Ibrox: the 1928 Leitch main stand (brick front, enclosure, balcony upper deck) with the Club Deck added on top in 1991,
