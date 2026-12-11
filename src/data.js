@@ -224,18 +224,20 @@ const PRESETS = {
   blank:Pz({sport:"football",layout:"stands",cornerShape:"curved",setback:6,
     stands:{N:mk("regular",[],{shape:"none"}),S:mk("regular",[],{shape:"none"}),E:mk("regular",[],{shape:"none"}),W:mk("regular",[],{shape:"none"})},
     corners:allCorners("open"),lights:false,boards:false,crowd:true}),
-  /* Old Trafford around 2003: the lower tier wraps three sides as a bowl; above it the three-tier North Stand, the two-tier
-     Stretford End and Scoreboard End, and the low single-tier South Stand under its own roof. The north quadrants were
-     still open (they were filled in 2006). */
-  ot:Pz({sport:"football",layout:"hybrid",cornerShape:"curved",setback:8,corner:6,
-    bowl:fac(mk("modern",[t("seated",32,20)],{shape:"none"}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true}),
+  /* Old Trafford today, about 74,000: the lower tier runs right round as a bowl; above it the three-tier Sir Alex Ferguson
+     Stand, the two-tier Stretford End and East Stand, and on the far side the Sir Bobby Charlton Stand, just the lower tier
+     under its own low roof (the railway runs behind it). The tiers run straight and meet square in the north corners;
+     in the south corners the ends' upper tiers stop square and the lower tier fills in. The roofs tilt down towards the
+     pitch on exposed steel. Its back row is famously far from the far corner, so the app says so. */
+  ot:Pz({sport:"football",layout:"hybrid",cornerShape:"square",setback:8,corner:3,
+    bowl:fac(mk("modern",[t("seated",36,20)],{shape:"none"}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true}),
     stands:{
-      N:fac(mk("modern",[t("exec",4,22,true,{over:0,gap:3}),t("seated",18,27,true,{over:0,gap:3.2}),t("seated",28,32,true,{over:-5,gap:3})],
-        {shape:"slope",mat:"translucent",support:"ribs",reach:3,lift:6,tilt:4}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5}),
+      N:Object.assign(fac(mk("modern",[t("exec",4,22,true,{over:0,gap:3}),t("seated",22,27,true,{over:0,gap:3.2}),t("seated",24,32,true,{over:-5,gap:3})],
+        {shape:"slope",mat:"translucent",support:"ribs",reach:3,lift:6,tilt:16}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5}), {wrap0:0.5, wrap1:0.5}),
       S:fac(mk("regular",[],{shape:"slope",mat:"translucent",support:"none",reach:1,lift:3.5,tilt:6}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b"}),
-      E:fac(mk("modern",[t("exec",3,22,true,{over:0,gap:3}),t("seated",22,29,true,{over:-3,gap:3.4})],{shape:"slope",mat:"translucent",support:"ribs",reach:2,lift:5,tilt:4}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5}),
-      W:fac(mk("modern",[t("exec",3,22,true,{over:0,gap:3}),t("seated",22,29,true,{over:-3,gap:3.4})],{shape:"slope",mat:"translucent",support:"ribs",reach:2,lift:5,tilt:4}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5})},
-    corners:allCorners("open"),
+      E:Object.assign(fac(mk("modern",[t("exec",3,22,true,{over:0,gap:3}),t("seated",30,29,true,{over:-3,gap:3.4})],{shape:"slope",mat:"translucent",support:"ribs",reach:2,lift:5,tilt:16}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5}), {wrap0:0.5}),
+      W:Object.assign(fac(mk("modern",[t("exec",3,22,true,{over:0,gap:3}),t("seated",30,29,true,{over:-3,gap:3.4})],{shape:"slope",mat:"translucent",support:"ribs",reach:2,lift:5,tilt:16}), {look:"sheet", colour:"#b9bfc4", accent:"#c3322b", concourse:true, windows:0.5}), {wrap1:0.5})},
+    corners:{NE:corner("fill"),SE:corner("fill","lower"),SW:corner("fill","lower"),NW:corner("fill")},
     types:{seated:{row:0.8,width:0.47},exec:{row:1.05,width:0.6},rail:{row:0.8,width:0.5},bench:{row:0.76,width:0.46},terrace:{row:0.38,density:4.7}},
     design:{gangEvery:28,gangWidth:1.1,barrierEvery:9,exitEvery:14,exitWidth:2.4},seat:"#c3322b",lights:true,floodlights:"roof"}),
   /* Ibrox, about 50,800: the 1928 Leitch main stand (brick front, enclosure, balcony upper deck) with the Club Deck added
