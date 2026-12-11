@@ -64,7 +64,7 @@ function syncUI(){
   document.querySelector(`input[name=outerFit][value=${OU.fit}]`).checked = true;
   $("outerMore").hidden = OU.shape === "follow" || !upper;
   so("outerSize", OU.size, (OU.size > 0 ? "+" : "") + OU.size + " m");
-  $("outerFitNote").textContent = OU.fit === "fill" ? "The upper tiers grow back until their back row, outer wall and roof trace the outline, so the corners get deeper." : "The front of the upper tiers sits on the outline, floating back from the lower tier along the sides.";
+  $("outerFitNote").textContent = OU.fit === "fill" ? "The upper tiers grow back until their back row, outer wall and roof trace the outline, so the corners get deeper." : OU.fit === "low" ? "The lower tier grows back until it meets the upper tiers on the outline, filling the gap, like the Monumental's seats over its old running track." : "The front of the upper tiers sits on the outline, floating back from the lower tier along the sides.";
   $("outerNone").textContent = upper ? "" : (lay === "bowl" ? "Add a second tier to the bowl (under Stands) to use this." : "Give a stand some tiers above the lower bowl (under Stands) to use this.");
   $("outerNone").hidden = upper;
   $("grOn").checked = groundRoofOn();
