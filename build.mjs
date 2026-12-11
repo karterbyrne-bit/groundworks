@@ -34,6 +34,12 @@ const three = buildSync({
   bundle: true, minify: !dev, format: "iife", target: "es2020", write: false, legalComments: "none",
 }).outputFiles[0].text;
 
+// Vercel Web Analytics: bundle the inject function into the page
+const analytics = buildSync({
+  stdin: { contents: `import { inject } from "@vercel/analytics";\nwindow.__vercelAnalyticsInject = inject;`, resolveDir: new URL(".", import.meta.url).pathname },
+  bundle: true, minify: !dev, format: "iife", target: "es2020", write: false, legalComments: "none",
+}).outputFiles[0].text;
+
 // Latin subsets only: the page is in English. font-display:swap shows text straight away in a fallback font.
 const FONTS = [
   // Inter Display Bold isn't on npm as its own font, so src/fonts holds it: Inter (OFL, see INTER-LICENSE.txt) fixed at
@@ -75,7 +81,7 @@ const html = `<!doctype html>
 <meta property="og:title" content="Stadio: build your own stadium">
 <meta property="og:description" content="${DESC}">
 <meta property="og:url" content="${SITE}">
-<meta property="og:image" content="${SITE}og.png">
+<meta property="og:image" content="${SITE}og.png?v=2"><!-- bump v when og.png changes, so apps that cached the old card fetch the new one -->
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -85,6 +91,8 @@ ${outCss}</style>
 <body>
 ${outBody}
 <script>${outBoot}</script>
+<script>${analytics}</script>
+<script>if(window.__vercelAnalyticsInject){window.__vercelAnalyticsInject();}</script>
 <script>${three}</script>
 <script>${outJs}</script>
 </body>
