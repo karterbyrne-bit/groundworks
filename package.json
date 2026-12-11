@@ -18,5 +18,8 @@
     "esbuild": "0.28.2",
     "playwright": "1.63.0",
     "three": "0.186.1"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
   }
 }
