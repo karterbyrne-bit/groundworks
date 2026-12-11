@@ -240,17 +240,19 @@ const PRESETS = {
     corners:{NE:corner("fill"),SE:corner("fill","lower"),SW:corner("fill","lower"),NW:corner("fill")},
     types:{seated:{row:0.8,width:0.47},exec:{row:1.05,width:0.6},rail:{row:0.8,width:0.5},bench:{row:0.76,width:0.46},terrace:{row:0.38,density:4.7}},
     design:{gangEvery:28,gangWidth:1.1,barrierEvery:9,exitEvery:14,exitWidth:2.4},seat:"#c3322b",lights:true,floodlights:"roof"}),
-  /* Ibrox: the 1928 Leitch main stand (brick front, enclosure, balcony upper deck) with the Club Deck added on top in 1991,
-     carried by towers at each end and a truss so nobody looks round a pillar. Two-tier ends and the Govan stand opposite. */
-  ibrox:Pz({sport:"football",layout:"stands",cornerShape:"curved",setback:7,corner:10,
+  /* Ibrox, about 50,800: the 1928 Leitch main stand (brick front, enclosure, balcony upper deck) with the Club Deck added
+     on top in 1991, carried by towers at each end and a truss so nobody looks round a pillar. Opposite, the two-tier Govan
+     Stand with boxes between its tiers; at the ends the two-tier Copland Road and Sandy Jardine stands. Only the two
+     corners either side of the Govan Stand are filled, and only at lower-tier level; the main stand corners are open. */
+  ibrox:Pz({sport:"football",layout:"stands",cornerShape:"curved",setback:6,corner:10,
     stands:{
-      N:fac(mk("historic",[t("seated",15,17),t("seated",13,23,true,{over:-1,gap:4,pillars:true,front:"lattice",frontColour:"#1f3f8f"}),
-        t("seated",12,28,true,{over:-8,gap:5,hold:"towers",front:"glass",trim0:4,trim1:4})],{shape:"slope",mat:"metal",support:"none",reach:-1,lift:3,tilt:2}),
+      N:fac(mk("historic",[t("seated",30,17),t("seated",28,25,true,{over:-4,gap:3.4,pillars:true,front:"lattice",frontColour:"#1f3f8f"}),
+        t("seated",20,30,true,{over:-9,gap:4,hold:"towers",front:"glass",trim0:4,trim1:4})],{shape:"slope",mat:"metal",support:"none",reach:-1,lift:3,tilt:2}),
         {look:"brick", accent:"#e8dcc4", towers:true, gates:true, sign:"IBROX STADIUM", signColour:"#f2f2f2", windows:1.25}),
-      S:fac(mk("modern",[t("seated",22,22),t("exec",3,22,true,{over:2,gap:3.6}),t("seated",14,28,true,{over:-9,gap:4})],{shape:"slope",mat:"translucent",support:"none",reach:2,lift:5}), {look:"sheet", colour:"#9ba5ad", accent:"#1f3f8f"}),
-      E:fac(mk("brutalist",[t("seated",20,22),t("seated",14,28,true,{over:0,gap:4})],{shape:"slope",mat:"metal",support:"none",reach:0,lift:4}), {look:"sheet", colour:"#9ba5ad", accent:"#1f3f8f"}),
-      W:fac(mk("brutalist",[t("seated",20,22),t("seated",14,28,true,{over:0,gap:4})],{shape:"slope",mat:"metal",support:"none",reach:0,lift:4}), {look:"sheet", colour:"#9ba5ad", accent:"#1f3f8f"})},
-    corners:{NE:corner("open"),SE:corner("blend"),SW:corner("blend"),NW:corner("open")},seat:"#1f3f8f",lights:true,floodlights:"roof"}),
+      S:fac(mk("modern",[t("seated",33,22),t("exec",3,22,true,{over:-2,gap:3}),t("seated",22,31,true,{over:-3,gap:3})],{shape:"slope",mat:"translucent",support:"none",reach:2,lift:5}), {look:"sheet", colour:"#9ba5ad", accent:"#1f3f8f"}),
+      E:fac(mk("brutalist",[t("seated",34,22),t("seated",27,32,true,{over:-3,gap:3.4})],{shape:"slope",mat:"metal",support:"none",reach:1,lift:4}), {look:"sheet", colour:"#9ba5ad", accent:"#1f3f8f"}),
+      W:fac(mk("brutalist",[t("seated",34,22),t("seated",27,32,true,{over:-3,gap:3.4})],{shape:"slope",mat:"metal",support:"none",reach:1,lift:4}), {look:"sheet", colour:"#9ba5ad", accent:"#1f3f8f"})},
+    corners:{NE:corner("open"),SE:corner("blend","lower"),SW:corner("blend","lower"),NW:corner("open")},seat:"#1f3f8f",lights:true,floodlights:"roof"}),
   monument:Pz({sport:"football",layout:"stands",cornerShape:"curved",setback:9,
     stands:{N:mk("regular",[t("seated",20,22)]),S:mk("regular",[t("seated",20,22)]),W:mk("regular",[t("seated",18,22)]),
       E:mk("hugeend")},

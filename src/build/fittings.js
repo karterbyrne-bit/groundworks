@@ -103,7 +103,7 @@ const adMats = {}, ADS_USED = new Set();
 function adMaterial(){
   const names = sponsorsOf().names.map(n => String(n).trim().toUpperCase().slice(0, 24)).filter(Boolean).slice(0, 8), list = names.length ? names : ["YOUR AD HERE"];
   const key = list.join("|"); ADS_USED.add(key); if (adMats[key]) return adMats[key];
-  const font = "800 54px 'Big Shoulders Display', 'Arial Narrow', sans-serif", W = 512, H = 72, c = document.createElement("canvas"), g = c.getContext("2d");
+  const font = "700 44px 'Inter Display', 'Arial', sans-serif", W = 512, H = 72, c = document.createElement("canvas"), g = c.getContext("2d");
   c.width = W*list.length; c.height = H;
   list.forEach((name, i) => { let h = 0; for (const ch of name) h = (h*31 + ch.charCodeAt(0)) >>> 0; const [bg, fg] = AD_COLOURS[(h + i) % AD_COLOURS.length];
     g.fillStyle = bg; g.fillRect(i*W, 0, W, H); g.fillStyle = fg; g.font = font; g.textAlign = "center"; g.textBaseline = "middle";
@@ -122,7 +122,7 @@ function bannerMaterial(){
   const HE = homeEndOf(), texts = String(HE.texts || "").split(",").map(t => t.trim().toUpperCase().slice(0, 24)).filter(Boolean);
   const list = texts.length ? texts : [HE.name || "HOME END", (sponsorsOf().title || "OUR GROUND").toUpperCase(), "TOGETHER", "SINCE 1888"];
   const key = "B|" + list.join("|") + S.seat + S.seat2; ADS_USED.add(key); if (adMats[key]) return adMats[key];
-  const font = "800 54px 'Big Shoulders Display', 'Arial Narrow', sans-serif", W = 640, H = 120, c = document.createElement("canvas"), g = c.getContext("2d");
+  const font = "700 44px 'Inter Display', 'Arial', sans-serif", W = 640, H = 120, c = document.createElement("canvas"), g = c.getContext("2d");
   c.width = W*list.length; c.height = H;
   const a = S.seat, b = S.seat2 || "#f2f2f2";
   list.forEach((t, i) => { const bg = i % 2 ? b : a, fg = i % 2 ? a : b; g.fillStyle = bg; g.fillRect(i*W, 0, W, H); g.fillStyle = fg; g.fillRect(i*W, 8, W, 6); g.fillRect(i*W, H - 14, W, 6);

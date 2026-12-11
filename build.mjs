@@ -34,14 +34,23 @@ const three = buildSync({
   bundle: true, minify: !dev, format: "iife", target: "es2020", write: false, legalComments: "none",
 }).outputFiles[0].text;
 
+// Vercel Web Analytics: bundle the inject function into the page
+const analytics = buildSync({
+  stdin: { contents: `import { inject } from "@vercel/analytics";\nwindow.__vercelAnalyticsInject = inject;`, resolveDir: new URL(".", import.meta.url).pathname },
+  bundle: true, minify: !dev, format: "iife", target: "es2020", write: false, legalComments: "none",
+}).outputFiles[0].text;
+
 // Latin subsets only: the page is in English. font-display:swap shows text straight away in a fallback font.
 const FONTS = [
-  ["Big Shoulders Display", "big-shoulders-display", [800]],
+  // Inter Display Bold isn't on npm as its own font, so src/fonts holds it: Inter (OFL, see INTER-LICENSE.txt) fixed at
+  // its display size and bold, and trimmed to the letters, accents and punctuation headlines use.
+  ["Inter Display", "./src/fonts/inter-display-latin-700.woff2", [700]],
   ["IBM Plex Sans", "ibm-plex-sans", [400, 500]], // 500 also stands in for bold (styles.css turns off fake bold)
   ["IBM Plex Mono", "ibm-plex-mono", [400]],
 ];
 const fontCss = FONTS.flatMap(([family, pkg, weights]) => weights.map(w => {
-  const data = readFileSync(new URL(`./node_modules/@fontsource/${pkg}/files/${pkg}-latin-${w}-normal.woff2`, import.meta.url)).toString("base64");
+  const file = pkg.startsWith("./") ? pkg : `./node_modules/@fontsource/${pkg}/files/${pkg}-latin-${w}-normal.woff2`;
+  const data = readFileSync(new URL(file, import.meta.url)).toString("base64");
   return `@font-face{font-family:"${family}";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${data}) format("woff2")}`;
 })).join("\n");
 
@@ -72,7 +81,7 @@ const html = `<!doctype html>
 <meta property="og:title" content="Stadio: build your own stadium">
 <meta property="og:description" content="${DESC}">
 <meta property="og:url" content="${SITE}">
-<meta property="og:image" content="${SITE}og.png">
+<meta property="og:image" content="${SITE}og.png?v=2"><!-- bump v when og.png changes, so apps that cached the old card fetch the new one -->
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -82,6 +91,8 @@ ${outCss}</style>
 <body>
 ${outBody}
 <script>${outBoot}</script>
+<script>${analytics}</script>
+<script>if(window.__vercelAnalyticsInject){window.__vercelAnalyticsInject();}</script>
 <script>${three}</script>
 <script>${outJs}</script>
 </body>
