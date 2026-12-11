@@ -103,9 +103,24 @@ $("reportLink").addEventListener("click", async e => { e.preventDefault(); let l
   try { link = location.href.split("#")[0] + "#d=" + await shareCode(); } catch(err) {}
   const body = "What happened, and what did you expect?\n\n\nPhone or computer, and which browser:\n\n" + (link && link.length < 1500 ? "The design I was looking at:\n" + link + "\n" : "");
   location.href = "mailto:stadio.stadiumapp@gmail.com?subject=" + encodeURIComponent("Stadio: a problem") + "&body=" + encodeURIComponent(body); });
+/* Short links: on the live site the design is kept on the server with a 1200 x 630 picture of it, and the link is just
+   buildstadio.app/s/xxxxxxxx, which social apps show with that stadium's own picture, name and capacity (api/s.js).
+   Anywhere else, or if the server can't keep it, the long link carries the whole design. The same design isn't kept twice. */
+let shortFor = {};
+async function shareUrl(){
+  const code = await shareCode(); if (shortFor.code === code) return shortFor.url;
+  let url = location.href.split("#")[0] + "#d=" + code;
+  if (location.protocol === "https:" && !/localhost/.test(location.hostname)) try {
+    const c = document.createElement("canvas"); c.width = 1200; c.height = 630; renderShot(c.getContext("2d"), 1200, 630, posterPose());
+    const r = await fetch("/api/share", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({d:code, name:sponsorsOf().title || "", cap:LAST.total, img:c.toDataURL("image/jpeg", .8)})});
+    const j = r.ok && await r.json(); if (j && j.id) shortFor = {code, url: url = location.origin + "/s/" + j.id};
+  } catch(e) {}
+  return url;
+}
 $("shareBtn").addEventListener("click", async () => {
-  const url = location.href.split("#")[0] + "#d=" + await shareCode();
-  if (navigator.share && matchMedia("(pointer:coarse)").matches){ try { await navigator.share({title: sponsorsOf().title || "My Stadio stadium", text:`${sponsorsOf().title || "My stadium"} holds ${fmt(LAST.total)}. Have a look:`, url}); return; } catch(e) { if (e && e.name === "AbortError") return; } }
+  const url = await shareUrl();
+  if (navigator.share && matchMedia("(pointer:coarse)").matches){ try { await navigator.share({title: sponsorsOf().title || "My Stadio stadium", text:`${sponsorsOf().title || "My stadium"} holds ${fmt(LAST.total)}. Have a look:`, url}); return; } catch(e) { if (e && e.name === "AbortError") return;
+    if (e && e.name === "NotAllowedError") return toast("<b>Your link is ready.</b> Tap Share again to send it."); } } // (making it took too long for the phone)
   try { await navigator.clipboard.writeText(url); toast(`<b>Link copied.</b> Anyone who opens it gets this exact stadium.`); }
   catch(e) { prompt("Copy this link to share your stadium:", url); } // (the browser wouldn't copy it for us)
 });
@@ -148,12 +163,15 @@ async function stadiumImage(){
 /* The poster: a portrait picture for social feeds (1080 x 1350), the same for every stadium whatever view is on screen.
    The ground from up over one corner flag, looking across the pitch at the stands opposite, then its name, its capacity, a line of facts
    and the site's address on a dark panel, in the style of the link preview card. */
+function posterPose(){ // from up over one corner flag, looking across the pitch at the stands on the far side
+  const fw = LAST.F.W/2, fh = LAST.F.H/2, mh = Math.max(LAST.maxH, 10);
+  return {p:new THREE.Vector3(fw*.98, Math.max(8, mh*.55), fh*1.02), t:new THREE.Vector3(-fw*.45, mh*.32, -fh*.85), fov:54};
+}
 async function stadiumPoster(){
-  const W = 1080, H = 1350, top = 980, D = LAST, ex = D.ext[0], ez = D.ext[1], R = Math.max(ex, ez), mh = Math.max(D.maxH, 10);
+  const W = 1080, H = 1350, top = 980, D = LAST;
   const pic = document.createElement("canvas"); pic.width = W; pic.height = H; const g = pic.getContext("2d");
   const shot = document.createElement("canvas"); shot.width = W*2; shot.height = top*2;
-  const fw = D.F.W/2, fh = D.F.H/2; // from up over one corner flag, looking across the pitch at the stands on the far side
-  renderShot(shot.getContext("2d"), W*2, top*2, {p:new THREE.Vector3(fw*.98, Math.max(8, mh*.55), fh*1.02), t:new THREE.Vector3(-fw*.45, mh*.32, -fh*.85), fov:54});
+  renderShot(shot.getContext("2d"), W*2, top*2, posterPose());
   g.fillStyle = "#0d1b2a"; g.fillRect(0, 0, W, H); g.drawImage(shot, 0, 0, W, top);
   const fade = g.createLinearGradient(0, top - 260, 0, top); fade.addColorStop(0, "rgba(13,27,42,0)"); fade.addColorStop(1, "#0d1b2a");
   g.fillStyle = fade; g.fillRect(0, top - 260, W, 260);
