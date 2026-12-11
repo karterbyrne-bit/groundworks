@@ -193,7 +193,8 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   const ib = await last();
   check(ib.total > 20000 && !ib.issues, 'preset "ibrox" builds with no warnings');
   await page.click('[data-p="ot"]'); await page.waitForTimeout(300);
-  check(!(await last()).issues, 'preset "ot" builds with no warnings');
+  // Old Trafford keeps one warning on purpose: like the real ground, its square corners put the back seats past the 190 m guide
+  check(await page.evaluate(() => window.__gw.last().issues.every(i => i.key === "far")), 'preset "ot" builds with no warnings but its furthest fan');
   await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(300);
   await page.locator('.tier[data-k="2"] details[data-more] summary').click();
   await page.selectOption('.tier[data-k="2"] select[data-p="tiers.2.support"]', "towers"); await page.waitForTimeout(300);
@@ -206,6 +207,9 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.fill("#facSign", "GROUNDWORKS"); await page.waitForTimeout(300);
   check((await page.evaluate(() => window.__gw.state().stands.N.facade.sign)) === "GROUNDWORKS", "lettering can go on the outside wall");
   // stands own their length: wrapping round into a corner, and corners just fill what's left
+  // wrapping needs a rounded corner to go round, so round this ground's corners and start the main stand from the pitch's end
+  await page.locator('input[name=cshape][value=curved]').evaluate(el => { el.checked = true; el.dispatchEvent(new Event("change", {bubbles:true})); }); await page.waitForTimeout(300);
+  await page.locator('[data-wrap="1"]').evaluate(el => { el.value = "0"; el.dispatchEvent(new Event("input", {bubbles:true})); el.dispatchEvent(new Event("change", {bubbles:true})); }); await page.waitForTimeout(300);
   const beforeWrap = await cap();
   await page.locator('[data-wrap="1"]').evaluate(el => { el.value = "60"; el.dispatchEvent(new Event("input", {bubbles:true})); el.dispatchEvent(new Event("change", {bubbles:true})); }); await page.waitForTimeout(300);
   check((await page.evaluate(() => window.__gw.state().stands.N.wrap1)) === 0.6 && (await cap()) > beforeWrap, "a stand on a bowl can wrap part way round a corner");
