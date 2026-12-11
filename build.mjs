@@ -34,6 +34,12 @@ const three = buildSync({
   bundle: true, minify: !dev, format: "iife", target: "es2020", write: false, legalComments: "none",
 }).outputFiles[0].text;
 
+// Vercel Web Analytics: bundle the inject function into the page
+const analytics = buildSync({
+  stdin: { contents: `import { inject } from "@vercel/analytics";\nwindow.__vercelAnalyticsInject = inject;`, resolveDir: new URL(".", import.meta.url).pathname },
+  bundle: true, minify: !dev, format: "iife", target: "es2020", write: false, legalComments: "none",
+}).outputFiles[0].text;
+
 // Latin subsets only: the page is in English. font-display:swap shows text straight away in a fallback font.
 const FONTS = [
   // Inter Display Bold isn't on npm as its own font, so src/fonts holds it: Inter (OFL, see INTER-LICENSE.txt) fixed at
@@ -85,6 +91,8 @@ ${outCss}</style>
 <body>
 ${outBody}
 <script>${outBoot}</script>
+<script>${analytics}</script>
+<script>if(window.__vercelAnalyticsInject){window.__vercelAnalyticsInject();}</script>
 <script>${three}</script>
 <script>${outJs}</script>
 </body>
