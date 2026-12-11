@@ -111,20 +111,30 @@ $("shareBtn").addEventListener("click", async () => {
 });
 /* Save as image: a clean picture of the 3D view (none of the buttons over it), at least 1600 pixels wide and drawn at the
    best settings, big soft shadows and ambient occlusion, even on a phone, with a caption bar along the bottom. */
-async function stadiumImage(){
-  const vw = view.clientWidth || 1200, vh = view.clientHeight || 800, w = Math.max(1600, Math.round(vw*renderer.getPixelRatio())), h = Math.round(w*vh/vw);
-  const keep = {pr:renderer.getPixelRatio(), map:sun.shadow.mapSize.clone(), radius:sun.shadow.radius, ol:ortho.left, or:ortho.right, aoOff:AO && AO.off};
+/* One frame of the 3D view at w x h, drawn on g. With a pose ({p, t}) it's taken from there with the normal camera, and
+   the view on screen is put back afterwards. */
+function renderShot(g, w, h, pose){
+  const keep = {pr:renderer.getPixelRatio(), map:sun.shadow.mapSize.clone(), radius:sun.shadow.radius, ol:ortho.left, or:ortho.right, aoOff:AO && AO.off,
+    cam:camera, p:persp.position.clone(), q:persp.quaternion.clone(), fov:persp.fov, handles:group.children.filter(m => m.userData.handle && m.visible)};
   const freshShadows = () => { if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } renderer.shadowMap.needsUpdate = true; };
-  const pic = document.createElement("canvas"), cap = Math.round(w*0.05); pic.width = w; pic.height = h + cap; const g = pic.getContext("2d");
   try {
+    keep.handles.forEach(m => { m.visible = false; }); // the drag handles stay out of the picture
+    if (pose){ camera = persp; persp.position.copy(pose.p); persp.lookAt(pose.t); if (pose.fov) persp.fov = pose.fov; }
     renderer.setPixelRatio(1); renderer.setSize(w, h, false); persp.aspect = w/h; persp.updateProjectionMatrix();
     const oh = (ortho.top - ortho.bottom)/2; ortho.left = -oh*w/h; ortho.right = oh*w/h; ortho.updateProjectionMatrix();
     sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 4; freshShadows();
     if (AO && camera === persp){ AO.gtao.setSize(w, h); drawAO(); } else renderer.render(scene, camera);
     g.drawImage(renderer.domElement, 0, 0, w, h); // straight after drawing, while the picture is still there to copy
   } finally {
+    keep.handles.forEach(m => { m.visible = true; });
+    if (pose){ camera = keep.cam; persp.position.copy(keep.p); persp.quaternion.copy(keep.q); persp.fov = keep.fov; persp.updateProjectionMatrix(); }
     renderer.setPixelRatio(keep.pr); sun.shadow.mapSize.copy(keep.map); sun.shadow.radius = keep.radius; freshShadows();
-    ortho.left = keep.ol; ortho.right = keep.or; ortho.updateProjectionMatrix(); if (AO) AO.off = keep.aoOff; resize(); }
+    ortho.left = keep.ol; ortho.right = keep.or; ortho.updateProjectionMatrix(); if (AO) AO.off = keep.aoOff; resize(); invalidate(); }
+}
+async function stadiumImage(){
+  const vw = view.clientWidth || 1200, vh = view.clientHeight || 800, w = Math.max(1600, Math.round(vw*renderer.getPixelRatio())), h = Math.round(w*vh/vw);
+  const pic = document.createElement("canvas"), cap = Math.round(w*0.05); pic.width = w; pic.height = h + cap; const g = pic.getContext("2d");
+  renderShot(g, w, h);
   // the caption: the ground's name (or My stadium), its capacity, and a small credit with the site's address
   const site = /^https?:/.test(location.protocol) ? (location.host + location.pathname.replace(/index\.html$/, "")).replace(/\/$/, "") : "Stadio";
   const name = (sponsorsOf().title || "My stadium").toUpperCase(), y = h + cap/2;
@@ -133,6 +143,32 @@ async function stadiumImage(){
   const nw = g.measureText(name).width;
   g.font = `500 ${Math.round(cap*.32)}px 'IBM Plex Sans', sans-serif`; g.fillStyle = "#cfd8d2"; g.fillText(`${fmt(LAST.total)} capacity`, cap*.45 + nw + cap*.5, y);
   g.textAlign = "right"; g.font = `400 ${Math.round(cap*.24)}px 'IBM Plex Mono', monospace`; g.fillStyle = "#9fb0a6"; g.fillText(`Made with Stadio · ${site}`, w - cap*.45, y);
+  return new Promise((res, rej) => pic.toBlob(b => b ? res(b) : rej(new Error("no image")), "image/png"));
+}
+/* The poster: a portrait picture for social feeds (1080 x 1350), the same for every stadium whatever view is on screen.
+   The ground from up over one corner flag, looking across the pitch at the stands opposite, then its name, its capacity, a line of facts
+   and the site's address on a dark panel, in the style of the link preview card. */
+async function stadiumPoster(){
+  const W = 1080, H = 1350, top = 980, D = LAST, ex = D.ext[0], ez = D.ext[1], R = Math.max(ex, ez), mh = Math.max(D.maxH, 10);
+  const pic = document.createElement("canvas"); pic.width = W; pic.height = H; const g = pic.getContext("2d");
+  const shot = document.createElement("canvas"); shot.width = W*2; shot.height = top*2;
+  const fw = D.F.W/2, fh = D.F.H/2; // from up over one corner flag, looking across the pitch at the stands on the far side
+  renderShot(shot.getContext("2d"), W*2, top*2, {p:new THREE.Vector3(fw*.98, Math.max(8, mh*.55), fh*1.02), t:new THREE.Vector3(-fw*.45, mh*.32, -fh*.85), fov:54});
+  g.fillStyle = "#0d1b2a"; g.fillRect(0, 0, W, H); g.drawImage(shot, 0, 0, W, top);
+  const fade = g.createLinearGradient(0, top - 260, 0, top); fade.addColorStop(0, "rgba(13,27,42,0)"); fade.addColorStop(1, "#0d1b2a");
+  g.fillStyle = fade; g.fillRect(0, top - 260, W, 260);
+  const F = (wt, px) => `${wt} ${px}px 'Inter Display', 'Arial', sans-serif`, fit = (txt, wt, px, max) => { g.font = F(wt, px); while (px > 30 && g.measureText(txt).width > max){ px -= 4; g.font = F(wt, px); } };
+  const name = (sponsorsOf().title || "My stadium").toUpperCase(), x = 64; g.textBaseline = "alphabetic"; g.textAlign = "left";
+  g.fillStyle = "#fff"; fit(name, 700, 78, W - 2*x); g.fillText(name, x, top - 40);
+  g.fillStyle = "#7cf0c8"; g.font = F(700, 120); const n = fmt(D.total), nw = g.measureText(n).width; g.fillText(n, x, top + 110);
+  g.fillStyle = "#cfd8d2"; g.font = "500 40px 'IBM Plex Sans', sans-serif"; g.fillText("capacity", x + nw + 22, top + 108);
+  const stands = Object.values(D.standInfo).filter(s => s.seats > 0).length, tall = Math.round(Math.max(0, ...Object.values(D.standInfo).map(s => s.height || 0)));
+  g.font = "500 34px 'IBM Plex Sans', sans-serif"; g.fillStyle = "#9fb0a6";
+  g.fillText([stands > 1 ? `${stands} stands` : "", tall ? `${tall} m high` : ""].filter(Boolean).join("  ·  "), x, top + 180);
+  g.fillStyle = "#fff"; g.font = F(700, 52); g.fillText("STADIO", x, H - 64);
+  const site = /^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.host : "buildstadio.app", pill = "Build yours at " + site;
+  g.font = "600 30px 'IBM Plex Sans', sans-serif"; const pw = g.measureText(pill).width + 56, px0 = W - x - pw;
+  g.fillStyle = "#7cf0c8"; g.beginPath(); g.roundRect(px0, H - 112, pw, 64, 32); g.fill(); g.fillStyle = "#0d1b2a"; g.fillText(pill, px0 + 28, H - 69);
   return new Promise((res, rej) => pic.toBlob(b => b ? res(b) : rej(new Error("no image")), "image/png"));
 }
 /* Phones get the share sheet with the picture where they can; everything else downloads it. */
@@ -150,6 +186,11 @@ async function saveImage(btn, make, what){
   finally { btn.disabled = false; }
 }
 document.querySelectorAll("[data-saveimage]").forEach(b => b.addEventListener("click", () => saveImage(b)));
+/* The poster carries the ground's name, so an unnamed stadium is asked for one first (it goes on the stadium too). */
+document.querySelectorAll("[data-poster]").forEach(b => b.addEventListener("click", async () => {
+  if (LAST && !sponsorsOf().title){ const name = cleanName(prompt("What's your stadium called? It goes on the poster.") || "");
+    if (name){ $("spTitle").value = name; $("spTitle").dispatchEvent(new Event("input")); while (pending || drafted) await new Promise(r => setTimeout(r, 100)); } }
+  saveImage(b, stadiumPoster, "-poster"); }));
 async function openFromLink(){
   const m = location.hash.match(/^#d=([zj][A-Za-z0-9_-]+)$/); if (!m) return false;
   history.replaceState(null, "", location.pathname + location.search);
