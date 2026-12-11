@@ -171,7 +171,9 @@ const r05 = x => Math.round(x*2)/2;
    the touchline; then settling pitchside for kick-off, where the ground's name and capacity come up, the crowd does a
    Mexican wave and (at a night match) the fireworks go off, and it hands over to the Pitchside view. The buttons and the
    capacity counter are hidden while it plays. A tap or a key stops it where it is. Where the browser can record the view
-   it can be saved as a short video to share. With reduced motion asked for, it's a slow fade between four views. */
+   it can be saved as a short video to share: a 1080 x 1350 portrait clip (the shape social feeds like) with "STADIO" and the
+   web address along the bottom, which keeps rolling through the finale so the name, capacity, wave and fireworks are in it.
+   With reduced motion asked for, it's a slow fade between four views. */
 let fly = null, touring = null;
 const ease = f => f < .5 ? 2*f*f : 1 - Math.pow(-2*f + 2, 2)/2;
 function flyKeys(){ // [when (0 to 1), where the camera is, what it looks at]
@@ -201,26 +203,43 @@ function flyPose(k){
 /* The title over the last shot, and the finish. */
 function flyTitle(on){ const el = document.getElementById("flyTitle"), name = sponsorsOf().title || "";
   if (on && LAST) el.innerHTML = (name ? `<b>${esc(name)}</b>` : "") + `<span>${fmt(LAST.total)}${name ? "" : " places"}</span>`;
-  el.classList.toggle("on", !!on); }
-function flyDone(f, finale){ document.body.classList.remove("flying"); clearTimeout(flyDone.t); if (f && f.rec) f.rec.stop();
+  el.classList.toggle("on", !!on); if (REC) REC.title = on ? performance.now() : 0; }
+function flyDone(f, finale){ document.body.classList.remove("flying"); clearTimeout(flyDone.t); if (f && f.rec){ if (finale){ TICKERS.add(() => !!REC); setTimeout(() => f.rec.stop(), 4500); } else f.rec.stop(); }
   if (!finale){ flyTitle(false); return; }
   flyDone.t = setTimeout(() => flyTitle(false), 4500);
   if (S.crowd !== false){ const t0 = performance.now(); TICKERS.add(now => waveTick(now - t0)); }
   if (S.night) startFireworks(); wake(); }
 const canRecord = !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream);
+/* The video is drawn on its own canvas: each frame of the 3D view, cropped to fill it, with the branding on top. It's
+   copied straight after each render, before the browser clears the 3D canvas. mp4 first: X and Instagram won't take webm. */
+let REC = null;
+function recFrame(){ if (!REC) return;
+  const {cv, g} = REC, W = cv.width, H = cv.height, src = renderer.domElement, sw = src.width, sh = src.height, s = Math.max(W/sw, H/sh);
+  g.drawImage(src, (W - sw*s)/2, (H - sh*s)/2, sw*s, sh*s);
+  const fade = g.createLinearGradient(0, H - 300, 0, H); fade.addColorStop(0, "rgba(13,27,42,0)"); fade.addColorStop(1, "rgba(13,27,42,.85)");
+  g.fillStyle = fade; g.fillRect(0, H - 300, W, 300); g.textBaseline = "alphabetic"; g.textAlign = "left";
+  if (REC.title && LAST && LAST.total){ const a = Math.min(1, (performance.now() - REC.title)/600), name = sponsorsOf().title || "";
+    g.globalAlpha = a; g.fillStyle = "#fff"; g.font = "700 64px 'Inter Display', 'Arial', sans-serif"; if (name) g.fillText(name.slice(0, 26), 56, H - 170, W - 112);
+    g.fillStyle = "#7cf0c8"; g.font = "700 46px 'Inter Display', 'Arial', sans-serif"; g.fillText(fmt(LAST.total) + " places", 56, name ? H - 110 : H - 150); g.globalAlpha = 1; }
+  g.fillStyle = "#fff"; g.font = "700 34px 'Inter Display', 'Arial', sans-serif"; g.fillText("STADIO", 56, H - 48);
+  g.textAlign = "right"; g.fillStyle = "rgba(255,255,255,.85)"; g.font = "600 28px system-ui, sans-serif"; g.fillText(REC.site, W - 56, H - 50);
+}
 function recordView(){
-  const types = ["video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"], type = types.find(t => MediaRecorder.isTypeSupported(t));
-  const stream = renderer.domElement.captureStream(30), rec = new MediaRecorder(stream, type ? {mimeType:type, videoBitsPerSecond:8e6} : undefined), chunks = [];
+  const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"], type = types.find(t => MediaRecorder.isTypeSupported(t));
+  const cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350;
+  const site = /^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? (location.host + location.pathname.replace(/index\.html$/, "")).replace(/\/$/, "") : "Build your own stadium";
+  REC = {cv, g: cv.getContext("2d"), site, title: 0}; recFrame();
+  const stream = cv.captureStream(30), rec = new MediaRecorder(stream, type ? {mimeType:type, videoBitsPerSecond:8e6} : undefined), chunks = [];
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-  rec.onstop = async () => { stream.getTracks().forEach(t => t.stop()); if (!chunks.length) return;
+  rec.onstop = async () => { REC = null; stream.getTracks().forEach(t => t.stop()); if (!chunks.length) return;
     const blob = new Blob(chunks, {type: rec.mimeType || "video/webm"}), fname = "kick-off-flyover." + (/mp4/.test(blob.type) ? "mp4" : "webm"), file = new File([blob], fname, {type:blob.type});
     if (navigator.canShare && matchMedia("(pointer:coarse)").matches && navigator.canShare({files:[file]})){ try { await navigator.share({files:[file], title:"Kick-off at " + (sponsorsOf().title || "my stadium")}); return; } catch(e) { if (e && e.name === "AbortError") return; } }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-    toast("<b>Flyover saved as a video.</b> Look for it in your downloads."); };
+    toast("<b>Flyover saved as a video.</b> It's in your downloads, ready to post."); };
   rec.start(500); return rec;
 }
 function kickoff(record){
-  if (!LAST || fly || touring) return; closeMore();
+  if (!LAST || fly || touring || REC) return; closeMore();
   picking = false; view.classList.remove("picking"); setLook(false); controls.autoRotate = false; anim = null;
   const rec = record && canRecord ? recordView() : null;
   if (reduce) return fadeTour(rec);
@@ -403,7 +422,7 @@ var TICKERS = new Set(); // var: invalidate() can call wake() before this line h
 function wake(){ idle = 0; if (!awake){ awake = true; requestAnimationFrame(loop); } if (SPECTACLE && !SPECTACLE.ticking) spectacleWake(); }
 function loop(now){
   if (fly){ const k = Math.min(1, (now - fly.start)/fly.dur), q = flyPose(k); // the kick-off flyover: the camera is flown, not orbited
-    camera.position.copy(q.p); controls.target.copy(q.t); camera.lookAt(q.t); sharpen(false); renderer.render(scene, camera); idle = 0;
+    camera.position.copy(q.p); controls.target.copy(q.t); camera.lookAt(q.t); sharpen(false); renderer.render(scene, camera); recFrame(); idle = 0;
     if (k > .86 && !fly.titled){ fly.titled = true; flyTitle(true); }
     if (k >= 1){ const f = fly; fly = null; goCam("pitch", true); flyDone(f, true); }
     requestAnimationFrame(loop); return; }
@@ -413,7 +432,7 @@ function loop(now){
   const moved = controls.update() && (camera.position.distanceToSquared(lastCamP) > 1e-6 || controls.target.distanceToSquared(lastCamT) > 1e-6); constrain();
   lastCamP.copy(camera.position); lastCamT.copy(controls.target);
   let ticked = false; for (const f of TICKERS){ ticked = true; if (!f(now)) TICKERS.delete(f); }
-  if (moved || anim || ticked || dirty > 0){ sharpen(false); renderer.render(scene, camera); sideHints(); if (dirty > 0) dirty--; idle = 0; settleAO(); }
+  if (moved || anim || ticked || dirty > 0){ sharpen(false); renderer.render(scene, camera); recFrame(); sideHints(); if (dirty > 0) dirty--; idle = 0; settleAO(); }
   else idle++;
   if (idle > 30 && !controls.autoRotate && !document.hidden){ awake = false; return; }
   requestAnimationFrame(loop);
