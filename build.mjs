@@ -91,10 +91,10 @@ ${outCss}</style>
 <body>
 ${outBody}
 <script>${outBoot}</script>
-<script>${analytics}</script>
-<script>if(window.__vercelAnalyticsInject&&location.protocol==="https:"&&!/localhost|-git-|-projects\\.vercel\\.app$/.test(location.hostname)){window.__vercelAnalyticsInject();}</script>
 <script>${three}</script>
 <script>${outJs}</script>
+<script>${analytics}</script>
+<script>if(window.__vercelAnalyticsInject&&location.protocol==="https:"&&!/localhost|-git-|-projects\\.vercel\\.app$/.test(location.hostname)){window.__vercelAnalyticsInject();}</script>
 </body>
 </html>
 `;
