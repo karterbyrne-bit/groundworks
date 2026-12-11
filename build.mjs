@@ -36,12 +36,15 @@ const three = buildSync({
 
 // Latin subsets only: the page is in English. font-display:swap shows text straight away in a fallback font.
 const FONTS = [
-  ["Big Shoulders Display", "big-shoulders-display", [800]],
+  // Inter Display Bold isn't on npm as its own font, so src/fonts holds it: Inter (OFL, see INTER-LICENSE.txt) fixed at
+  // its display size and bold, and trimmed to the letters, accents and punctuation headlines use.
+  ["Inter Display", "./src/fonts/inter-display-latin-700.woff2", [700]],
   ["IBM Plex Sans", "ibm-plex-sans", [400, 500]], // 500 also stands in for bold (styles.css turns off fake bold)
   ["IBM Plex Mono", "ibm-plex-mono", [400]],
 ];
 const fontCss = FONTS.flatMap(([family, pkg, weights]) => weights.map(w => {
-  const data = readFileSync(new URL(`./node_modules/@fontsource/${pkg}/files/${pkg}-latin-${w}-normal.woff2`, import.meta.url)).toString("base64");
+  const file = pkg.startsWith("./") ? pkg : `./node_modules/@fontsource/${pkg}/files/${pkg}-latin-${w}-normal.woff2`;
+  const data = readFileSync(new URL(file, import.meta.url)).toString("base64");
   return `@font-face{font-family:"${family}";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${data}) format("woff2")}`;
 })).join("\n");
 
@@ -53,7 +56,7 @@ const outBody = dev ? body : body.replace(/\n\s+/g, "\n");
 
 // The address used in link previews. On Vercel it picks up the project's own address automatically.
 const SITE = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}/` : "https://karterbyrne-bit.github.io/groundworks/");
-const DESC = "Design your own 3D football stadium in the browser. Build stands tier by tier, add roofs and floodlights, and see capacity, sightlines and safety checks update live.";
+const DESC = "Design your dream football ground in 3D, free in your browser. Start from a real ground or a bare pitch, see the view from any seat, check capacity and safety as you build, and watch it under the lights in a kick-off flyover.";
 
 const html = `<!doctype html>
 <html lang="en">

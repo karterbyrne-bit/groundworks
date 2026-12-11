@@ -129,7 +129,7 @@ async function stadiumImage(){
   const site = /^https?:/.test(location.protocol) ? (location.host + location.pathname.replace(/index\.html$/, "")).replace(/\/$/, "") : "Stadio";
   const name = (sponsorsOf().title || "My stadium").toUpperCase(), y = h + cap/2;
   g.fillStyle = "#111714"; g.fillRect(0, h, w, cap); g.textBaseline = "middle";
-  g.font = `800 ${Math.round(cap*.5)}px 'Big Shoulders Display', 'Arial Narrow', sans-serif`; g.fillStyle = "#ffffff"; g.fillText(name, cap*.45, y);
+  g.font = `700 ${Math.round(cap*.4)}px 'Inter Display', 'Arial', sans-serif`; g.fillStyle = "#ffffff"; g.fillText(name, cap*.45, y);
   const nw = g.measureText(name).width;
   g.font = `500 ${Math.round(cap*.32)}px 'IBM Plex Sans', sans-serif`; g.fillStyle = "#cfd8d2"; g.fillText(`${fmt(LAST.total)} capacity`, cap*.45 + nw + cap*.5, y);
   g.textAlign = "right"; g.font = `400 ${Math.round(cap*.24)}px 'IBM Plex Mono', monospace`; g.fillStyle = "#9fb0a6"; g.fillText(`Made with Stadio · ${site}`, w - cap*.45, y);

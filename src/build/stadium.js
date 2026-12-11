@@ -838,7 +838,7 @@ function build(){
         const g = pt(i, b + D + 1.4); grow(g[0], g[1]); } }
     /* The outside wall, dressed in the stand's look: windows, pilasters, bands, fins or glass. It runs along the roof's back
        edge where there is a roof, otherwise along the back of the top tier. */
-    const wallOpt = {windows:fac.windows, winSize:fac.winSize, concourse:fac.concourse, accent:fac.accent};
+    const wallOpt = {windows:fac.windows, winSize:fac.winSize, street:fac.street != null ? fac.street : fac.concourse ? "glass" : "", accent:fac.accent};
     if (!DRY) for (let i=0;i<segs;i++){ // (the behind-the-scenes rebuilds for fixes only need the numbers)
       const j1 = nx(i), x0 = info[i], x1 = info[j1]; if (!x0 || !x1) continue;
       const ra = RRout && RRout[i], rb = RRout && RRout[j1], roofed = roofOn && ra && rb;
