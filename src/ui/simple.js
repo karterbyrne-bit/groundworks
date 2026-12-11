@@ -37,6 +37,7 @@ $("modeAdvanced").addEventListener("click", () => setMode(false));
 $("shareSaveBtn").addEventListener("click", () => { const m = $("shareSaveMenu"), open = m.hidden; m.hidden = !open; $("shareSaveBtn").setAttribute("aria-expanded", String(open)); });
 $("shareSaveMenu").addEventListener("click", e => { const b = e.target.closest("[data-ss]"); if (!b) return; $("shareSaveMenu").hidden = true; $("shareSaveBtn").setAttribute("aria-expanded", "false");
   if (b.dataset.fly) return; // the flyover video: its own listener starts it
+  if (b.hasAttribute("data-poster")) return; // the poster: its own listener makes it
   if (b.dataset.ss === "link") $("shareBtn").click();
   else if (b.dataset.ss === "image") $("imageBtn").click();
   else { const name = (prompt("Name this design") || "").trim(); if (name){ $("saveName").value = name; $("saveBtn").click(); } } });
