@@ -146,7 +146,7 @@ function profile(tiers, set, lift){
       let N = fixedN;
       if (tr.auto){ const D = front + focusIn + (j-1)*T + 0.3, R0 = hs[j-1] + eye - focusY;
         const capN = T*Math.tan((tr.type === "terrace" ? S.limits.terraceRake : S.limits.seatRake)*Math.PI/180);
-        N = Math.min(capN, Math.max(0.1, (targetC + R0)*(D + T)/D - R0)); }
+        N = Math.min(capN, Math.max(0.1, (targetC + R0)*(D + T)/D - R0) + (tr.extra || 0)); } // (extra: a little more climb per row, to keep a tier level, see levelLow)
       hs.push(hs[j-1] + N); maxN = Math.max(maxN, N);
     }
     const steep = n > 1 ? Math.atan(maxN/T)*180/Math.PI : (tr.auto ? 0 : tr.rake);
@@ -156,6 +156,36 @@ function profile(tiers, set, lift){
     if (rows > 0.5){ if (!started) firstFront = front; started = true; prevBack = back; prevBackH = hs.length ? hs[hs.length-1] : hF; prevFront = front; prevGhost = !!tr.ghost; }
   });
   return out;
+}
+/* "Lower tier out to it" (an upper-tier outline, see build): the way El Monumental filled in its old running track. The
+   stands above keep one height all the way round, and the lower tier fills the space under them: deep and gentle where
+   the outline is far from the play, short and steep where it's close. growLow grows a slice's lower tier back to the
+   outline (distance d) and returns the lower tiers' new profile, or null if they have no rows. levelLow looks at every
+   slice once and picks one height for the back of the lower tier (the highest the shortest slice can reach at the
+   steepness limit), then, tier by tier above it, one height for its front and one for its back (the highest any slice
+   needs); levelTiers applies that to a slice, giving each tier above just enough extra climb per row to reach its back
+   height (its rows still get steeper towards the back, as usual). A deep part of the lower tier that can't then see well
+   enough over the rows in front is reported by the checks, as usual. */
+function growLow(tt, nLow, d, set){
+  const lp = profile(tt.slice(0, nLow), set), lw = lp[nLow - 1], q = lp.filter(p => p.rows > 0.5).pop(), lb = q && q.back; if (!q) return null;
+  if (lw && lw.T > 0 && d > lb) tt[nLow - 1].rows = Math.min(120, tt[nLow - 1].rows + Math.floor((d - lb)/lw.T));
+  return profile(tt.slice(0, nLow), set);
+}
+function levelTiers(tiers, nLow, set, lev){
+  const tt = tiers.map(x => Object.assign({}, x)), lw = tt[nLow - 1], p = lw && profile(tt.slice(0, nLow), set)[nLow - 1], n = lw ? Math.ceil(lw.rows - 1e-6) : 0;
+  if (p && n > 1){ lw.auto = false; lw.rake = Math.atan(Math.max(0, lev.h - p.hF)/((n - 1)*p.T))*180/Math.PI; }
+  lev.hf.forEach((h, k) => { const t = tt[k], back = e => { t.extra = e; return profile(tt.slice(0, k + 1), set)[k].hB; }; if (!t) return; t.minHF = Math.max(t.minHF || 0, h);
+    if (t.auto && back(0) < lev.hb[k]){ let lo = 0, hi = 1; for (let i = 0; i < 16; i++){ const m = (lo + hi)/2; back(m) < lev.hb[k] ? lo = m : hi = m; } t.extra = hi; } }); // halve the gap until the back of this tier is level
+  return tt;
+}
+function levelLow(slices, nLow, set){
+  let h = Infinity;
+  for (const tt of slices){ const lw = tt[nLow - 1], n = lw ? Math.ceil(lw.rows - 1e-6) : 0; if (n > 1 && tt.length > nLow)
+    h = Math.min(h, profile(tt.slice(0, nLow), set)[nLow - 1].hF + (n - 1)*S.types[lw.type].row*Math.tan(S.limits[lw.type === "terrace" ? "terraceRake" : "seatRake"]*Math.PI/180)); }
+  if (!isFinite(h)) return null;
+  const lev = {h, hf:[], hb:[]}, top = (k, key) => Math.max(0, ...slices.filter(tt => tt[k]).map(tt => profile(levelTiers(tt, nLow, set, lev).slice(0, k + 1), set)[k][key]));
+  for (let k = nLow; k < Math.max(...slices.map(tt => tt.length)); k++){ lev.hf[k] = top(k, "hF"); lev.hb[k] = top(k, "hB"); } // one tier at a time: each sits on the one below, now level
+  return lev;
 }
 function trimTiers(tiers, dmax, set){
   const out = [];

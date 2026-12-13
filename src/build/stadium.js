@@ -955,7 +955,7 @@ function build(){
       else { const a0 = F.W/2 + lowB, b0 = F.H/2 + lowB, k = Math.max(1, ...pts.map(q => Math.hypot(q[0]/a0, q[1]/b0))); A = a0*k; B = b0*k; }
     }
     A += OUT.size || 0; B += OUT.size || 0;
-    const hit = (o2, v2) => ellipseHit(o2, v2, A, B); // distance along a slice to the outline
+    const hit = (o2, v2) => ellipseHit(o2, v2, A, B); let lev = null; // distance along a slice to the outline; for "low", see levelLow
     shapeT = (tiers, o2, v2) => {
       if (tiers.length <= nLow) return tiers;
       const d = hit(o2, v2); if (!(d > 0)) return tiers;
@@ -964,11 +964,11 @@ function build(){
         const pr = profile(tt, set); let k = pr.length - 1; while (k >= nLow && !(pr[k].rows > 0.5)) k--; if (k < nLow) return tiers;
         tt[k].rows = Math.max(1, Math.min(120, Math.round(tt[k].rows + (d - pr[k].back)/pr[k].T)));
       } else {
-        const lp = profile(tt.slice(0, nLow), set), lb = lastBack(lp), lw = lp[nLow - 1]; if (lb == null) return tiers; // "low": the lower tier grows back over the gap, like the Monumental's over its old track
-        if (OUT.fit === "low" && lw && lw.T > 0 && d > lb) tt[nLow - 1].rows = Math.min(120, tt[nLow - 1].rows + Math.floor((d - lb)/lw.T)); tt[nLow].over = Math.max(-60, Math.min(30, lastBack(profile(tt.slice(0, nLow), set)) - d));
+        const lp = OUT.fit === "low" ? growLow(tt, nLow, d, set) : profile(tt.slice(0, nLow), set), lb = lp && lastBack(lp); if (lb == null) return tiers; // "low": the lower tier grows back over the gap, like the Monumental's over its old track
+        tt[nLow].over = Math.max(-60, Math.min(30, lb - d)); if (lev) return levelTiers(tt, nLow, set, lev); // and the tiers stay level all the way round
       }
       return tt;
-    };
+    }; if (OUT.fit === "low") lev = levelLow(ring0.o.map((o2, i) => shapeT(bowlTiersAt(ring0.tag[i], nc), o2, ring0.v[i])), nLow, set);
   }
   const total4 = 4*(nc+1), runs = lay === "stands" ? null : bowlRuns(nc);
   /* The bowl as one closed ring, or one open strip per unbroken stretch when parts of it are left out. */
