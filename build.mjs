@@ -42,14 +42,16 @@ const analytics = buildSync({
 
 // Latin subsets only: the page is in English. font-display:swap shows text straight away in a fallback font.
 const FONTS = [
-  // Inter Display Bold isn't on npm as its own font, so src/fonts holds it: Inter (OFL, see INTER-LICENSE.txt) fixed at
-  // its display size and bold, and trimmed to the letters, accents and punctuation headlines use.
-  ["Inter Display", "./src/fonts/inter-display-latin-700.woff2", [700]],
+  // All in src/fonts. Inter Display Bold isn't on npm as its own font: Inter (OFL, see INTER-LICENSE.txt) fixed at its
+  // display size and bold, and trimmed to the letters, accents and punctuation headlines use. IBM Plex (OFL, see
+  // PLEX-LICENSE.txt) is @fontsource's Latin subset with the hinting taken out (pyftsubset --no-hinting), which
+  // today's browsers ignore anyway: same letters, a quarter smaller.
+  ["Inter Display", "inter-display", [700]],
   ["IBM Plex Sans", "ibm-plex-sans", [400, 500]], // 500 also stands in for bold (styles.css turns off fake bold)
   ["IBM Plex Mono", "ibm-plex-mono", [400]],
 ];
 const fontCss = FONTS.flatMap(([family, pkg, weights]) => weights.map(w => {
-  const file = pkg.startsWith("./") ? pkg : `./node_modules/@fontsource/${pkg}/files/${pkg}-latin-${w}-normal.woff2`;
+  const file = `./src/fonts/${pkg}-latin-${w}.woff2`;
   const data = readFileSync(new URL(file, import.meta.url)).toString("base64");
   return `@font-face{font-family:"${family}";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${data}) format("woff2")}`;
 })).join("\n");
