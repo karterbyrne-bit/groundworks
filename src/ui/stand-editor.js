@@ -192,7 +192,7 @@ function renderEditor(){
         <button class="btn small" data-act="addTier">+ Tier</button>
         <button class="btn small" data-act="addBoxes">+ Executive boxes</button>
         ${ring || groundRoofOn() ? "" : `<button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button>`}
-        ${side && OPPOSITE[tab] ? `<button class="btn small" data-act="mirror">Copy to the ${SIDE_NAMES[OPPOSITE[tab]].toLowerCase()}</button>` : ""}
+        ${side && OPPOSITE[tab] ? `<button class="btn small" data-act="mirror">Copy to the ${SIDE_NAMES[OPPOSITE[tab]].toLowerCase()}</button><button class="btn small" data-act="toCorners">Copy to the corner stands</button>` : ""}
         <button class="btn small" data-act="copy">Copy settings</button>
         <button class="btn small" data-act="paste"${clipboard ? "" : " disabled"}>Paste settings</button>
         ${ring || groundRoofOn() ? "" : `<button class="btn small" data-act="altRoof">Try another roof</button>`}
@@ -387,6 +387,9 @@ $("editor").addEventListener("click", e => {
     flash(`<b>${label}.</b> Tap the plan to fine-tune it.`, UNDO); }
   if (act === "mirror"){ const m2 = clone(cfg); [m2.run0, m2.run1, m2.wrap0, m2.wrap1] = [cfg.run1, cfg.run0, cfg.wrap1, cfg.wrap0]; // the opposite stand runs the other way round
     S.stands[OPPOSITE[tab]] = m2; flash(`<b>Copied</b> to the ${SIDE_NAMES[OPPOSITE[tab]].toLowerCase()}.`, UNDO); }
+  if (act === "toCorners"){ if (!cfg.tiers.length) return say("<b>This stand has no tiers to copy.</b>"); S.cornerCustom = clone(cfg.tiers); // corner stands take their style from the stands either side
+    for (const c of CORNERS) S.corners[c.key].roof = cfg.roof.shape !== "none";
+    flash(CORNERS.some(c => cornerPlan(c).stand) ? "<b>Copied</b> to the corner stands." : "<b>Copied.</b> Set a corner to <b>Its own corner stand</b> under Corners to see it.", UNDO); }
   if (act === "seeOutside"){ goCam("exterior"); return; }
   if (act === "saveStand"){ const nm = cleanName($("standName").value || "").trim() || "My stand " + (readStands().length + 1), list = readStands();
     const keep = clone(cfg); for (const k of ["dist","run0","run1","wrap0","wrap1","name","share","removed","varyRows"]) delete keep[k];
