@@ -140,6 +140,7 @@ function cornerSummary(c){
 }
 /* The corner controls: what's in each corner (open, filled by the stands meeting, or a corner stand of its own), and
    where the stands meet. They set the two stands' wraps, the same as each stand's Length controls do. */
+const rsrc = c => [S.stands[c.a], S.stands[c.b]].find(x => x.tiers.length && x.roof.shape !== "none"); // the stand a corner stand's roof copies
 function cornerHow(c, P){ return P.meet || (!P.gap && (P.wa > 0 || P.wb > 0)) ? "fill" : P.stand || (P.gap && S.corners[c.key].mode === "stand") ? "stand" : P.wa || P.wb || P.ra > 0 || P.rb > 0 ? "part" : "open"; }
 const meetText = (c, v) => v <= .02 ? "at the " + lower(c.a) : v >= .98 ? "at the " + lower(c.b) : pct(v) + " across";
 function setCorner(c, how){
@@ -180,6 +181,8 @@ function renderEditor(){
         ${how === "fill" && both ? `<div class="row"><label>Where they meet</label><output>${meetText(c, P.wa)}</output>
           <input type="range" data-cmeet="${c.key}" min="0" max="100" step="5" value="${Math.round(P.wa*100)}" aria-label="Where the stands meet in ${c.name}"></div>` : ""}
         ${how === "stand" ? `<label class="toggle"><input type="checkbox" data-corner="${c.key}" data-cf="roof"${cc.roof ? " checked" : ""}> Roof over the corner stand</label>` : ""}
+        ${how === "stand" && cc.roof && rsrc(c) ? `<div class="row"><label>Roof height above its top row</label><output>${cc.lift || rsrc(c).roof.lift} m</output>
+          <input type="range" data-clift="${c.key}" min="1.5" max="40" step="0.5" value="${cc.lift || rsrc(c).roof.lift}" aria-label="Roof height in ${c.name}"></div>` : ""}
         <p class="hint">${cornerSummary(c)}</p></div>`; }).join("")}
       <button class="btn link" id="allCorners">Make all four corners match the first</button>
       ${anyStand ? `<div class="tier-h" style="margin-top:4px"><span>Corner stand tiers</span></div><p class="hint">Every corner stand uses these tiers.</p>${tierBlocks(S.cornerCustom, hyb, "cc")}<button class="btn small" data-act="addTier">Add a tier</button>` : ""}`;
@@ -307,6 +310,7 @@ $("editor").addEventListener("input", e => {
   const el = e.target, p = el.dataset.p;
   if (el.dataset.cmeet){ const c = CORNERS.find(x => x.key === el.dataset.cmeet), v = +el.value/100; S.stands[c.a].wrap1 = v; S.stands[c.b].wrap0 = 1 - v;
     el.parentElement.querySelector("output").textContent = meetText(c, v); changed(false, true); return; }
+  if (el.dataset.clift){ S.corners[el.dataset.clift].lift = +el.value; el.parentElement.querySelector("output").textContent = el.value + " m"; changed(false, true); return; }
   if (el.dataset.wrap){ const cfg = cfgForTab(); cfg["wrap" + el.dataset.wrap] = +el.value/100; el.parentElement.querySelector("output").textContent = el.value + "%"; changed(false, true); return; }
   if (!p || el.tagName === "SELECT") return;
   if (el.type === "checkbox"){
@@ -336,7 +340,7 @@ $("editor").addEventListener("change", e => {
     if (from){ applyStandCfg(clone(from)); flash(`<b>${esc(kind === "p" ? STAND_PRESETS[key].label : readStands()[+key].name)}.</b> ${kind === "p" ? esc(STAND_PRESETS[key].note) : ""}`, UNDO); } return; }
   if (el.dataset.wrap){ renderEditor(); return; } // runs and notes depend on how far it wraps
   if (el.dataset.cmode){ const c = CORNERS.find(x => x.key === el.dataset.cmode); if (el.value !== "part") setCorner(c, el.value); renderEditor(); changed(); return; }
-  if (el.dataset.cmeet){ renderEditor(); return; }
+  if (el.dataset.cmeet || el.dataset.clift){ renderEditor(); return; }
   if (el.dataset.corner){ const cc = S.corners[el.dataset.corner], f = el.dataset.cf; cc[f] = el.type === "checkbox" ? el.checked : el.value; renderEditor(); changed(); return; }
   if (el.dataset.actChange === "style"){ applyStyle(cfgForTab(), el.value, isHybrid() && tab === "B", true); renderEditor(); changed(); return; }
   if (el.tagName === "SELECT" && el.dataset.p && /(^|\.)tiers\.\d+\.support$/.test(el.dataset.p)){ // a tier held up by pillars, towers or nothing (not a roof's structure)
