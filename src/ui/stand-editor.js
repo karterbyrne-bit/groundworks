@@ -183,7 +183,7 @@ function renderEditor(){
         ${how === "stand" ? `<label class="toggle"><input type="checkbox" data-corner="${c.key}" data-cf="roof"${cc.roof ? " checked" : ""}> Roof over the corner stand</label>` : ""}
         ${how === "stand" && cc.roof && rsrc(c) ? `<div class="row"><label>Roof height above its top row</label><output>${cc.lift || rsrc(c).roof.lift} m</output>
           <input type="range" data-clift="${c.key}" min="1.5" max="40" step="0.5" value="${cc.lift || rsrc(c).roof.lift}" aria-label="Roof height in ${c.name}"></div>` : ""}
-        <p class="hint">${cornerSummary(c)}</p></div>`; }).join("")}
+        <p class="hint">${cornerSummary(c)}</p>${CORNERS.filter(d => d !== c && [d.a, d.b].some(x => x === c.a || x === c.b)).map(d => `<button class="btn link" data-act="copyCorner" data-from="${c.key}" data-to="${d.key}">Copy to the ${d.name.toLowerCase()}</button>`).join(" ")}</div>`; }).join("")}
       <button class="btn link" id="allCorners">Make all four corners match the first</button>
       ${anyStand ? `<div class="tier-h" style="margin-top:4px"><span>Corner stand tiers</span></div><p class="hint">Every corner stand uses these tiers.</p>${tierBlocks(S.cornerCustom, hyb, "cc")}<button class="btn small" data-act="addTier">Add a tier</button>` : ""}`;
   } else {
@@ -195,7 +195,7 @@ function renderEditor(){
         <button class="btn small" data-act="addTier">+ Tier</button>
         <button class="btn small" data-act="addBoxes">+ Executive boxes</button>
         ${ring || groundRoofOn() ? "" : `<button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button>`}
-        ${side && OPPOSITE[tab] ? `<button class="btn small" data-act="mirror">Copy to the ${SIDE_NAMES[OPPOSITE[tab]].toLowerCase()}</button><button class="btn small" data-act="toCorners">Copy to the corner stands</button>` : ""}
+        ${side && OPPOSITE[tab] ? `<button class="btn small" data-act="mirror">Copy to the ${SIDE_NAMES[OPPOSITE[tab]].toLowerCase()}</button>${SIDES.filter(k => k !== tab && k !== OPPOSITE[tab]).map(k => `<button class="btn small" data-act="copyNext" data-to="${k}">Copy to the ${SIDE_NAMES[k].toLowerCase()}</button>`).join("")}<button class="btn small" data-act="toCorners">Copy to the corner stands</button>` : ""}
         <button class="btn small" data-act="copy">Copy settings</button>
         <button class="btn small" data-act="paste"${clipboard ? "" : " disabled"}>Paste settings</button>
         ${ring || groundRoofOn() ? "" : `<button class="btn small" data-act="altRoof">Try another roof</button>`}
@@ -394,6 +394,13 @@ $("editor").addEventListener("click", e => {
   if (act === "toCorners"){ if (!cfg.tiers.length) return say("<b>This stand has no tiers to copy.</b>"); S.cornerCustom = clone(cfg.tiers); // corner stands take their style from the stands either side
     for (const c of CORNERS) S.corners[c.key].roof = cfg.roof.shape !== "none";
     flash(CORNERS.some(c => cornerPlan(c).stand) ? "<b>Copied</b> to the corner stands." : "<b>Copied.</b> Set a corner to <b>Its own corner stand</b> under Corners to see it.", UNDO); }
+  if (act === "copyNext"){ const k = b.dataset.to, keep = {}; for (const f of ["dist","run0","run1","wrap0","wrap1","name"]) if (f in S.stands[k]) keep[f] = S.stands[k][f];
+    const c2 = clone(cfg); for (const f of ["dist","run0","run1","wrap0","wrap1","name"]) delete c2[f]; S.stands[k] = Object.assign(c2, keep); // its own length and corners stay
+    flash(`<b>Copied</b> to the ${SIDE_NAMES[k].toLowerCase()}.`, UNDO); }
+  if (act === "copyCorner"){ const c = CORNERS.find(x => x.key === b.dataset.from), d = CORNERS.find(x => x.key === b.dataset.to), X = [c.a, c.b].find(x => x === d.a || x === d.b);
+    const end = (q, k) => k === q.a ? 1 : 0, get = (q, k) => ({w:S.stands[k]["wrap" + end(q, k)] || 0, r:S.stands[k]["run" + end(q, k)] || 0}); // mirrored across the stand they share
+    const sh = get(c, X), ot = get(c, X === c.a ? c.b : c.a), put = (k, v) => Object.assign(S.stands[k], {["wrap" + end(d, k)]:v.w, ["run" + end(d, k)]:v.r});
+    S.corners[d.key] = clone(S.corners[c.key]); put(X, sh); put(X === d.a ? d.b : d.a, ot); flash(`<b>Copied</b> to the ${d.name.toLowerCase()}.`, UNDO); }
   if (act === "seeOutside"){ goCam("exterior"); return; }
   if (act === "saveStand"){ const nm = cleanName($("standName").value || "").trim() || "My stand " + (readStands().length + 1), list = readStands();
     const keep = clone(cfg); for (const k of ["dist","run0","run1","wrap0","wrap1","name","share","removed","varyRows"]) delete keep[k];
