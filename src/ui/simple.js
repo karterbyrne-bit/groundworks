@@ -16,7 +16,7 @@ function markStatic(){
 }
 /* The stand editor is drawn afresh every time, so it's sorted each time too: a stand's style, its tiers and rows, and its roof's shape, colour and the famous roofs stay. */
 function markEditor(){
-  const ed = $("editor"); if (!ed) return; const keepAct = ["addTier", "toggleRoof", "mirror", "toCorners", "removeTier", "famousRoof"];
+  const ed = $("editor"); if (!ed) return; const keepAct = ["addTier", "toggleRoof", "mirror", "toCorners", "copyNext", "copyCorner", "removeTier", "famousRoof"];
   for (const el of ed.children){ const keep = el.id === "standSummary" || el.matches(".acts-row, .tier, .cornerbox, details.roof") || !!el.querySelector("#sty")
       || (el.matches("p.hint") && el.previousElementSibling && !!el.previousElementSibling.querySelector("#sty")) || el.matches('[data-act="addTier"]');
     el.classList.toggle("adv", !keep); }
