@@ -1,7 +1,7 @@
 let PRE = false;
 function build(){
-  let alignTop = null, roofNeedMax = 0, joinTop = null; if (!PRE) ROOF_NEED = {}; // (joinTop: the roof heights of stands that wrap round and meet, so their roofs meet flush)
-  if ((S.roofAlign || joinedRoofGroups()) && !PRE){ PRE = true; ROOF_NEED = {}; const d0 = DRY; DRY = true; try { const r = build().roofNeedMax; if (S.roofAlign) alignTop = r; else joinTop = joinedRoofTops(ROOF_NEED); } finally { DRY = d0; PRE = false; } }
+  let alignTop = null, roofNeedMax = 0, joinTop = null, matchTop = null; if (!PRE) ROOF_NEED = {}; // (joinTop: the roof heights of stands that wrap round and meet, so their roofs meet flush)
+  if ((S.roofAlign || joinedRoofGroups() || roofMatched()) && !PRE){ PRE = true; ROOF_NEED = {}; const d0 = DRY; DRY = true; try { const r = build().roofNeedMax; if (S.roofAlign) alignTop = r; else joinTop = joinedRoofTops(ROOF_NEED); matchTop = Object.assign({}, ROOF_NEED); } finally { DRY = d0; PRE = false; } }
   const F = field(), L = S.limits, lay = layoutOf(), shape = F.pitch ? "curved" : S.cornerShape || "curved", groundRoof = !!(S.groundRoof && S.groundRoof.on);
   focusY = F.focusY || 0;
   focusIn = S.focusIn != null ? Math.max(0, Math.min(S.focusIn, maxFocusIn(F))) : defaultFocusIn(F);
@@ -691,7 +691,7 @@ function build(){
       const spanOf = x => { const outer = x.back + 1.5; return outer - Math.min(outer - 2, x.front - rf.reach); };
       const live = info.filter(Boolean), needTop = Math.max(...live.map(x => x.top)) + lift, spanRef = Math.max(...live.map(spanOf));
       roofNeedMax = Math.max(roofNeedMax, needTop); ROOF_NEED[st.key] = Math.max(ROOF_NEED[st.key] || 0, needTop);
-      const levelBase = alignTop != null ? Math.max(alignTop, needTop) : joinTop && joinTop[st.key] != null ? Math.max(joinTop[st.key], needTop) : needTop;
+      const levelBase = alignTop != null ? Math.max(alignTop, needTop) : rf.match && matchTop && matchTop[rf.match] ? Math.max(matchTop[rf.match], needTop - lift + 1.5) : joinTop && joinTop[st.key] != null ? Math.max(joinTop[st.key], needTop) : needTop; if (rf.match && matchTop && matchTop[rf.match] < needTop - lift + 1.5) issue(`${st.name}: its top rows are higher than the ${SIDE_NAMES[rf.match].toLowerCase()}'s roof, so its roof can't come down to match. Take some rows off to line them up.`, `match:${st.name}`, "geo", {fix:null});
       const RR = info.map((x, i) => { if (!x || !roofCovers(rf, cum[i], lenTotal, closed)) return null; const outer = x.back + 1.5, inner = Math.min(outer - 2, x.front - rf.reach);
         const span = level ? spanRef : outer - inner, base = level ? levelBase : x.top + lift;
         if (gable){ const ridge = base + Math.tan(24*Math.PI/180)*span/2; return {inner, outer, y:f => f < .5 ? lerp(base, ridge, f*2) : lerp(ridge, base, (f-.5)*2), yIn:base, yOut:base}; }
@@ -928,7 +928,7 @@ function build(){
   const nc = NC(shape);
   const ringGeo = () => densify(linearize(d => closedPathS(F, radius, d, shape), true), 4, set + 6);
   const cornerCfg = (sa, sb, cc) => { const src = [sa, sb].find(x => x.tiers.length && x.roof.shape !== "none");
-    return {style:(sa.tiers.length ? sa : sb).style, roof: cc.roof && src ? Object.assign({}, src.roof, {lift: cc.lift > 0 ? cc.lift : src.roof.lift, shape: src.roof.shape === "closed" ? "slope" : src.roof.shape, support: src.roof.support === "truss" || src.roof.support === "toptruss" ? "none" : src.roof.support}) : R("none"),
+    return {style:(sa.tiers.length ? sa : sb).style, roof: cc.roof && src ? Object.assign({}, src.roof, {lift: cc.lift > 0 ? cc.lift : src.roof.lift, match: cc.match, shape: src.roof.shape === "closed" ? "slope" : src.roof.shape, support: src.roof.support === "truss" || src.roof.support === "toptruss" ? "none" : src.roof.support}) : R("none"),
       facade:Object.assign({}, (sa.tiers.length ? sa : sb).facade, {towers:false, gates:false, sign:""})}; }; // corners wear their stand's walls
   /* Upper tiers on their own outline, like La Cartuja or the Monumental: the lower tier keeps hugging the play while every
      tier above it is bent, slice by slice, onto an oval or a circle. "ring" puts the front of the upper tiers on the outline;

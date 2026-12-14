@@ -104,6 +104,7 @@ function roofBlock(cfg, bowl){
     ${check("Level roofline (one straight height along the stand)", "roof.level", rf.level !== false)}
     ${bowl ? "" : check("Glass screens at the open ends (so the roof doesn't look as if it's floating)", "roof.endScreens", rf.endScreens !== false)}
     ${check("Line up every roof in the ground at the same height", "roofAlign", !!S.roofAlign)}
+    ${SIDE_NAMES[tab] && !bowl && !S.roofAlign ? pick("Roof height", "roof.match", rf.match || "", Object.assign({"":"Its own"}, ...SIDES.filter(k => k !== tab).map(k => ({[k]:"Same as the " + SIDE_NAMES[k].toLowerCase()})))) : ""}
     ${pair(rf.level !== false ? "Height above the tallest row" : "Height above the top row", "roof.lift", rf.lift, 1.5, 40, 0.5, "m")}
     ${rf.shape !== "gable" ? pair("Tilt up towards the play", "roof.tilt", rf.tilt, -15, 25, 1, "°") + pair("Curve", "roof.curve", Math.round((rf.curve||0)*100), 0, 100, 5, "%") : ""}
     ${rf.shape === "closed" ? pair("Opening in the middle", "roof.opening", Math.round((rf.opening||0)*100), 0, 90, 5, "%") : ""}` : ""}
@@ -181,7 +182,8 @@ function renderEditor(){
         ${how === "fill" && both ? `<div class="row"><label>Where they meet</label><output>${meetText(c, P.wa)}</output>
           <input type="range" data-cmeet="${c.key}" min="0" max="100" step="5" value="${Math.round(P.wa*100)}" aria-label="Where the stands meet in ${c.name}"></div>` : ""}
         ${how === "stand" ? `<label class="toggle"><input type="checkbox" data-corner="${c.key}" data-cf="roof"${cc.roof ? " checked" : ""}> Roof over the corner stand</label>` : ""}
-        ${how === "stand" && cc.roof && rsrc(c) ? `<div class="row"><label>Roof height above its top row</label><output>${cc.lift || rsrc(c).roof.lift} m</output>
+        ${how === "stand" && cc.roof && rsrc(c) ? `<div class="row"><label>Roof height</label><select data-corner="${c.key}" data-cf="match" aria-label="Roof height in ${c.name}">${[["", "Its own"], ...[c.a, c.b].filter(k => S.stands[k].tiers.length).map(k => [k, "Same as the " + SIDE_NAMES[k].toLowerCase()])].map(([v, l]) => `<option value="${v}"${(cc.match || "") === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>` : ""}
+        ${how === "stand" && cc.roof && rsrc(c) && !cc.match ? `<div class="row"><label>Roof height above its top row</label><output>${cc.lift || rsrc(c).roof.lift} m</output>
           <input type="range" data-clift="${c.key}" min="1.5" max="40" step="0.5" value="${cc.lift || rsrc(c).roof.lift}" aria-label="Roof height in ${c.name}"></div>` : ""}
         <p class="hint">${cornerSummary(c)}</p>${CORNERS.filter(d => d !== c && [d.a, d.b].some(x => x === c.a || x === c.b)).map(d => `<button class="btn link" data-act="copyCorner" data-from="${c.key}" data-to="${d.key}">Copy to the ${d.name.toLowerCase()}</button>`).join(" ")}</div>`; }).join("")}
       <button class="btn link" id="allCorners">Make all four corners match the first</button>
