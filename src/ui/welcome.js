@@ -18,32 +18,57 @@ document.addEventListener("click", e => { if (!e.target.closest("[data-install]"
 installTips();
 help.addEventListener("close", () => { if (help.returnValue === "tour") startTour(); });
 welcome.addEventListener("close", () => { try { localStorage.setItem("groundworks-welcomed", "1"); } catch(e) {} if (welcome.returnValue === "tour") startTour(); });
-/* A quick guided first build: five small steps, each done by actually doing it (or Next), skippable at any point.
-   The step's control is outlined by a rule keyed on body[data-coach], so it stays lit when the editor redraws. */
+/* A quick guided first build, done hands-on. Step 1 waits for a ground to be picked (Next stays hidden till then);
+   every later step waits for a real stand and points at it in the 3D view, at the amber outline of the one being edited;
+   the Share step only comes once there are places to share. Skip tour works throughout. The step's control is outlined
+   by a rule keyed on body[data-coach], so it stays lit when the editor redraws. */
 const TOUR = [
   ["start", "#presets", "<b>Pick a ground to start from.</b> Tap any of these, or Surprise me at the top for a random one.", e => e.type === "click" && e.target.closest("#presets [data-p], #randomBtn")],
-  ["stands", "#editor", "<b>Change a stand.</b> Tap a stand in the 3D view to pick it, then move a slider or change a setting here.", e => e.target.closest("#editor, #tabs") && (e.type !== "click" || e.target.closest("[data-act], #tabs button"))],
+  ["stands", "#editor", "<b>Change this stand.</b> It's marked in the 3D view (tap another stand to switch). Move a slider or change a setting here.", e => e.target.closest("#editor, #tabs") && (e.type !== "click" || e.target.closest("[data-act], #tabs button"))],
   ["stands", '[data-act="addTier"]', "<b>Add a tier</b> to stack another level of seats on this stand.", e => e.type === "click" && e.target.closest('[data-act="addTier"]')],
   [null, ".cams", "<b>Look round.</b> Drag the 3D view to spin it, pinch or scroll to zoom, or see it <b>From a seat</b>.", e => e.type === "click" && e.target.closest(".cams button, .shows button") || e.type === "drag"],
   ["start", "#shareBtn", "<b>Share it.</b> Copy a link anyone can open, or save it as a picture.", e => e.type === "click" && e.target.closest("#shareBtn, #imageBtn")]];
-let tourAt = -1, tourWait = 0, tourFrom = null;
+let tourAt = -1, tourWait = 0, tourFrom = null, tourPicked = false, pinFor = null; const pinAt = new THREE.Vector3(), pinV = new THREE.Vector3();
+const builtSide = () => SIDES.find(k => S.stands[k] && S.stands[k].tiers.length);
+const hasStand = () => !!LAST && (LAST.total > 0 || !!builtSide());
+const hasPlaces = () => !!LAST && LAST.total > 0;
 function tourStep(i){
-  clearTimeout(tourWait); tourAt = i;
-  if (i >= TOUR.length) return endTour(true);
-  const [p, at, say] = TOUR[i]; document.body.dataset.coach = i;
-  $("coachStep").textContent = `Quick tour · ${i + 1} of ${TOUR.length}`; $("coachSay").innerHTML = say; $("coachNext").textContent = i === TOUR.length - 1 ? "Finish" : "Next";
+  clearTimeout(tourWait); tourAt = i; const n = i === 0 || hasPlaces() ? TOUR.length : TOUR.length - 1;
+  if (i >= n) return endTour(true); // (with no places yet there's nothing to share, so it ends after looking round)
+  const coach = document.body.dataset, next = $("coachNext");
+  if (i > 0 && !hasStand()){ // no stand to point at: wait here for one to go up
+    coach.coach = "wait"; next.hidden = true; if (pane !== "stands") showPane("stands");
+    $("coachStep").textContent = "Quick tour · first, a stand"; $("coachSay").innerHTML = "<b>Put up a stand first.</b> Tap <b>+ Add a stand</b> beside the pitch, or <b>+ Tier</b> here."; return; }
+  if (i > 0 && S.layout === "stands" && SIDES.includes(tab) && !S.stands[tab].tiers.length) selectTab(builtSide()); // edit, and point at, a stand that's there
+  const [p, at, say] = TOUR[i]; coach.coach = i;
+  $("coachStep").textContent = `Quick tour · ${i + 1} of ${n}`; $("coachSay").innerHTML = say;
+  next.hidden = i === 0 && !tourPicked; next.textContent = i === n - 1 ? "Finish" : "Next";
   if (p && pane !== p) showPane(p);
   const el = document.querySelector(at); if (el && el.closest("#panebody")) el.scrollIntoView({block:"nearest", behavior:reduce ? "auto" : "smooth"});
 }
-function startTour(){ $("coach").hidden = false; document.body.classList.add("coaching"); tourStep(0); }
+/* Each frame while the tour runs: move on once a stand goes up (or wait again if the last one comes down), and keep the
+   marker over the stand being edited. */
+function tourPin(){
+  if (tourAt < 0) return; requestAnimationFrame(tourPin);
+  const waiting = document.body.dataset.coach === "wait";
+  if (tourAt > 0 && waiting === hasStand() && !pending && !drafted) return tourStep(tourAt); // (once the stadium has caught up)
+  const pin = $("coachPin"), want = tourAt > 0 && !waiting && LAST && camera === persp && !look && !fly;
+  if (want && pinFor !== LAST){ pinFor = LAST; const box = new THREE.Box3(); group.traverse(o => { if (o.isMesh && o.material === M.picked) box.expandByObject(o); });
+    if (!box.isEmpty()) box.getCenter(pinAt);
+    else { const [x, z] = HINT_AT[builtSide() || "N"], d = LAST.set + 12; pinAt.set(x*(LAST.F.W/2 + d), 8, z*(LAST.F.H/2 + d)); } }
+  if (want) pinV.copy(pinAt).project(camera);
+  const show = want && pinV.z < 1 && Math.abs(pinV.x) < 1 && Math.abs(pinV.y) < 1; pin.hidden = !show;
+  if (show){ const r = renderer.domElement.getBoundingClientRect(); pin.style.left = (pinV.x + 1)/2*r.width + "px"; pin.style.top = (1 - pinV.y)/2*r.height + "px"; }
+}
+function startTour(){ tourPicked = false; pinFor = null; $("coach").hidden = false; document.body.classList.add("coaching"); tourStep(0); requestAnimationFrame(tourPin); }
 function endTour(done){
-  clearTimeout(tourWait); tourAt = -1; $("coach").hidden = true; document.body.classList.remove("coaching"); delete document.body.dataset.coach;
+  clearTimeout(tourWait); tourAt = -1; $("coach").hidden = true; $("coachPin").hidden = true; document.body.classList.remove("coaching"); delete document.body.dataset.coach;
   if (done) toast("<b>That's the tour.</b> Have fun building: Help has it again any time.");
 }
 $("coachNext").addEventListener("click", () => tourStep(tourAt + 1));
 $("coachSkip").addEventListener("click", () => endTour(false));
-const tourSaw = e => { if (tourAt < 0 || e.target.closest("#coach") || !TOUR[tourAt][3](e)) return;
-  const i = tourAt; clearTimeout(tourWait); tourWait = setTimeout(() => { if (tourAt === i) tourStep(i + 1); }, reduce ? 300 : 900); };
+const tourSaw = e => { if (tourAt < 0 || document.body.dataset.coach === "wait" || e.target.closest("#coach") || !TOUR[tourAt][3](e)) return;
+  const i = tourAt; if (i === 0){ tourPicked = true; $("coachNext").hidden = false; } clearTimeout(tourWait); tourWait = setTimeout(() => { if (tourAt === i) tourStep(i + 1); }, reduce ? 300 : 900); };
 for (const t of ["click", "input", "change"]) document.addEventListener(t, tourSaw, true);
 document.addEventListener("pointerdown", e => { tourFrom = e.target.closest("#view") ? [e.clientX, e.clientY] : null; }, true);
 document.addEventListener("pointerup", e => { if (tourFrom && Math.hypot(e.clientX - tourFrom[0], e.clientY - tourFrom[1]) > 30) tourSaw({type:"drag", target:e.target}); tourFrom = null; }, true);
