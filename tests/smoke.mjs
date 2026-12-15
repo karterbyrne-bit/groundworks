@@ -38,7 +38,7 @@ const quick = process.argv.includes("--quick");
   await page.waitForFunction(() => document.documentElement.classList.contains("ready") && !window.__gw.busy());
   const numbers = () => page.evaluate(() => ({ capacity: window.__gw.last().total, issues: window.__gw.last().issues.length }));
   const found = { default: await numbers() };
-  await page.click("#welcome .btn.primary");
+  await page.click("#welcome [value=\"go\"]");
   for (const p of await page.$$eval("#presets button[data-p]", bs => bs.map(b => b.dataset.p))) {
     await page.evaluate(() => { window.__before = window.__gw.last(); });
     await page.click(`#presets [data-p="${p}"]`);
@@ -80,7 +80,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   console.log(`        first frame after ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   check(external.length === 0, "loads nothing from other websites" + (external.length ? `: ${external.join(", ")}` : ""));
   check(await page.waitForFunction(() => document.getElementById("welcome").open, null, {timeout:5000}).then(() => true, () => false), "welcome card greets a first-time visitor"); // (it opens a moment after the first frame)
-  await page.click("#welcome .btn.primary");
+  await page.click("#welcome [value=\"go\"]");
   const cap = () => page.evaluate(() => window.__gw.last().total);
   // the layout: six section tabs that fit without scrolling, folded groups of controls, Night match and the flyover in reach
   check(await page.locator("#panes [data-pane]").count() === 6 && await page.$eval("#panes", n => n.scrollWidth <= n.clientWidth + 1), "the six section tabs fit without scrolling");
@@ -563,7 +563,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   page.setDefaultTimeout(120000);
   await page.goto(base);
   await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
-  await page.waitForFunction(() => document.getElementById("welcome").open, null, {timeout:5000}).catch(() => {}); await page.click("#welcome .btn.primary").catch(() => {});
+  await page.waitForFunction(() => document.getElementById("welcome").open, null, {timeout:5000}).catch(() => {}); await page.click("#welcome [value=\"go\"]").catch(() => {});
   const shown = sel => page.evaluate(s => { const e = document.querySelector(s); return !!(e && e.offsetParent); }, sel);
   check(await page.evaluate(() => document.body.classList.contains("simple")) && !(await shown('#panes [data-pane="details"]')), "\n  Simple mode hides the Details tab");
   check((await page.locator("#help #reportLink").getAttribute("href")) === "mailto:stadio.stadiumapp@gmail.com", "Help has a Report a problem email link");
@@ -583,6 +583,28 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.click("#modeAdvanced");
   check(await shown('#panes [data-pane="details"]') && await shown('[data-act="addBoxes"]'), "Advanced brings every control back");
   await ctx.close();
+  // the quick tour: Show me round on the welcome card walks through a first build, each step moving on when it's done
+  { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    await ctx.addInitScript(() => { try { if (!sessionStorage.getItem("seen")){ localStorage.setItem("groundworks-mode", "simple"); sessionStorage.setItem("seen", "1"); } } catch(e) {} });
+    const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(120000); page.on("pageerror", e => errors.push(e.message));
+    await page.goto(base); await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
+    await page.waitForFunction(() => document.getElementById("welcome").open, null, {timeout:5000}); await page.click('#welcome [value="tour"]');
+    const at = n => page.waitForFunction(n => (document.body.dataset.coach === undefined ? -1 : +document.body.dataset.coach) === n, n, {timeout:5000}).then(() => true, () => false);
+    const went = [await at(0)];
+    await page.click('#presets [data-p="ot"]'); went.push(await at(1));
+    await page.locator("#tabs button").nth(1).click(); went.push(await at(2));
+    const cap0 = await page.evaluate(() => window.__gw.last().total); await page.locator('[data-act="addTier"]').first().click(); went.push(await at(3));
+    await page.waitForFunction(() => !window.__gw.busy()); const cap1 = await page.evaluate(() => window.__gw.last().total);
+    await page.click('.cams [data-cam="plan"]'); went.push(await at(4));
+    const lit = await page.$eval("#shareBtn", b => getComputedStyle(b).outlineStyle) === "solid" && await page.locator("#shareBtn").isVisible();
+    await page.click("#coachNext"); went.push(await at(-1));
+    const ended = await page.locator("#coach").isHidden() && /the tour/.test(await page.locator("#toasts").innerText());
+    check(went.every(Boolean) && lit && ended && cap1 > cap0 && errors.length === 0, `Show me round walks a first build in five steps: a ground, a stand, a tier, a look round, then sharing (${went.map(Number).join("")})`);
+    await page.click("#helpBtn"); await page.click("#tourBtn"); const again = await at(0) && await page.locator("#coach").isVisible();
+    await page.click("#coachSkip"); const skipped = await at(-1) && await page.locator("#coach").isHidden();
+    await page.reload(); await page.waitForFunction(() => document.documentElement.classList.contains("ready")); await page.waitForTimeout(1200);
+    check(again && skipped && !(await page.evaluate(() => document.getElementById("welcome").open)) && await page.locator("#coach").isHidden() && errors.length === 0, "the tour can be taken again from Help, skipped at any step, and isn't pushed on a returning visitor");
+    await ctx.close(); }
 }
 
 // a broken saved design shows the recovery card, not a blank page
