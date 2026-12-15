@@ -3,6 +3,7 @@
 // Run: npm install   (once)   then   npm run build
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
 import { transformSync, buildSync } from "esbuild";
+import { groundPages } from "./grounds/pages.mjs";
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
 const src = f => read("./src/" + f);
@@ -113,6 +114,7 @@ writeFileSync(new URL("index.html", dist), html);
 // Search engines may crawl everything (link-preview bots need the share pictures under /api/), and here's the list of
 // pages. Share links (/s/...) ask not to be listed in search results themselves.
 writeFileSync(new URL("robots.txt", dist), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
-writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${SITE}</loc></url>\n</urlset>\n`);
+const pages = ["", ...groundPages(dist, SITE)]; // the app, then a page per real ground (grounds/pages.mjs)
+writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `<url><loc>${SITE}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 for (const f of ["sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "og.png"]) copyFileSync(new URL("./" + f, import.meta.url), new URL(f, dist));
 console.log(`index.html written: ${(html.length / 1024).toFixed(0)} KB${dev ? " (dev, unminified)" : ""}`);

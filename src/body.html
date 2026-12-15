@@ -37,11 +37,6 @@
 
     <div class="quick" data-pane="start">
       <button class="btn hero" id="randomBtn"><span class="dice" aria-hidden="true">🎲</span><span>Surprise me<small>a random stadium to play with</small></span></button>
-      <button class="btn hero" id="shareBtn"><span class="dice" aria-hidden="true">🔗</span><span>Share this design<small>copies a link anyone can open</small></span></button>
-      <div class="sharesave simple-only"><button class="btn hero" id="shareSaveBtn" aria-expanded="false" aria-controls="shareSaveMenu"><span class="dice" aria-hidden="true">📤</span><span>Share &amp; save<small>a link, a picture or a saved copy</small></span></button>
-        <div class="ssmenu" id="shareSaveMenu" hidden><button data-ss="link">🔗 Copy a link anyone can open</button><button data-ss="image">🖼️ Save as image</button><button data-ss="video" data-fly="record">🎬 Flyover video for social media</button><button data-ss="poster" data-poster>📣 Poster for social media</button><button data-ss="save">💾 Save this design</button></div></div>
-      <button class="btn hero" id="imageBtn" data-saveimage><span class="dice" aria-hidden="true">🖼️</span><span>Save as image<small>a picture of this view to share</small></span></button>
-      <button class="btn hero adv" data-poster><span class="dice" aria-hidden="true">📣</span><span>Poster for social media<small>your stadium, its name and capacity</small></span></button>
     </div>
 
     <section class="group" data-pane="start">
@@ -64,6 +59,14 @@
         <button class="btn" data-p="cartuja">Oval over a track<small>like La Cartuja · floating upper tier</small></button>
       </div>
     </section>
+
+    <div class="quick" data-pane="start">
+      <button class="btn hero" id="shareBtn"><span class="dice" aria-hidden="true">🔗</span><span>Share this design<small>copies a link anyone can open</small></span></button>
+      <div class="sharesave simple-only"><button class="btn hero" id="shareSaveBtn" aria-expanded="false" aria-controls="shareSaveMenu"><span class="dice" aria-hidden="true">📤</span><span>Share &amp; save<small>a link, a picture or a saved copy</small></span></button>
+        <div class="ssmenu" id="shareSaveMenu" hidden><button data-ss="link">🔗 Copy a link anyone can open</button><button data-ss="image">🖼️ Save as image</button><button data-ss="video" data-fly="record">🎬 Flyover video for social media</button><button data-ss="poster" data-poster>📣 Poster for social media</button><button data-ss="save">💾 Save this design</button></div></div>
+      <button class="btn hero" id="imageBtn" data-saveimage><span class="dice" aria-hidden="true">🖼️</span><span>Save as image<small>a picture of this view to share</small></span></button>
+      <button class="btn hero adv" data-poster><span class="dice" aria-hidden="true">📣</span><span>Poster for social media<small>your stadium, its name and capacity</small></span></button>
+    </div>
 
     <section class="group" data-pane="ground">
       <h2>Playing area</h2>
@@ -418,7 +421,7 @@
       <li><kbd>R</kbd> Surprise me</li>
       <li><kbd>?</kbd> This help</li></ul></div>
   </div>
-  <p class="hint">Your current design saves itself in this browser. Nothing you make is sent anywhere: Stadio has no accounts, adverts or cookies. It does count visits, and which controls get used, by name only (with GoatCounter), so the maker can see what people enjoy. <span id="gcStatus"></span> To move a design to another device, use Share this design.</p>
+  <p class="hint">Your current design saves itself in this browser and stays there, unless you make a short share link: then its design code, name, capacity and a picture are stored with Vercel so the link works. Visits, and which buttons get used, are counted by GoatCounter and Vercel Web Analytics, with no cookies and nothing personal. <span id="gcStatus"></span> To move a design to another device, use Share this design.</p>
   <p class="hint">Stadio is a creative sandbox. Its checks are loosely based on UK guidance; passing them doesn't mean a design is safe, legal or buildable.</p>
   <p class="hint">Found something wrong, or got an idea? <a href="mailto:stadio.stadiumapp@gmail.com" id="reportLink">Report a problem by email</a>.</p>
   <form method="dialog" class="sheet-acts"><button class="btn" value="tour" id="tourBtn">Show the welcome again</button><button class="btn primary" value="close">Close</button></form>
