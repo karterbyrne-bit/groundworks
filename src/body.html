@@ -149,7 +149,7 @@
           <h2>Site boundary</h2>
           <label class="toggle"><input type="checkbox" id="plotOn"> Squeeze the ground onto a plot of land</label>
           <div id="plotBox" class="group">
-            <p class="hint">Drag the red corners or edges in the 3D view (Plan view is easiest). Stands are cut back wherever the boundary runs, so one end can end up wedged and lopsided.</p>
+            <p class="hint">In the 3D view, drag a red dot to move a corner, or a side's length label to move the whole side. Stands are cut back wherever the boundary runs, so one end can end up wedged and lopsided.</p>
             <div class="presets">
               <button class="btn" data-plot="snug">Snug fit<small>just round the design</small></button>
               <button class="btn" data-plot="squeeze">Squeezed sides<small>tight on three edges</small></button>
@@ -386,6 +386,7 @@
       <div class="veil" id="veil" aria-hidden="true"></div>
       <div class="flytitle" id="flyTitle" aria-hidden="true"></div>
       <div class="sidehints" id="sideHints"></div>
+      <div class="plotdots" id="plotDots"></div>
       <div class="coachpin" id="coachPin" aria-hidden="true" hidden><span>This stand</span></div>
       <div class="hud-delta" id="hudDelta" aria-live="polite" hidden></div>
       <button class="hud" id="hud" aria-label="Open results"><b id="hudCap">0</b><span id="hudChecks"></span></button>
