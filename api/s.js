@@ -32,6 +32,7 @@ export async function GET(request) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · Stadio</title>
 <meta name="description" content="${esc(desc)}">
+<meta name="robots" content="noindex, follow">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Stadio">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${here}"><meta property="og:image" content="${pic}">
@@ -39,7 +40,7 @@ export async function GET(request) {
 <meta name="twitter:card" content="summary_large_image">
 <style>body{font:16px system-ui,sans-serif;background:#111714;color:#eef1ec;display:grid;place-items:center;min-height:90vh;margin:0}a{color:#7cf0c8}</style>
 </head><body><p>Opening <a href="${app}">${esc(name)} in Stadio</a>…</p>
-<script>location.replace(${JSON.stringify(app)});</script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", ...forever } });
+<script>location.replace(${JSON.stringify(app)});</script></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex", ...forever } });
 }
 
 function notFound() {
