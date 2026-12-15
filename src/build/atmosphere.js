@@ -109,20 +109,21 @@ function addCrowd(recs, F){
     const dx = r.m1[0]-r.m0[0], dz = r.m1[1]-r.m0[1]; q.setFromAxisAngle(up, Math.atan2(-dz, dx));
     const standing = r.type === "terrace" || r.type === "rail" || (r.home && r.type !== "exec"), fill = (r.type === "exec" ? 0.75 : 1)*full, hgt = standing ? 1.35 : 0.62;
     if (r.empty) continue; // the segregation gap round the away end
-    const a = angle(r.x, r.z), inAway = !!r.away, kop = !inAway && !!r.home; // the home end: all in the club's colours, full and on its feet
+    const a = angle(r.x, r.z), inAway = !!r.away, kop = !inAway && !!r.home, cards = !inAway && r.lt; // the home end: all in the club's colours, full and on its feet; cards: lettering in the seats, held up as a card display
     for (let k=0;k<n && c<n0 - 400;k++){
-      const fillHere = kop ? Math.max(fill, .99) : fill;
+      const fillHere = kop || cards ? Math.max(fill, .99) : fill;
       if (gapRun > 0 && fillHere < .995){ gapRun--; continue; }
       if (rnd() > 1 - (1 - fillHere)/1.6){ gapRun = rnd() < .45 ? 1 + Math.floor(rnd()*2) : 0; continue; }
-      const f = (k + 0.5 + (rnd()-0.5)*0.3)/n, x = r.m0[0] + dx*f, z = r.m0[1] + dz*f;
+      const f = (k + 0.5 + (cards ? 0 : (rnd()-0.5)*0.3))/n, x = r.m0[0] + dx*f, z = r.m0[1] + dz*f;
       const v = rnd(), shirt = inAway ? (v < .7 ? pick(awayS) : CLOTHES[Math.floor(rnd()*CLOTHES.length)])
         : r.type === "exec" ? CLOTHES[Math.floor(rnd()*4)] // suits and smart coats in the boxes
+        : cards ? (r.lt[Math.min(r.lt.length - 1, Math.floor(f*r.lt.length))] ? club2 : club) // the letters in the second colour, everyone round them in the first, so a full crowd spells them out
         : kop && HE.tifo ? (Math.floor(r.j/3) % 2 ? club2 : club) // a card display: bands of colour held up row by row
         : kop ? (v < .7 ? pick(clubS) : v < .85 ? dark : pick(club2S))
         : v < .42 ? pick(clubS) : v < .52 ? dark : v < .59 ? pick(club2S) : CLOTHES[Math.floor(rnd()*CLOTHES.length)]; // and plenty in their own clothes
-      const head = kop && HE.tifo ? shirt : rnd() < .14 ? (inAway ? away : rnd() < .7 ? club : CLOTHES[0]) : SKIN[Math.floor(rnd()*SKIN.length)]; // a bobble hat or a cap now and then; cards held over faces
+      const head = (kop && HE.tifo) || cards ? shirt : rnd() < .14 ? (inAway ? away : rnd() < .7 ? club : CLOTHES[0]) : SKIN[Math.floor(rnd()*SKIN.length)]; // a bobble hat or a cap now and then; cards held over faces
       // tall and short, broad and slight, and the odd child next to a parent
-      const h = hgt*(0.86 + rnd()*0.28)*(rnd() < .05 ? 0.76 : 1), y = lerp(r.h0, r.h1, f) + (standing ? 0.05 + h/2 + 0.35 : 0.42 + h/2) + (rnd()-0.5)*0.05;
+      const h = cards ? hgt : hgt*(0.86 + rnd()*0.28)*(rnd() < .05 ? 0.76 : 1), y = lerp(r.h0, r.h1, f) + (standing ? 0.05 + h/2 + 0.35 : 0.42 + h/2) + (rnd()-0.5)*0.05;
       if (nearEye(x, y, z)) continue; // cleared for the view from a seat
       const oc = obsCol && r.obs ? obsCol[r.obs] : null;
       place(x, y, z, h, widen*(0.8 + rnd()*0.42), oc || shirt, oc || head, a, 0.88 + rnd()*0.3);
