@@ -109,7 +109,7 @@ function tubesMesh(list, sides, mat){
 function roofFrontNear(anchors, x, z, reach){
   let best = null, bd = reach*reach;
   for (const g of anchors || []) for (let i=0;i<g.m;i++){ const R = g.RR && g.RR[i]; if (!R) continue;
-    const px = g.o[i][0] + g.v[i][0]*R.inner, pz = g.o[i][1] + g.v[i][1]*R.inner, d = (px - x)*(px - x) + (pz - z)*(pz - z);
+    const [px, pz] = g.pt(i, R.inner), d = (px - x)*(px - x) + (pz - z)*(pz - z);
     if (d < bd){ bd = d; best = [px, R.y(0), pz]; } }
   return best;
 }
@@ -118,11 +118,11 @@ function roofFrontNear(anchors, x, z, reach){
 function rampLevels(anchors, p){
   let best = null, bd = Infinity;
   for (const g of anchors || []) for (let k=0;k<g.m;k++){ const live = (g.profs[k] || []).filter(t => t && !t.ghost && nRows(t) >= 1); if (!live.length) continue;
-    const back = Math.max(...live.map(t => t.front + nRows(t)*t.T)), q = [g.o[k][0] + g.v[k][0]*back, g.o[k][1] + g.v[k][1]*back], d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const back = Math.max(...live.map(t => t.front + nRows(t)*t.T)), q = g.pt(k, back), d = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (d < bd){ bd = d; best = {g, k, live}; } }
   if (!best) return [];
   const {g, k, live} = best;
-  return live.map(t => { const n = nRows(t), d = t.front + (n - .5)*t.T; return {y: t.hs[n - 1], at: [g.o[k][0] + g.v[k][0]*d, g.o[k][1] + g.v[k][1]*d]}; })
+  return live.map(t => { const n = nRows(t), d = t.front + (n - .5)*t.T; return {y: t.hs[n - 1], at: g.pt(k, d)}; })
     .filter(l => l.y > 2).sort((u, w) => u.y - w.y).filter((l, j, all) => !j || l.y - all[j - 1].y > 3); // one bridge per level
 }
 /* What's behind a glass curtain wall: the concourses, a couple of metres in, with a floor slab every 5 m and columns

@@ -100,7 +100,7 @@ function build(){
     const cfg = st.cfg, sty = STYLES[cfg.style] || STYLES.modern, rf = Object.assign(R("none"), cfg.roof || {});
     const fac = skinnedFacade(cfg.facade || sty.facade || {}), look = FACADE_LOOKS[fac.look] ? fac.look : sty.look || "plain"; // (under a skin round the ground, a stand's own walls are plain: see skinnedFacade)
     const setAt = i => st.setFor ? st.setFor(i) : st.set;
-    const pt = (i,d) => [o[i][0] + d*v[i][0], o[i][1] + d*v[i][1]];
+    const bend = o.map((o2, i) => st.bend ? st.bend(o2, v[i]) : null), pt = (i,d) => slicePt(o[i], v[i], bend[i], d); // (bent on an oval outline: see ovalBend)
     const V = (i,d,y) => { const p = pt(i,d); return [p[0], y, p[1]]; };
     // where each slice's line passes over a road the stand is built over, as [enter, leave] distances out from the play
     const overBands = overRoads.length ? o.map((_, i) => overRoads.map(R => { const ts = [];
@@ -206,8 +206,8 @@ function build(){
         else { let bd = Infinity; for (let i=iL;i<=iR;i++){ const d = Math.abs(cum[i] - x); if (d < bd){ bd = d; at = i; } } }
         if (at >= 0) out.add(at); });
       return out; };
-    const tangent = i => { let a, b;
-      if (closed){ a = pt((i-1+m)%m,s0); b = pt((i+1)%m,s0); } else { a = pt(Math.max(0,i-1),s0); b = pt(Math.min(m-1,i+1),s0); }
+    const tangent = (i, d = s0) => { let a, b;
+      if (closed){ a = pt((i-1+m)%m,d); b = pt((i+1)%m,d); } else { a = pt(Math.max(0,i-1),d); b = pt(Math.min(m-1,i+1),d); }
       const tx = b[0]-a[0], tz = b[1]-a[1], l = Math.hypot(tx,tz) || 1; return [tx/l, tz/l]; };
     const above = st.drawFrom > 0, K = Math.max(0, ...profs.map(p => p.length));
     const realCount = Math.max(0, ...profs.map(p => p.filter((x,k) => k >= st.drawFrom && !x.ghost).length));
@@ -512,7 +512,7 @@ function build(){
               quad(buf(wallKey), V(s,p.front,low + 1), V(s,lb,p.lowerBackH + 1.2), V(s,lb,soff(lb)), V(s,p.front,p.hF - 1.5)); }
           }
         }
-        const tg = tangent(s);
+        const tg = tangent(s, bend[s] && p.front > bend[s].b - .01 ? p.front + 1 : s0); // square across the gangway, which runs out from the oval on a tier above it
         const across = (w, d, y, side) => { const q = pt(s, d); return [q[0] + tg[0]*w*side, y, q[1] + tg[1]*w*side]; };
         if (aisleAt.has(s) && !(CT && inCut(cum[s], CT.filter(b => b.kind !== "access")))){ // a stepped gangway: two steps to each row where the rake is steep, yellow nosings, a handrail
           const gw = S.design.gangWidth/2, at = (d, y, side) => across(gw, d, y, side), seats = tierType !== "terrace";
@@ -843,7 +843,7 @@ function build(){
       const j1 = nx(i), x0 = info[i], x1 = info[j1]; if (!x0 || !x1) continue;
       const ra = RRout && RRout[i], rb = RRout && RRout[j1], roofed = roofOn && ra && rb;
       const d0 = roofed ? ra.outer : x0.back, d1 = roofed ? rb.outer : x1.back, y0 = roofed ? ra.y(1) : x0.top, y1 = roofed ? rb.y(1) : x1.top;
-      const nv = [v[i][0] + v[j1][0], v[i][1] + v[j1][1]], nl = Math.hypot(nv[0], nv[1]) || 1;
+      const va = sliceDir(v[i], bend[i], d0), vb = sliceDir(v[j1], bend[j1], d1), nv = [va[0] + vb[0], va[1] + vb[1]], nl = Math.hypot(nv[0], nv[1]) || 1;
       dressWall(buf, look, wallKey, pt(i, d0), pt(j1, d1), y0, y1, [nv[0]/nl, nv[1]/nl], Object.assign({along: cum[i], total: lenTotal, lift: Math.max(base(i, d0), base(j1, d1))}, wallOpt));
     } if (vehOut && !DRY) vehicleWayOut(buf, vehOut, info, RRout, roofOn, profs, sty.under, cum); // and on out through the back of the stand
     // the stadium's name (naming rights) goes along the main stand's roof front, unless that stand has lettering of its own
@@ -903,7 +903,7 @@ function build(){
     si.width += lenTotal; si.depth = Math.max(si.depth, standBack - s0); si.height = Math.max(si.height, topAll); si.seats += standSeats;
     if (standSeats) parts.push({label:st.name, key:st.key, seats:Math.round(standSeats), kinds:(st.styleLabel === false ? "" : sty.label + " · ") + [...kinds].join(" + ") + ` · empties in ${standEvac.toFixed(1)} min` + (standWc ? ` · ${standWc} wheelchair spaces` : ""), tiers:tierRecs, wheel:standWc});
     regions.push({key:st.key, o, v, closed, profs: profs.map(p => p.slice(st.drawFrom).filter(x => !x.ghost))});
-    anchors.push({key: st.ck || st.key, name: st.name, o, v, info, RR: RRout, m, closed, profs, drawFrom: st.drawFrom});
+    anchors.push({key: st.ck || st.key, name: st.name, o, v, bend, pt, info, RR: RRout, m, closed, profs, drawFrom: st.drawFrom});
     for (const r of segRecs) r.an = anchors[anchors.length - 1];
     return st;
   }
@@ -935,7 +935,7 @@ function build(){
      "fill" grows the top tier back to it, so the outer wall and roof trace the shape; "low" grows the lower tier out to it. */
   const OUT = Object.assign({shape:"follow", fit:"ring", size:0}, S.outer || {});
   const nLow = lay === "bowl" ? 1 : S.bowl.tiers.length;
-  let shapeT = tiers => tiers;
+  let shapeT = tiers => tiers, bendAt = null; // bendAt: where slices bend to run square to an oval outline (see ovalBend)
   const lastBack = pr => { let b = null; for (const p of pr) if (p.rows > 0.5) b = p.back; return b; };
   if (OUT.shape !== "follow" && lay !== "stands"){
     const ring0 = ringGeo(), lows = ring0.o.map((_, i) => lastBack(profile(bowlTiersAt(ring0.tag[i], nc).slice(0, nLow), set)) || set), lowB = Math.max(...lows);
@@ -955,7 +955,7 @@ function build(){
       else { const a0 = F.W/2 + lowB, b0 = F.H/2 + lowB, k = Math.max(1, ...pts.map(q => Math.hypot(q[0]/a0, q[1]/b0))); A = a0*k; B = b0*k; }
     }
     A += OUT.size || 0; B += OUT.size || 0;
-    const hit = (o2, v2) => ellipseHit(o2, v2, A, B); let lev = null; // distance along a slice to the outline; for "low", see levelLow
+    const hit = (o2, v2) => ellipseHit(o2, v2, A, B); let lev = null; if (OUT.fit !== "fill") bendAt = (o2, v2) => ovalBend(o2, v2, hit(o2, v2), A, B); // distance along a slice to the outline; for "low", see levelLow
     shapeT = (tiers, o2, v2) => {
       if (tiers.length <= nLow) return tiers;
       const d = hit(o2, v2); if (!(d > 0)) return tiers;
@@ -978,7 +978,7 @@ function build(){
   if (lay === "bowl"){
     const ring0 = ringGeo();
     for (const geo of bowlGeos(ring0)){
-      const st = buildSliced({name:"Bowl", key:"B", geo, cfg:S.bowl, set, tiersFor:i => shapeT(bowlTiersAt(geo.tag[i], nc), geo.o[i], geo.v[i]), tierRef:k => S.bowl.tiers[k], drawFrom:0, sel: tab === "B", sideAt:sideAt(geo), levelPiece:levelBySide(geo)});
+      const st = buildSliced({name:"Bowl", key:"B", geo, cfg:S.bowl, set, tiersFor:i => shapeT(bowlTiersAt(geo.tag[i], nc), geo.o[i], geo.v[i]), bend:bendAt, tierRef:k => S.bowl.tiers[k], drawFrom:0, sel: tab === "B", sideAt:sideAt(geo), levelPiece:levelBySide(geo)});
       if (st && st.closedAt) closedAt = st.closedAt;
     }
     if (runs && S.bowl.roof.shape === "closed" && !groundRoof) issue("A roof closed over the floor needs the whole bowl, so with parts left out it's built open. One roof over the whole ground can still close over it.", "bowl:closed", "geo",
@@ -1036,12 +1036,12 @@ function build(){
       const [gb, ga] = SIDE_GROUPS[s], P0 = plans[GROUP_KEY[gb]], P1 = plans[GROUP_KEY[ga]], past = bowlGone(s) ? 0 : cornerReach(radius, lastBack(profile(S.bowl.tiers, set)) || set, shape); // (where the bowl is left out on this side, the stand keeps to its own side and starts at ground level)
       const lo = gb*(nc+1) + nc*(1 - Math.max(P0.wb, P0.stand ? 0 : past)), hi = ga*(nc+1) + nc*Math.max(P1.wa, P1.stand ? 0 : past); // at least as far as the corner flags
       const geo = cfg.squareEnds ? squareEnds(subGeo(ring, lo, hi, total4), lastBack(profile(S.bowl.tiers, set)) || set, s) : subGeo(ring, lo, hi, total4); // (squared off: its rows run straight on to its ends instead of fanning round)
-      buildSliced({name:SIDE_NAMES[s], key:s, geo, cfg, set, tiersFor:i => shapeT((bowlGone(s) ? bowlSideTiers(s) : bowlTiersAt(geo.tag[i], nc)).concat(cfg.tiers), geo.o[i], geo.v[i]), tierRef:k => cfg.tiers[k], drawFrom:rc, sel: tab === s, levelPiece:levelBySide(geo), joined:[P0.meet, P1.meet]});
+      buildSliced({name:SIDE_NAMES[s], key:s, geo, cfg, set, tiersFor:i => shapeT((bowlGone(s) ? bowlSideTiers(s) : bowlTiersAt(geo.tag[i], nc)).concat(cfg.tiers), geo.o[i], geo.v[i]), bend:bendAt, tierRef:k => cfg.tiers[k], drawFrom:rc, sel: tab === s, levelPiece:levelBySide(geo), joined:[P0.meet, P1.meet]});
     }
     for (const c of CORNERS){
       const P = plans[c.key]; if (!P.stand || shape === "square") continue;
       const sa = S.stands[c.a], sb = S.stands[c.b], geo = subGeo(ring, c.g*(nc+1) + nc*P.gap[0], c.g*(nc+1) + nc*P.gap[1], total4);
-      buildSliced({name:c.name, key:"C", ck:c.key, geo, cfg:cornerCfg(sa, sb, S.corners[c.key]), set, tiersFor:i => shapeT(bowlTiersAt(geo.tag[i], nc).concat(S.cornerCustom), geo.o[i], geo.v[i]),
+      buildSliced({name:c.name, key:"C", ck:c.key, geo, cfg:cornerCfg(sa, sb, S.corners[c.key]), set, tiersFor:i => shapeT(bowlTiersAt(geo.tag[i], nc).concat(S.cornerCustom), geo.o[i], geo.v[i]), bend:bendAt,
         tierRef:k => S.cornerCustom[k], drawFrom:rc, sel: tab === "C", styleLabel:false});
     }
   }
@@ -1052,7 +1052,7 @@ function build(){
     const gr = Object.assign({}, GROUND_ROOF, S.groundRoof);
     const ring = ringGeo(), n = ring.o.length, P = (i, d) => [ring.o[i][0] + d*ring.v[i][0], ring.o[i][1] + d*ring.v[i][1]];
     const hx = F.W/2 + set, hz = F.H/2 + set, backs = [[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];
-    for (const g of anchors) for (let i=0;i<g.m;i++){ const x = g.info[i]; if (x) backs.push([g.o[i][0] + x.back*g.v[i][0], g.o[i][1] + x.back*g.v[i][1]]); }
+    for (const g of anchors) for (let i=0;i<g.m;i++){ const x = g.info[i]; if (x) backs.push(g.pt(i, x.back)); }
     const hull = hull2(backs), back = Math.max(0, gr.back || 0), reach = gr.reach || 0;
     // how far into the play the inner edge may come before the ring's own slices cross over each other
     const inMin = shape === "square" ? -0.45*Math.min(F.W, F.H) : -0.9*Math.min(radius, F.W/2, F.H/2);
@@ -1122,8 +1122,8 @@ function build(){
         const w = [A2[0]-o2[0], A2[1]-o2[1]], d = cross(w, E)/den, s = cross(w, v2)/den; if (s >= -1e-9 && s <= 1+1e-9 && (best == null || d > best)) best = d; }
       return best; };
     for (const g of anchors) g.RR = g.info.map((x, i) => { if (!x) return null;
-      const a = lastHit(inner, g.o[i], g.v[i]), b = lastHit(outer, g.o[i], g.v[i]); if (a == null || b == null || b < a + 0.5) return null;
-      const dd = drop.near(g.o[i][0] + a*g.v[i][0], g.o[i][1] + a*g.v[i][1]); return {inner:a, outer:b, y:f => yAt(b - a, f) - dd, yIn: yIn - dd, yOut: base - dd}; });
+      const a = sliceHit((o2, v2) => lastHit(inner, o2, v2), g.o[i], g.v[i], g.bend[i]), b = sliceHit((o2, v2) => lastHit(outer, o2, v2), g.o[i], g.v[i], g.bend[i]); if (a == null || b == null || b < a + 0.5) return null;
+      const dd = drop.near(...g.pt(i, a)); return {inner:a, outer:b, y:f => yAt(b - a, f) - dd, yIn: yIn - dd, yOut: base - dd}; });
   }
   { const seen = new Set(), uniq = issues.filter(x => !seen.has(x.key) && seen.add(x.key)); issues.length = 0; issues.push(...uniq); } // a bowl in several pieces raises each of its checks once
   let covered = 0;
