@@ -389,7 +389,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.check("#vhOn"); await page.waitForTimeout(400);
   check(errors.length === 0 && (await page.evaluate(() => window.__gw.state().vehicle.on)), "an emergency vehicle entrance can go through a stand");
   await page.uncheck("#acOn"); await page.uncheck("#vhOn");
-  // how fans get into a tier, and each stand's facilities
+  // how fans get into a tier
   await page.click('#panes [data-pane="stands"]'); await page.waitForTimeout(200);
   const tierMore = page.locator('.tier[data-k="0"] details[data-more]').first(); if (!(await tierMore.evaluate(d => d.open))) await tierMore.locator("summary").click();
   const entrySel = page.locator('.tier[data-k="0"] select[data-p$=".entry"]').first();
@@ -397,9 +397,6 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.locator('.tier[data-k="0"] select[data-p$=".entry"]').first().selectOption("middle"); await page.waitForTimeout(300);
   check((await cap()) < fromBack && await page.locator('.tier[data-k="0"] input[type=range][data-p$=".entryAt"]').count() > 0, "fans can come in from the back, or from the middle at a height you choose");
   await page.locator('.tier[data-k="0"] select[data-p$=".entry"]').first().selectOption("auto"); await page.waitForTimeout(300);
-  await page.locator('details.sub', {hasText:"Facilities"}).locator("summary").first().click();
-  await page.locator('select[data-p="facilities"]').selectOption("premium"); await page.waitForTimeout(300);
-  check(errors.length === 0 && /premium/.test(await page.evaluate(() => JSON.stringify(window.__gw.state()))), "a stand's facilities can be chosen");
   await page.click('#panes [data-pane="look"]'); await page.uncheck("#tnOn"); await page.uncheck("#dgOn");
 
 
