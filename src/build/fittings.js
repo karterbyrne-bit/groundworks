@@ -174,9 +174,6 @@ const accessOf = () => Object.assign({}, ACCESS, S.access || {});
 /* How many wheelchair spaces guidance asks for, by capacity (after the UK Accessible Stadia guide's table for new grounds). */
 const wheelchairNeed = cap => cap <= 0 ? 0 : cap < 10000 ? Math.max(6, Math.ceil(cap/100)) : cap < 20000 ? 100 + Math.ceil((cap - 10000)*5/1000)
   : cap < 40000 ? 150 + Math.ceil((cap - 20000)*3/1000) : 210 + Math.ceil((cap - 40000)*2/1000);
-/* How good a stand's facilities are: toilets, food and drink, concourse space and hospitality. */
-const FACILITIES = {basic:"Basic: toilets and a tea bar", good:"Good: wide concourses, plenty of food, drink and toilets", premium:"Premium: lounges, restaurants and padded seats"};
-const facilitiesOf = cfg => FACILITIES[cfg && cfg.facilities] ? cfg.facilities : "good";
 /* How fans get into a tier's seats: from the middle (exit tunnels, or vomitories, partway up), from the back, or from the
    front. Auto keeps the old behaviour: a deep tier at ground level from the middle, everything else from the back. */
 const ENTRY = {auto:"Automatic", middle:"From the middle (exit tunnels partway up)", back:"From the back", front:"From the front"};
