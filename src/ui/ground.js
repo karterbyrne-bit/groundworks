@@ -241,9 +241,9 @@ $("skin").addEventListener("change", e => { archOf().skin = e.target.value; rend
 for (const k of ["arch","ramps","towers","plaza"]) $("a-"+k).addEventListener("change", e => { archOf()[k] = e.target.checked; changed(); });
 $("archAt").addEventListener("change", e => { archOf().archAt = e.target.value; changed(); });
 $("statues").addEventListener("change", e => { S.statues = Math.max(0, Math.min(4, +e.target.value || 0)); changed(); });
-function openState(st, sideTab, tweak){
-  S = upgradeCorners(st); quiet = true; if (tweak) tweak(); tab = isHybrid() ? "B" : (sideTab || "N");
-  setSeatColours(); renderEditor(); renderViews(); changed(true); noteSwappedSport();
+function openState(st, sideTab, tweak, saveAt){ // saveAt: when it's a saved design being opened, which one
+  setOpenSave(saveAt, true); S = upgradeCorners(st); quiet = true; if (tweak) tweak(); tab = isHybrid() ? "B" : (sideTab || "N");
+  setSeatColours(); renderEditor(); renderViews(); changed(true); noteSwappedSport(); if (typeof renderSaves === "function") renderSaves();
 }
 document.querySelectorAll("#presets button").forEach(b => b.addEventListener("click", () => {
   const P = clone(PRESETS[b.dataset.p]); openState(P, b.dataset.p === "monument" ? "E" : "N");
