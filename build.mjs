@@ -62,8 +62,9 @@ const outBoot = min(boot, "js");
 const outCss = min(css, "css");
 const outBody = dev ? body : body.replace(/\n\s+/g, "\n");
 
-// The address used in link previews. On Vercel it picks up the project's own address automatically.
-const SITE = process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}/` : "https://karterbyrne-bit.github.io/groundworks/");
+// The site's one true address, used for search engines (canonical link, sitemap) and link previews.
+const SITE = process.env.SITE_URL || "https://www.buildstadio.app/";
+const TITLE = "Stadio: free 3D football stadium builder";
 const DESC = "Design your dream football ground in 3D, free in your browser. Start from a real ground or a bare pitch, see the view from any seat, check capacity and safety as you build, and watch it under the lights in a kick-off flyover.";
 
 const html = `<!doctype html>
@@ -71,7 +72,7 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Stadio: build your own stadium</title>
+<title>${TITLE}</title>
 <meta name="description" content="${DESC}">
 <meta name="theme-color" content="#eef1ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111714" media="(prefers-color-scheme: dark)">
@@ -80,13 +81,17 @@ const html = `<!doctype html>
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Stadio: build your own stadium">
+<meta property="og:site_name" content="Stadio">
+<meta property="og:title" content="${TITLE}">
 <meta property="og:description" content="${DESC}">
 <meta property="og:url" content="${SITE}">
 <meta property="og:image" content="${SITE}og.png?v=2"><!-- bump v when og.png changes, so apps that cached the old card fetch the new one -->
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify({"@context": "https://schema.org", "@type": "WebApplication", name: "Stadio", url: SITE, description: DESC,
+  applicationCategory: "DesignApplication", operatingSystem: "Any (runs in the browser)", browserRequirements: "Requires WebGL",
+  isAccessibleForFree: true, offers: {"@type": "Offer", price: "0", priceCurrency: "GBP"}, image: SITE + "og.png"})}</script>
 <style>${fontCss}
 ${outCss}</style>
 </head>
@@ -105,5 +110,9 @@ writeFileSync(new URL("./index.html", import.meta.url), html);
 const dist = new URL("./dist/", import.meta.url);
 rmSync(dist, { recursive: true, force: true }); mkdirSync(dist);
 writeFileSync(new URL("index.html", dist), html);
+// Search engines may crawl everything (link-preview bots need the share pictures under /api/), and here's the list of
+// pages. Share links (/s/...) ask not to be listed in search results themselves.
+writeFileSync(new URL("robots.txt", dist), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
+writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n<url><loc>${SITE}</loc></url>\n</urlset>\n`);
 for (const f of ["sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "og.png"]) copyFileSync(new URL("./" + f, import.meta.url), new URL(f, dist));
 console.log(`index.html written: ${(html.length / 1024).toFixed(0)} KB${dev ? " (dev, unminified)" : ""}`);
