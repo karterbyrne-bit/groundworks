@@ -245,7 +245,7 @@ body.present .exitp{display:flex;gap:6px;position:absolute;top:12px;right:max(12
 .flytitle.on{opacity:1;transform:none}
 .flytitle b{display:block;font-family:var(--f-display);font-weight:700;font-size:clamp(22px,5.5vw,42px);line-height:1;letter-spacing:.02em;text-transform:uppercase}
 .flytitle span{display:block;font-family:var(--f-mono);font-size:clamp(14px,3.4vw,22px);margin-top:6px}
-body.flying .sidehints,body.present .sidehints,body:not(.simple) .sidehints,body.flying .hud,body.flying .tip,body.flying .viewbar,body.flying .bookmarks{visibility:hidden}
+body.flying .sidehints,body.present .sidehints,body.flying .plotdots,body.present .plotdots,body:not(.simple) .sidehints,body.flying .hud,body.flying .tip,body.flying .viewbar,body.flying .bookmarks{visibility:hidden}
 .exitp button{font:inherit;font-size:12px;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 @media (max-width:860px){ body.present .app{grid-template-rows:100svh} body.present .stage{grid-template-rows:100svh} }
 @media (max-width:860px){ body.seatfull .app{grid-template-rows:100svh 0} body.seatfull .panel,body.seatfull .shows{display:none} body.seatfull .toasts{top:auto} }
@@ -409,6 +409,12 @@ body.simple .simple-only{display:block}
 .famous .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 @media (max-width:480px){ .topbar h1{font-size:14px} .modes{margin-right:6px} .modes button{font-size:11px;padding:4px 6px} .toolbar .btn.icon{padding-inline:6px} }
 .sidehints{position:absolute;inset:0;pointer-events:none}
+.plotdots{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.plotdots [data-pv],.plotdots [data-pe]{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;cursor:grab;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.plotdots [data-pv]{width:26px;height:26px;border-radius:50%;background:#c0392b;border:3px solid #fff}
+.plotdots [data-pv]::before{content:"";position:absolute;inset:-10px;border-radius:50%}
+.plotdots [data-pe]{font-size:12px;font-weight:600;line-height:1;color:#c0392b;background:#fff;border:2px solid #c0392b;border-radius:999px;padding:8px 10px;white-space:nowrap}
+.plotdots [hidden]{display:none}
 .sidehints button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 
 /* the quick guided tour: a small card docked in the panel, between the section tabs and the controls, so the 3D view stays clear */

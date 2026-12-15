@@ -6,7 +6,7 @@ let tipOverride = null;
 function setTip(){
   tipEl.innerHTML = tipOverride || (picking ? "<b>Tap any seat</b> to see the view from it"
     : look ? "Drag to look around · tap another seat to move there · double-tap to fly back out"
-    : "Tap a stand to edit it · drag the blue handles to reshape it · drag to orbit, scroll or pinch to zoom" + (S.plot.on ? " · drag the red posts to reshape the plot" : ""));
+    : "Tap a stand to edit it · drag the blue handles to reshape it · drag to orbit, scroll or pinch to zoom" + (S.plot.on ? " · on the Ground tab, drag the red dots to reshape the plot" : ""));
   tipEl.classList.toggle("msg", !!(tipOverride || picking || look));
 }
 function setLook(on){
@@ -24,7 +24,9 @@ function applyLimits(){
 function regionFor(key){ return LAST_REGIONS.find(r => r.key === key && r.profs.some(p => p.length)) || LAST_REGIONS.find(r => r.profs.some(p => p.length)); }
 function camTarget(mode){
   const D = LAST, R0 = Math.max(D.ext[0], D.ext[1]);
-  if (mode === "plan") return {p:new THREE.Vector3(0, R0*2.7, 0.1), t:new THREE.Vector3(0,0,0)};
+  if (mode === "plan"){ // high enough to take in the whole ground (a plot included) on this screen's shape, sitting just above the counter at the bottom of the view
+    const t = Math.tan(persp.fov*Math.PI/360), H = renderer.domElement.clientHeight || 600, f = 1.3*H/Math.max(H/2, H - 60), h = Math.max(R0*1.5, f*Math.max(D.ext[1]/t, D.ext[0]/(t*persp.aspect))), dz = 60/H*h*t;
+    return {p:new THREE.Vector3(0, h, dz + 0.1), t:new THREE.Vector3(0, 0, dz)}; }
   if (mode === "side") return {p:new THREE.Vector3(R0*2.6, Math.max(12, D.maxH*0.45), 0), t:new THREE.Vector3(0, Math.max(10, D.maxH*0.4), 0)};
   if (mode === "pitch"){
     const p = new THREE.Vector3(-D.F.W*0.12, 1.7 + focusY, D.F.H/2 + Math.min(D.set*0.5, 4));
@@ -154,13 +156,19 @@ function seatNear(e){
 }
 function setNdc(e){ const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left)/r.width)*2 - 1, -((e.clientY - r.top)/r.height)*2 + 1); ray.setFromCamera(ndc, camera); }
 function groundAt(e){ setNdc(e); return ray.ray.intersectPlane(groundPlane, hitPt) ? hitPt.clone() : null; }
-function plotHandleNear(p){
-  const D = LAST; if (!S.plot.on || !D || !D.poly || look || picking || !p) return null;
-  const tol = Math.max(3, Math.max(D.ext[0], D.ext[1]) * 0.05), pts = S.plot.pts;
-  for (let i=0;i<pts.length;i++) if (Math.hypot(p.x-pts[i][0], p.z-pts[i][1]) < tol) return {type:"v", i};
-  for (let i=0;i<pts.length;i++){ const a = pts[i], b = pts[(i+1)%pts.length];
-    if (Math.hypot(p.x-(a[0]+b[0])/2, p.z-(a[1]+b[1])/2) < tol) return {type:"e", i}; }
-  return null;
+/* The plot's corners and sides, as dots and length labels over the view while the Ground tab is open: a corner's dot drags
+   that corner, a side's label (its length in metres) drags the whole side square to itself. They're sized on the screen,
+   not in the stadium, so they're as easy to catch zoomed right out on a phone as close up. */
+const plotV = new THREE.Vector3();
+function plotDots(){
+  const box = $("plotDots"), P = S.plot.pts, on = !!(S.plot.on && P && LAST && LAST.poly && document.querySelector('#panebody > [data-pane="ground"].on') && !look && !fly && camera === persp);
+  const key = on ? String(P.length) : ""; // (rebuilt only when corners come or go, so a dot being dragged stays put under the finger)
+  if (box.dataset.k !== key){ box.dataset.k = key; box.innerHTML = on ? P.map((_, i) => `<b data-pv="${i}" title="Drag to move this corner"></b><span data-pe="${i}" title="Drag to move this side"></span>`).join("") : ""; }
+  if (!on) return; const r = renderer.domElement.getBoundingClientRect();
+  for (const el of box.children){ const v = el.dataset.pv != null, i = +(v ? el.dataset.pv : el.dataset.pe), a = P[i], b = P[(i+1) % P.length];
+    plotV.set(v ? a[0] : (a[0] + b[0])/2, 0, v ? a[1] : (a[1] + b[1])/2).project(camera);
+    el.hidden = plotV.z > 1; el.style.left = (plotV.x + 1)/2*r.width + "px"; el.style.top = (1 - plotV.y)/2*r.height + "px";
+    if (!v){ const t = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1])) + " m"; if (el.textContent !== t) el.textContent = t; } }
 }
 function handleHit(e){ if (look || picking) return null; setNdc(e); const hs = group.children.filter(m => m.userData.handle); const h = ray.intersectObjects(hs, false); return h.length ? h[0].object.userData.handle : null; }
 const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
@@ -267,10 +275,10 @@ renderer.domElement.addEventListener("pointerdown", e => {
   if (h){ const vl = Math.hypot(h.v[0], h.v[1]) || 1, n = new THREE.Vector3(-h.v[1]/vl, 0, h.v[0]/vl);
     drag = {type:"h", h, plane:new THREE.Plane().setFromNormalAndCoplanarPoint(n, new THREE.Vector3(h.x, h.y, h.z))};
     controls.enabled = false; try { renderer.domElement.setPointerCapture(e.pointerId); } catch(err) {} return; }
-  const p = groundAt(e), ph = plotHandleNear(p) || siteHandleNear(p);
+  const p = groundAt(e), ph = siteHandleNear(p);
   if (ph){ drag = Object.assign(ph, {start:[p.x, p.z], pts:clone(S.plot.pts)}); controls.enabled = false; try { renderer.domElement.setPointerCapture(e.pointerId); } catch(err) {} }
 });
-renderer.domElement.addEventListener("pointermove", e => {
+const viewMove = e => {
   if (drag && drag.type === "h"){
     setNdc(e); const p = new THREE.Vector3(); if (!ray.ray.intersectPlane(drag.plane, p)) return;
     const h = drag.h, vv = h.v[0]*h.v[0] + h.v[1]*h.v[1] || 1, d = ((p.x - h.o[0])*h.v[0] + (p.z - h.o[1])*h.v[1])/vv;
@@ -288,14 +296,22 @@ renderer.domElement.addEventListener("pointermove", e => {
       else { f.x = Math.round(p.x); f.z = Math.round(p.z); snapRoad(f); } // a road brought near the plot's edge runs along it
       changed(false, true); return; }
     const dx = p.x - drag.start[0], dz = p.z - drag.start[1], pts = clone(drag.pts);
-    if (drag.type === "v"){ pts[drag.i] = [Math.round(drag.pts[drag.i][0] + dx), Math.round(drag.pts[drag.i][1] + dz)]; }
+    if (drag.type === "v"){ const q = [Math.round(drag.pts[drag.i][0] + dx), Math.round(drag.pts[drag.i][1] + dz)], n = pts.length; // a corner within 2 m of square with a neighbour snaps square
+      for (const nb of [pts[(drag.i + n - 1) % n], pts[(drag.i + 1) % n]]) for (const k of [0, 1]) if (Math.abs(q[k] - nb[k]) <= 2) q[k] = nb[k];
+      pts[drag.i] = q; }
     else { const a = pts[drag.i], b = pts[(drag.i+1)%pts.length], l = Math.hypot(b[0]-a[0], b[1]-a[1]) || 1, n = [-(b[1]-a[1])/l, (b[0]-a[0])/l], s = dx*n[0] + dz*n[1];
       for (const q of [a, b]){ q[0] = Math.round(q[0] + n[0]*s); q[1] = Math.round(q[1] + n[1]*s); } }
-    S.plot.pts = pts; changed(); return;
+    S.plot.pts = pts; changed(false, true); return;
   }
   if (e.buttons) return;
-  view.style.cursor = handleHit(e) || plotHandleNear(groundAt(e)) || siteHandleNear(groundAt(e)) ? "grab" : "";
-});
+  view.style.cursor = handleHit(e) || siteHandleNear(groundAt(e)) ? "grab" : "";
+};
+renderer.domElement.addEventListener("pointermove", viewMove);
+document.getElementById("plotDots").addEventListener("pointerdown", e => { const t = e.target.closest("[data-pv],[data-pe]"), p = t && e.button === 0 && groundAt(e); if (!p) return;
+  drag = {type: t.dataset.pv != null ? "v" : "e", i: +(t.dataset.pv != null ? t.dataset.pv : t.dataset.pe), start:[p.x, p.z], pts:clone(S.plot.pts)};
+  controls.enabled = false; e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch(err) {} });
+document.getElementById("plotDots").addEventListener("pointermove", e => { if (drag) viewMove(e); });
+for (const ev of ["pointerup", "pointercancel"]) document.getElementById("plotDots").addEventListener(ev, () => { if (!drag) return; drag = null; controls.enabled = true; flash("<b>Plot reshaped.</b> Not what you meant?", UNDO); });
 renderer.domElement.addEventListener("pointerup", e => {
   if (drag){ const wasH = drag.type === "h"; drag = null; controls.enabled = true; if (wasH){ renderEditor(); flash("<b>Stand reshaped.</b> Not what you meant?", UNDO); } return; }
   if (!downAt || Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1]) > 6 || performance.now() - multiAt < 500) return; // (a finger lifting at the end of a pinch isn't a tap)
@@ -432,7 +448,7 @@ function loop(now){
   const moved = controls.update() && (camera.position.distanceToSquared(lastCamP) > 1e-6 || controls.target.distanceToSquared(lastCamT) > 1e-6); constrain();
   lastCamP.copy(camera.position); lastCamT.copy(controls.target);
   let ticked = false; for (const f of TICKERS){ ticked = true; if (!f(now)) TICKERS.delete(f); }
-  if (moved || anim || ticked || dirty > 0){ sharpen(false); renderer.render(scene, camera); recFrame(); sideHints(); if (dirty > 0) dirty--; idle = 0; settleAO(); }
+  if (moved || anim || ticked || dirty > 0){ sharpen(false); renderer.render(scene, camera); recFrame(); sideHints(); plotDots(); if (dirty > 0) dirty--; idle = 0; settleAO(); }
   else idle++;
   if (idle > 30 && !controls.autoRotate && !document.hidden){ awake = false; return; }
   requestAnimationFrame(loop);

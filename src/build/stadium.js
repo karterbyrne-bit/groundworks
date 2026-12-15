@@ -1219,15 +1219,13 @@ function build(){
     const xs = poly.map(p => p[0]), zs = poly.map(p => p[1]);
     const pl = []; for (let i=1;i<poly.length-1;i++) tri(pl, [poly[0][0],-0.03,poly[0][1]], [poly[i][0],-0.03,poly[i][1]], [poly[i+1][0],-0.03,poly[i+1][1]]);
     group.add(meshFrom(pl, plazaMat, false));
-    const edge = [], hb = [], hs = Math.max(1.2, Math.max(...sext)*0.018);
+    const edge = []; // (its corners and sides are dragged by the dots over the view: see plotDots)
     for (let i=0;i<poly.length;i++){
       const a = poly[i], b = poly[(i+1)%poly.length], dx = b[0]-a[0], dz = b[1]-a[1], l = Math.hypot(dx,dz) || 1, nx2 = -dz/l*0.7, nz2 = dx/l*0.7;
       quad(edge, [a[0]-nx2,0.06,a[1]-nz2], [b[0]-nx2,0.06,b[1]-nz2], [b[0]+nx2,0.06,b[1]+nz2], [a[0]+nx2,0.06,a[1]+nz2]);
       for (let s=0;s<=l;s+=6) post(edge, a[0]+dx/l*s, a[1]+dz/l*s, 0, 1.4, 0.18);
-      post(hb, a[0], a[1], 0, hs*2.2, hs*1.6);
-      post(hb, (a[0]+b[0])/2, (a[1]+b[1])/2, 0, hs*1.4, hs*1.1);
     }
-    group.add(meshFrom(edge, M.site, false)); group.add(meshFrom(hb, M.handle, false));
+    group.add(meshFrom(edge, M.site, false));
     ext = [Math.max(ext[0], ...xs.map(Math.abs)), Math.max(ext[1], ...zs.map(Math.abs))];
   }
   const A = S.arch || {}, B2 = {}, buf2 = k => (B2[k] = B2[k] || []);
