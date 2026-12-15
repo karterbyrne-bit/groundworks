@@ -7,7 +7,7 @@ function roofLights(anchors, bf, F){
   for (const g of anchors){
     let acc = 0, prev = null, last = null;
     for (let i=0;i<g.m;i++){ const x = g.info[i], R = x && g.RR ? g.RR[i] : null; if (!x || (anyRoof && !R)) { last = null; continue; }
-      const d = R ? R.inner + 0.5 : x.back - 0.4, y = R ? R.y(0) - 0.8 : x.top + 3, p = [g.o[i][0] + d*g.v[i][0], y, g.o[i][1] + d*g.v[i][1]];
+      const d = R ? R.inner + 0.5 : x.back - 0.4, y = R ? R.y(0) - 0.8 : x.top + 3, q = g.pt(i, d), p = [q[0], y, q[1]];
       if (last) quad(bf("steel"), [last[0], last[1] + .5, last[2]], [p[0], p[1] + .5, p[2]], [p[0], p[1] + .9, p[2]], [last[0], last[1] + .9, last[2]]);
       if (prev) acc += Math.hypot(p[0]-prev[0], p[2]-prev[2]); prev = p; last = p;
       if (acc >= 6 || lamps.length === 0){ acc = 0; post(bf("lamp"), p[0], p[2], p[1] - .2, p[1] + .5, 1.3); lamps.push(p); if (!R) post(bf("steel"), p[0], p[2], x.top + .2, p[1] - .2, .15); } } }

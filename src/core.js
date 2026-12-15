@@ -133,7 +133,7 @@ function profile(tiers, set, lift){
   const out = []; let started = false, prevBack = 0, prevBackH = 0, prevFront = 0, prevGhost = false, firstFront = set;
   const targetC = (S.limits.minC + 5)/1000;
   tiers.forEach((tr,k) => {
-    const T = S.types[tr.type].row*(tr.stretch || 1), eye = TYPES[tr.type].eye, fixedN = T*Math.tan(tr.rake*Math.PI/180);
+    const T = S.types[tr.type].row, eye = TYPES[tr.type].eye, fixedN = T*Math.tan(tr.rake*Math.PI/180);
     let front, hF, stacked;
     if (!started){ front = set; hF = (tr.type === "terrace" ? 0.4 : 1.1) + focusY*0.6; stacked = false; }
     else { front = Math.max(firstFront + 1, prevBack - (tr.over == null ? 0 : tr.over)); hF = prevBackH + Math.max(1.2, tr.gap == null ? 3 : tr.gap); stacked = true;

@@ -36,7 +36,7 @@ function planScreens(F, anchors, closedAt, outerTop, set, issue){
     let cands = [];
     for (const g of anchors) for (let i=0;i<g.m;i++){ if (!g.info[i]) continue;
       const vl = Math.hypot(g.v[i][0], g.v[i][1]) || 1, dot = (g.v[i][0]*dir[0] + g.v[i][1]*dir[1])/vl; if (dot < (corner ? 0.95 : 0.9)) continue;
-      const fp = [g.o[i][0] + g.info[i].front*g.v[i][0], g.o[i][1] + g.info[i].front*g.v[i][1]];
+      const fp = g.pt(i, g.info[i].front);
       cands.push({g, i, lat: fp[0]*perp[0] + fp[1]*perp[1], own: g.key === sc.at}); }
     if (cands.some(c => c.own)) cands = cands.filter(c => c.own);
     if (!cands.length && sc.mount === "ribbon"){ issue(`${label}: there's no stand there to run an LED ribbon along, so it isn't drawn. Pick a stand, or another way to mount it.`, key, "geo", {fix:null}); return; }
@@ -49,7 +49,7 @@ function planScreens(F, anchors, closedAt, outerTop, set, issue){
     const lo = Math.min(...cands.map(c => c.lat)), hi = Math.max(...cands.map(c => c.lat)), target = (lo + hi)/2 + (sc.pos || 0)/100*(hi - lo)/2;
     const c = cands.reduce((a,b) => Math.abs(b.lat - target) < Math.abs(a.lat - target) ? b : a), g = c.g, i = c.i, x = g.info[i], R = g.RR ? g.RR[i] : null;
     const vl = Math.hypot(g.v[i][0], g.v[i][1]) || 1, n = [-g.v[i][0]/vl, -g.v[i][1]/vl];
-    const P = d => [g.o[i][0] + d*g.v[i][0], g.o[i][1] + d*g.v[i][1]];
+    const P = d => g.pt(i, d);
     const lay2 = layoutOf(), cfgRef = g.key[0] === "R" ? ringOf().stands[+g.key.slice(1)] : sc.at in S.stands && (lay2 === "stands" || lay2 === "hybrid") ? S.stands[sc.at] : (g.key === "B" ? S.bowl : null);
     const gRoof = S.groundRoof && S.groundRoof.on, roofRef = gRoof ? S.groundRoof : cfgRef && cfgRef.roof;
     let h = w*0.42, mount = sc.mount || "gap";
@@ -193,7 +193,7 @@ function drawScreens(plans, bf, anchors){
       for (let i=0;i<g.m - (g.closed ? 0 : 1);i++){ const j = (i+1)%g.m, A0 = g.profs[i], B0 = g.profs[j];
         for (let k=g.drawFrom;k<Math.min(A0.length, B0.length);k++){ const a = A0[k], c = B0[k]; if (!a || !c || a.ghost || c.ghost || nRows(a) < 1 || nRows(c) < 1) continue;
           const ya = a.stacked ? a.hF - 1.4 : 0.15, yc = c.stacked ? c.hF - 1.4 : 0.15, hh = a.stacked ? 1.1 : 0.85;
-          const pa = [g.o[i][0] + (a.front - .06)*g.v[i][0], g.o[i][1] + (a.front - .06)*g.v[i][1]], pc = [g.o[j][0] + (c.front - .06)*g.v[j][0], g.o[j][1] + (c.front - .06)*g.v[j][1]];
+          const pa = g.pt(i, a.front - .06), pc = g.pt(j, c.front - .06);
           (rows[k] = rows[k] || []).push({a:[pa[0],ya,pa[1]], b:[pc[0],yc,pc[1]], h:hh, view:[0, 0]}); } }
       for (const k in rows) adStrip(rows[k]);
       continue; }

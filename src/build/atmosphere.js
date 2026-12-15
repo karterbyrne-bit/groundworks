@@ -264,7 +264,7 @@ function softDot(){ // one shared round, soft-edged dot for smoke and sparks
 function addHalo(anchors, bf){
   for (const g of anchors){ if (!g.RR) continue;
     for (let i=0;i<g.m;i++){ const j = g.closed ? (i + 1) % g.m : i + 1; if (j >= g.m) continue; const a = g.RR[i], b = g.RR[j]; if (!a || !b) continue;
-      const P = (k, R) => [g.o[k][0] + g.v[k][0]*(R.inner - .2), g.o[k][1] + g.v[k][1]*(R.inner - .2)], p = P(i, a), q = P(j, b);
+      const P = (k, R) => g.pt(k, R.inner - .2), p = P(i, a), q = P(j, b);
       quad(bf(Math.floor(i/3) % 2 ? "haloB" : "haloA"), [p[0], a.y(0) - 1.6, p[1]], [q[0], b.y(0) - 1.6, q[1]], [q[0], b.y(0) - .2, q[1]], [p[0], a.y(0) - .2, p[1]]); } }
 }
 function addFlares(recs){

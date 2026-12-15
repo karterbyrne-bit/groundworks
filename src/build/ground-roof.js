@@ -42,7 +42,7 @@ function groundRoofStructure(R){
    drop at the slice nearest a point, for the stands' screens and floodlights hung from it. */
 /* How high the back of the stands reaches under each point of the roof's outer edge (the nearest stand's back wall). */
 function standTopsUnder(n, P, dOut, anchors){
-  const pts = []; for (const g of anchors) for (let i=0;i<g.m;i++){ const x = g.info[i]; if (x) pts.push([g.o[i][0] + x.back*g.v[i][0], g.o[i][1] + x.back*g.v[i][1], Math.max(4, x.top)]); }
+  const pts = []; for (const g of anchors) for (let i=0;i<g.m;i++){ const x = g.info[i]; if (x) pts.push([...g.pt(i, x.back), Math.max(4, x.top)]); }
   if (!pts.length) return null;
   const h = []; for (let i=0;i<n;i++){ const q = P(i, dOut[i]); let best = Infinity, y = 4; for (const p of pts){ const d = (p[0]-q[0])**2 + (p[1]-q[1])**2; if (d < best){ best = d; y = p[2]; } } h.push(y); }
   return h;

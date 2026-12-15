@@ -26,7 +26,7 @@ function obstructedViews(recs, F, posts, walls, boards){
   for (const g of groups.values()){
     const r = g[Math.floor(g.length/2)], an = r.an, i = r.i, prof = an.profs[i] || []; if (!prof[r.k]) continue;
     const standing = r.type === "terrace" || r.type === "rail" || r.home, eye = [r.x, (r.h0 + r.h1)/2 + (standing ? 1.6 : 1.15), r.z];
-    const o = an.o[i], v = an.v[i], vv = v[0]*v[0] + v[1]*v[1] || 1, q = (x, z) => ((x - o[0])*v[0] + (z - o[1])*v[1])/vv, qe = q(eye[0], eye[2]);
+    const q = (x, z) => sliceQ(an.o[i], an.v[i], an.bend[i], x, z), qe = q(eye[0], eye[2]);
     const above = prof.filter((p, k) => k > r.k && p && p.stacked && !p.ghost && nRows(p) >= 1 && p.front < qe && p.hF - 1.5 > eye[1]), R = an.RR && an.RR[i];
     const lost = {}; let wLost = 0, goal = 0, blocker = null;
     for (const t of targets){
