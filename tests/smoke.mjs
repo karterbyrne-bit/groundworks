@@ -512,6 +512,13 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   page.once("dialog", d => d.accept("League B")); await page.locator("#saveList li", {hasText: "Loose"}).locator("[data-grp]").click(); await page.waitForTimeout(300);
   const h2 = await heads();
   check(h1.length === 1 && /League A 2 stadiums/.test(h1[0]) && firstIs && h2.length === 2 && /League B 1 stadium /.test(h2[1]) && errors.length === 0, `saved designs can be grouped, and a design moved to another group (${h2.join("; ")})`);
+  // the design that's open can be saved over with Save changes, instead of only being saved again as a new copy
+  { const saves = () => page.evaluate(() => JSON.parse(localStorage.getItem("groundworks-designs") || "[]")), s0 = await saves(), asNew = (await page.textContent("#saveBtn")).trim();
+    const was = s0.find(d => d.name === "Loose");
+    await page.click('#panes [data-pane="stands"]'); await page.locator('[data-act="addTier"]').first().click(); await page.waitForFunction(() => !window.__gw.busy()); await page.waitForTimeout(300);
+    const capNow = await cap(); await page.click('#panes [data-pane="start"]'); await page.locator("#saveList li.open [data-upd]").click(); await page.waitForTimeout(300);
+    const s1 = await saves(), now = s1.find(d => d.name === "Loose");
+    check(asNew === "Save as new" && s1.length === s0.length && now.at === was.at && now.cap === capNow && capNow !== was.cap && errors.length === 0, `the design that's open can be saved over with Save changes (${was.cap} to ${now.cap}, still ${s1.length} saved)`); }
   // the camera: choose a seat, tap another seat to move there, and double-tap to fly back out
   await page.click('#panes [data-pane="start"]'); await page.click('[data-p="ot"]'); await page.waitForTimeout(400);
   { const cam = () => page.evaluate(() => window.__gw.cam()), cv = page.locator("#view canvas").first();
