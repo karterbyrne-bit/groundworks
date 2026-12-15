@@ -238,7 +238,7 @@ function joinedRoofGroups(){
   return Object.values(g).filter(x => x.length > 1);
 }
 /* A stand or corner stand set to take another stand's roof height (a corner meeting its neighbour's roof, say). */
-const roofMatched = () => SIDES.some(s => S.stands[s].roof && S.stands[s].roof.match) || CORNERS.some(c => S.corners[c.key].match);
+const roofMatched = () => SIDES.some(s => S.stands[s].roof && S.stands[s].roof.match) || CORNERS.some(c => S.corners[c.key].match !== "" && S.corners[c.key].roof && cornerPlan(c).stand);
 function joinedRoofTops(need){
   const out = {}, groups = joinedRoofGroups() || [];
   for (const g of groups){ const top = Math.max(...g.map(s => need[s] || 0)); for (const s of g) out[s] = top; }

@@ -691,7 +691,7 @@ function build(){
       const spanOf = x => { const outer = x.back + 1.5; return outer - Math.min(outer - 2, x.front - rf.reach); };
       const live = info.filter(Boolean), needTop = Math.max(...live.map(x => x.top)) + lift, spanRef = Math.max(...live.map(spanOf));
       roofNeedMax = Math.max(roofNeedMax, needTop); ROOF_NEED[st.key] = Math.max(ROOF_NEED[st.key] || 0, needTop);
-      const levelBase = alignTop != null ? Math.max(alignTop, needTop) : rf.match && matchTop && matchTop[rf.match] ? Math.max(matchTop[rf.match], needTop - lift + 1.5) : joinTop && joinTop[st.key] != null ? Math.max(joinTop[st.key], needTop) : needTop; if (rf.match && matchTop && matchTop[rf.match] < needTop - lift + 1.5) issue(`${st.name}: its top rows are higher than the ${SIDE_NAMES[rf.match].toLowerCase()}'s roof, so its roof can't come down to match. Take some rows off to line them up.`, `match:${st.name}`, "geo", {fix:null});
+      const levelBase = alignTop != null ? Math.max(alignTop, needTop) : rf.match && matchTop && matchTop[rf.match] ? Math.max(matchTop[rf.match], rf.chosen === false ? needTop : needTop - lift + 1.5) : joinTop && joinTop[st.key] != null ? Math.max(joinTop[st.key], needTop) : needTop; if (rf.match && rf.chosen !== false && matchTop && matchTop[rf.match] < needTop - lift + 1.5) issue(`${st.name}: its top rows are higher than the ${SIDE_NAMES[rf.match].toLowerCase()}'s roof, so its roof can't come down to match. Take some rows off to line them up.`, `match:${st.name}`, "geo", {fix:null});
       const RR = info.map((x, i) => { if (!x || !roofCovers(rf, cum[i], lenTotal, closed)) return null; const outer = x.back + 1.5, inner = Math.min(outer - 2, x.front - rf.reach);
         const span = level ? spanRef : outer - inner, base = level ? levelBase : x.top + lift;
         if (gable){ const ridge = base + Math.tan(24*Math.PI/180)*span/2; return {inner, outer, y:f => f < .5 ? lerp(base, ridge, f*2) : lerp(ridge, base, (f-.5)*2), yIn:base, yOut:base}; }
@@ -928,7 +928,7 @@ function build(){
   const nc = NC(shape);
   const ringGeo = () => densify(linearize(d => closedPathS(F, radius, d, shape), true), 4, set + 6);
   const cornerCfg = (sa, sb, cc) => { const src = [sa, sb].find(x => x.tiers.length && x.roof.shape !== "none");
-    return {style:(sa.tiers.length ? sa : sb).style, roof: cc.roof && src ? Object.assign({}, src.roof, {lift: cc.lift > 0 ? cc.lift : src.roof.lift, match: cc.match, shape: src.roof.shape === "closed" ? "slope" : src.roof.shape, support: src.roof.support === "truss" || src.roof.support === "toptruss" ? "none" : src.roof.support}) : R("none"),
+    return {style:(sa.tiers.length ? sa : sb).style, roof: cc.roof && src ? Object.assign({}, src.roof, {lift: cc.lift > 0 ? cc.lift : src.roof.lift, match: cc.match != null ? cc.match : SIDES.find(k => S.stands[k] === src), chosen: cc.match != null, tilt:0, shape: src.roof.shape === "closed" ? "slope" : src.roof.shape, support: src.roof.support === "truss" || src.roof.support === "toptruss" ? "none" : src.roof.support}) : R("none"),
       facade:Object.assign({}, (sa.tiers.length ? sa : sb).facade, {towers:false, gates:false, sign:""})}; }; // corners wear their stand's walls
   /* Upper tiers on their own outline, like La Cartuja or the Monumental: the lower tier keeps hugging the play while every
      tier above it is bent, slice by slice, onto an oval or a circle. "ring" puts the front of the upper tiers on the outline;
@@ -1021,9 +1021,9 @@ function build(){
     }
     for (const c of CORNERS){
       const P = plans[c.key]; if (!P.stand) continue;
-      const sa = S.stands[c.a], sb = S.stands[c.b], geo = fanOf(c, P.gap[0], P.gap[1]), sA = standSet(sa), sB = standSet(sb);
+      const sa = S.stands[c.a], sb = S.stands[c.b], geo = fanOf(c, P.gap[0], P.gap[1]), sA = standSet(sa), sB = standSet(sb), lv = (r => ({hf:r.map(q => q.hF), hb:r.map(q => q.hB)}))(profile(S.cornerCustom, Math.min(sA, sB))); // one height all round (see levelTiers)
       buildSliced({name:c.name, key:"C", ck:c.key, geo, cfg:cornerCfg(sa, sb, S.corners[c.key]), setFor:i => lerp(sA, sB, geo.frac[i]), set,
-        tiersFor:() => S.cornerCustom, tierRef:k => S.cornerCustom[k], drawFrom:0, sel: tab === "C", styleLabel:false});
+        tiersFor:i => levelTiers(S.cornerCustom, 0, lerp(sA, sB, geo.frac[i]), lv), tierRef:k => S.cornerCustom[k], drawFrom:0, sel: tab === "C", styleLabel:false});
     }
   } else {
     const ring = ringGeo(), rc = S.bowl.tiers.length, lowCfg = Object.assign({}, S.bowl, {roof:R("none")});
