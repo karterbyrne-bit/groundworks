@@ -411,12 +411,11 @@ body.simple .simple-only{display:block}
 .sidehints{position:absolute;inset:0;pointer-events:none}
 .sidehints button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 
-/* the quick guided tour: a small card over the 3D view, and the control for the step outlined */
-.coach{position:fixed;z-index:45;top:110px;left:calc(390px + 16px);width:min(360px, calc(100% - 390px - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:12px;padding:12px 14px;box-shadow:var(--shadow);animation:toastIn .3s var(--ease)}
+/* the quick guided tour: a small card docked in the panel, between the section tabs and the controls, so the 3D view stays clear */
+.coach{margin:10px max(16px, env(safe-area-inset-left,0px)) 0;background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:10px;padding:8px 10px 8px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;animation:toastIn .3s var(--ease)}
 .coach[hidden]{display:none}
-.coach small{display:block;color:var(--muted);font-size:11.5px}
-.coach p{margin:4px 0 10px;font-size:13.5px;line-height:1.45}
-.coach-acts{display:flex;gap:8px;justify-content:flex-end}
+.coach small{flex-basis:100%;color:var(--muted);font-size:11px}
+.coach p{flex:1 1 180px;margin:0;font-size:13px;line-height:1.4}
+.coach-acts{display:flex;gap:6px;margin-left:auto}
 body[data-coach="0"] #presets,body[data-coach="1"] #editor,body[data-coach="2"] [data-act="addTier"],body[data-coach="3"] .cams,body[data-coach="4"] #shareBtn{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
-@media (max-width:860px){.coach{top:calc(env(safe-area-inset-top,0px) + 60px);left:12px;right:12px;width:auto} body.coaching .toasts{display:none}}
 @media (prefers-reduced-motion:reduce){.coach{animation:none}}

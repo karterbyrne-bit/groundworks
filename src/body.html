@@ -32,6 +32,8 @@
       <button role="tab" data-pane="results">Results <span class="badge" id="paneBadge" hidden></span></button>
       <button role="tab" data-pane="details">Details</button>
     </nav>
+    <div class="coach" id="coach" role="dialog" aria-labelledby="coachSay" hidden><small id="coachStep"></small><p id="coachSay" aria-live="polite"></p>
+      <div class="coach-acts"><button class="btn small" id="coachSkip">Skip tour</button><button class="btn small primary" id="coachNext">Next</button></div></div>
     <div class="panebody" id="panebody">
     <p class="hint brandline" data-pane="start">Pick a starting point, then tap any stand in the 3D view to reshape it. Everything is undoable.</p>
 
@@ -402,8 +404,6 @@
   <p class="hint install-tip" hidden></p>
   <form method="dialog" class="sheet-acts"><button class="btn" value="go">I'll explore</button><button class="btn primary" value="tour">Show me round</button></form>
 </dialog>
-<div class="coach" id="coach" role="dialog" aria-labelledby="coachSay" hidden><small id="coachStep"></small><p id="coachSay" aria-live="polite"></p>
-  <div class="coach-acts"><button class="btn small" id="coachSkip">Skip tour</button><button class="btn small primary" id="coachNext">Next</button></div></div>
 <dialog class="sheet" id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Help and shortcuts</h2>
   <p class="hint install-tip" hidden></p>
