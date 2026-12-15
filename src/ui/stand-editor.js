@@ -229,9 +229,6 @@ function renderEditor(){
       ${tierBlocks(cfg.tiers, above, "", (bowl || ring) && S.bowl.varyRows, !bowl && !ring)}
       ${cfg.tiers.length < MAX_TIERS ? `<button class="btn small" data-act="addTier">Add a tier</button>` : `<p class="hint">${MAX_TIERS} tiers is as high as it goes.</p>`}
       ${ring ? "" : roofBlock(cfg, bowl)}
-      <details class="sub"><summary>Facilities</summary><div class="inner">
-        ${pick("Facilities", "facilities", facilitiesOf(cfg), FACILITIES)}
-        <p class="hint">Better facilities cost more to build but make for happier fans.</p></div></details>
       ${ring ? "" : S.arch && S.arch.skin && S.arch.skin !== "none" ? `<p class="hint">This stand's outside is covered by the skin round the whole ground. Change it under <b>Look → Architecture → Outside of the ground</b>.</p>` : `<details class="sub" open><summary>Outside walls</summary><div class="inner">
         ${pick("Look", "facade.look", FACADE_LOOKS[fac.look] ? fac.look : sty.look || "plain", FACADE_LOOKS)}
         ${colourPick("Wall colour", "facade.colour", fac.colour, "#" + (sty.clad || 0x888888).toString(16).padStart(6, "0"))}
