@@ -453,17 +453,23 @@ new MutationObserver(applyTheme).observe(document.documentElement, {attributes:t
 
 /* ================= undo / redo ================= */
 const hist = [], HMAX = 120; let hIdx = -1, hLast = 0, restoring = false;
+/* The saved design that's open now (by when it was saved), so changes can be saved back over it. Each undo step remembers
+   which one was open, so undoing back past opening it forgets it again. Opening anything else forgets it too. */
+const histSave = []; let openSave = (() => { try { return +localStorage.getItem("groundworks-open-save") || null; } catch(e) { return null; } })();
+function setOpenSave(at, newStep){ openSave = at || null; if (hIdx >= 0 && !newStep) histSave[hIdx] = openSave; // (a design being opened gets its own new undo step)
+  try { if (openSave) localStorage.setItem("groundworks-open-save", String(openSave)); else localStorage.removeItem("groundworks-open-save"); } catch(e) {} }
 function record(coalesce){
   if (restoring) return;
   const s = JSON.stringify(S); if (hist[hIdx] === s) return;
   const now = performance.now();
-  if (coalesce && hIdx === hist.length - 1 && hIdx > 0 && now - hLast < 700) hist[hIdx] = s;
-  else { hist.splice(hIdx + 1); hist.push(s); if (hist.length > HMAX) hist.shift(); hIdx = hist.length - 1; }
+  if (coalesce && hIdx === hist.length - 1 && hIdx > 0 && now - hLast < 700){ hist[hIdx] = s; histSave[hIdx] = openSave; }
+  else { hist.splice(hIdx + 1); histSave.splice(hIdx + 1); hist.push(s); histSave.push(openSave); if (hist.length > HMAX){ hist.shift(); histSave.shift(); } hIdx = hist.length - 1; }
   hLast = now; syncHistBtns();
 }
 function restore(i){
   if (i < 0 || i >= hist.length) return;
   hIdx = i; restoring = true; quiet = true; S = JSON.parse(hist[i]); setSeatColours(); renderEditor(); renderViews(); changed(false, true); restoring = false; syncHistBtns();
+  setOpenSave(histSave[i]); if (typeof renderSaves === "function") renderSaves();
 }
 function syncHistBtns(){ document.getElementById("undoBtn").disabled = hIdx <= 0; document.getElementById("redoBtn").disabled = hIdx >= hist.length - 1; }
 document.getElementById("undoBtn").addEventListener("click", () => restore(hIdx - 1));
