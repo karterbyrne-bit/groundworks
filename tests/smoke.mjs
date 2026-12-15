@@ -233,6 +233,17 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.click('#panes [data-pane="ground"]'); await page.check("#plotOn"); await page.waitForTimeout(300);
   await page.locator("#plotExact summary").click(); await page.fill("#plotW", "260"); await page.press("#plotW", "Enter"); await page.waitForTimeout(300);
   check((await page.evaluate(() => { const xs = window.__gw.state().plot.pts.map(p => p[0]); return Math.max(...xs) - Math.min(...xs); })) === 260, "the plot can be set to an exact width");
+  // the plot is reshaped in the Plan view, by screen-sized dots on its corners and labels with each side's length on its sides
+  const plotNow = () => page.evaluate(() => window.__gw.state().plot.pts), dragBy = async (loc, dx, dy) => { const b = await loc.boundingBox(), x = b.x + b.width/2, y = b.y + b.height/2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, {steps:6}); await page.mouse.up(); await page.waitForFunction(() => !window.__gw.busy()); await page.waitForTimeout(200); };
+  const pp0 = await plotNow(), plan = await page.evaluate(() => window.__gw.cam().mode), nDots = await page.locator("#plotDots [data-pv]:visible").count(), lab = (await page.locator('#plotDots [data-pe="2"]').textContent()).trim();
+  await dragBy(page.locator('#plotDots [data-pv="1"]'), 30, -20); const pp1 = await plotNow();
+  await dragBy(page.locator('#plotDots [data-pe="2"]'), 25, 25); const pp2 = await plotNow(), same = (a, b) => a[0] === b[0] && a[1] === b[1];
+  check(plan === "plan" && nDots === pp0.length && /^\d+ m$/.test(lab) && !same(pp1[1], pp0[1]) && same(pp1[0], pp0[0]) && same(pp1[2], pp0[2]) && pp1.flat().every(Number.isInteger)
+    && !same(pp2[2], pp1[2]) && !same(pp2[3], pp1[3]) && same(pp2[0], pp1[0]) && same(pp2[1], pp1[1]) && (await page.locator("#plotDots [data-pv]").count()) > 0,
+    `the plot opens in the Plan view with a dot on each corner and each side's length (${lab}); a dot drags its corner and a length label its whole side, in whole metres`);
+  await page.click('#panes [data-pane="stands"]'); await page.waitForTimeout(200); check((await page.locator("#plotDots [data-pv]").count()) === 0, "the plot's dots are only over the view on the Ground tab");
+  await page.click('#panes [data-pane="ground"]');
   // as many tiers as you like: no stopping at four
   await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(200);
   const tiersCap = await cap(), tiers0 = await page.evaluate(() => window.__gw.state().stands.N.tiers.length);
