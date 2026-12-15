@@ -97,7 +97,7 @@ function groofRows(cfg){
   const g = cfg.groof || {}, under = g.under !== false;
   return check("Under the one roof over the whole ground", "groof.under", under) + (under
     ? pair("Roof reaches further", "groof.reach", g.reach || 0, -15, 15, 0.5, "m", "Than over the rest of the ground. Negative pulls it back.") + pair("Roof higher or lower", "groof.lift", g.lift || 0, -15, 15, 0.5, "m") + pair("Roof tilts up more", "groof.tilt", g.tilt || 0, -15, 15, 1, "°")
-    : `<p class="hint">Left out from under the one roof, so this stand has a roof of its own (or none).</p>`);
+    : `<p class="hint groof">Left out from under the one roof, so this stand has a roof of its own (or none).</p>`);
 }
 function roofBlock(cfg, bowl){
   const shapes = Object.assign({}, ROOF_SHAPES, {ground:"One roof over the whole ground"}); if (!bowl) delete shapes.closed;

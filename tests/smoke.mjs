@@ -609,6 +609,13 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.click('[data-act="famousRoof"][data-f="cardiff"]');
   await page.waitForFunction(() => !window.__gw.busy());
   check(await page.evaluate(() => window.__gw.state().groundRoof.on && window.__gw.state().groundRoof.support === "cornermasts"), "one tap puts Cardiff's roof over the ground");
+  await page.click('[data-act="famousRoof"][data-f="sansiro"]'); await page.waitForFunction(() => !window.__gw.busy()); // (a roof that closes over the play covers every stand, so it's one that leaves the play open)
+  check(await shown('#editor [data-p="groof.under"]') && await shown('#editor input[type="range"][data-p="groof.lift"]'), "in Simple, each stand can be left out from under the one roof, or have the roof over it nudged");
+  { const cov = () => page.evaluate(() => window.__gw.last().covered), c0 = await cov(); // a stand on top of the bowl, left out with no roof of its own, is left open
+    await page.uncheck('#editor [data-p="groof.under"]'); await page.waitForFunction(() => !window.__gw.busy());
+    await page.selectOption('#editor select[data-p="roof.shape"]', "none"); await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy());
+    const c1 = await cov(); check(c1 < c0 - 1000, `a stand on top of the bowl left out from under the one roof, with no roof of its own, is left open (${c0} covered, then ${c1})`);
+    await page.click("#undoBtn"); await page.waitForTimeout(300); await page.click("#undoBtn"); await page.waitForTimeout(300); }
   await page.click("#modeAdvanced");
   check(await shown('#panes [data-pane="details"]') && await shown('[data-act="addBoxes"]'), "Advanced brings every control back");
   await ctx.close();

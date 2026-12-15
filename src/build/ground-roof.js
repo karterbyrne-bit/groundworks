@@ -66,15 +66,17 @@ function underGroundRoof(key){
   return !(key in S.stands) || grSide(key).under !== false;
 }
 /* For each slice of the roof's ring: whether it's there (on), and how much further it reaches, how much higher it sits and
-   how much more it tilts (as a slope). Each slice goes by the stand its first rows are nearest (a corner stand by both its
-   stands), with the reach, height and tilt eased along so the roof doesn't step from one stand to the next. */
+   how much more it tilts (as a slope). Each slice goes by the outermost stand straight out along it (a corner stand by both
+   its stands), with the reach, height and tilt eased along so the roof doesn't step from one stand to the next. */
 function groundRoofPer(gr, n, o, v, anchors){
   const val = key => { const c = CORNERS.find(c2 => c2.key === key), sides = c ? [c.a, c.b] : key in S.stands ? [key] : [];
     const on = gr.cover === "closed" || sides.every(s => grSide(s).under !== false), avg = k => sides.length ? sides.reduce((t, s) => t + (+grSide(s)[k] || 0), 0)/sides.length : 0;
     return {on, reach: avg("reach"), lift: avg("lift"), tk: Math.tan(avg("tilt")*Math.PI/180)}; };
   const pts = []; for (const g of anchors) for (let i=0;i<g.m;i++){ const x = g.info[i]; if (x) pts.push([...g.pt(i, (x.front + x.back)/2), g.key]); }
-  const raw = o.map((p, i) => { const q = [p[0] + v[i][0]*12, p[1] + v[i][1]*12]; let best = Infinity, key = "";
-    for (const t of pts){ const d = (t[0]-q[0])**2 + (t[1]-q[1])**2; if (d < best){ best = d; key = t[2]; } } return val(key); });
+  const raw = o.map((p, i) => { const l = Math.hypot(v[i][0], v[i][1]) || 1, u = [v[i][0]/l, v[i][1]/l]; let far = -Infinity, near = Infinity, kFar = "", kNear = "";
+    for (const t of pts){ const r = [t[0]-p[0], t[1]-p[1]], along = r[0]*u[0] + r[1]*u[1], side = Math.abs(r[0]*u[1] - r[1]*u[0]); if (along <= 0) continue;
+      if (side < 4){ if (along > far){ far = along; kFar = t[2]; } } else if (side < near){ near = side; kNear = t[2]; } }
+    return val(kFar || kNear); }); // (the outermost stand straight out along the slice: a stand on top of a bowl, not the bowl under it)
   const k = Math.max(1, Math.round(n/30)), ease = f => raw.map((_, i) => { let t = 0; for (let j=-k;j<=k;j++) t += raw[(i + j + n) % n][f]; return t/(2*k + 1); });
   const reach = ease("reach"), lift = ease("lift"), tk = ease("tk");
   return raw.map((r, i) => ({on: r.on, reach: reach[i], lift: lift[i], tk: tk[i]}));
