@@ -597,8 +597,11 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     await page.goto(base); await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
     await page.waitForFunction(() => document.getElementById("welcome").open, null, {timeout:5000}); await page.click('#welcome [value="tour"]');
     const at = n => page.waitForFunction(n => (document.body.dataset.coach === undefined ? -1 : +document.body.dataset.coach) === n, n, {timeout:5000}).then(() => true, () => false);
-    const went = [await at(0)];
+    const went = [await at(0)], nextHid = await page.locator("#coachNext").isHidden();
     await page.click('#presets [data-p="ot"]'); went.push(await at(1));
+    const pinOn = async () => { const p = await page.locator("#coachPin").boundingBox(), c = await page.locator("#view canvas").first().boundingBox();
+      return !!p && await page.locator("#coachPin").isVisible() && p.x + p.width/2 > c.x && p.x + p.width/2 < c.x + c.width && p.y + p.height/2 > c.y && p.y + p.height/2 < c.y + c.height; };
+    await page.waitForTimeout(400); const pinned = await pinOn();
     await page.locator("#tabs button").nth(1).click(); went.push(await at(2));
     const cap0 = await page.evaluate(() => window.__gw.last().total); await page.locator('[data-act="addTier"]').first().click(); went.push(await at(3));
     await page.waitForFunction(() => !window.__gw.busy()); const cap1 = await page.evaluate(() => window.__gw.last().total);
@@ -606,9 +609,15 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     const lit = await page.$eval("#shareBtn", b => getComputedStyle(b).outlineStyle) === "solid" && await page.locator("#shareBtn").isVisible();
     await page.click("#coachNext"); went.push(await at(-1));
     const ended = await page.locator("#coach").isHidden() && /the tour/.test(await page.locator("#toasts").innerText());
-    check(went.every(Boolean) && lit && ended && cap1 > cap0 && errors.length === 0, `Show me round walks a first build in five steps: a ground, a stand, a tier, a look round, then sharing (${went.map(Number).join("")})`);
+    check(went.every(Boolean) && nextHid && pinned && lit && ended && cap1 > cap0 && errors.length === 0, `Show me round walks a first build in five steps: Next waits for a ground to be picked, then it points at a real stand in the 3D view (${went.map(Number).join("")}${nextHid ? "" : ", Next showed too soon"}${pinned ? "" : ", no marker on the stand"})`);
     await page.click("#helpBtn"); await page.click("#tourBtn"); const again = await at(0) && await page.locator("#coach").isVisible();
-    await page.click("#coachSkip"); const skipped = await at(-1) && await page.locator("#coach").isHidden();
+    // on a bare pitch it waits for a stand before going on, and goes back to waiting if the last one comes down
+    const waits = () => page.waitForFunction(() => document.body.dataset.coach === "wait", null, {timeout:5000}).then(() => true, () => false);
+    await page.click('#presets [data-p="blank"]'); const waited = await waits() && await page.locator("#coachNext").isHidden() && await page.locator("#coachPin").isHidden();
+    await page.locator("#sideHints button:not([hidden])").first().click(); const built = await at(1); await page.waitForTimeout(400); const pinBuilt = await pinOn();
+    await page.click("#undoBtn"); const waitedAgain = await waits(); // (undo takes the stand back down)
+    await page.click("#coachSkip"); const skipped = await at(-1) && await page.locator("#coach").isHidden() && await page.locator("#coachPin").isHidden();
+    check(waited && built && pinBuilt && waitedAgain && errors.length === 0, `on a bare pitch the tour waits for a stand, then points at it, and waits again if it comes down (${[waited, built, pinBuilt, waitedAgain].map(Number).join("")})`);
     await page.reload(); await page.waitForFunction(() => document.documentElement.classList.contains("ready")); await page.waitForTimeout(1200);
     check(again && skipped && !(await page.evaluate(() => document.getElementById("welcome").open)) && await page.locator("#coach").isHidden() && errors.length === 0, "the tour can be taken again from Help, skipped at any step, and isn't pushed on a returning visitor");
     await ctx.close(); }
