@@ -89,13 +89,23 @@ const groundRoofOn = () => !!(S.groundRoof && S.groundRoof.on);
 const famousRow = () => `<div class="row famous"><label>Famous roofs</label><span class="chips">${["sansiro", "allianz", "stadefrance", "cardiff"].map(k => `<button class="btn small" data-act="famousRoof" data-f="${k}">${esc(FAMOUS_ROOFS[k].label.split(":")[0])}</button>`).join("")}</span></div>`;
 /* The roof's structure, with the pillars' place folded in (pillars outside the stand block nobody's view). */
 function supportOpts(){ const o = {}; for (const [k, v] of Object.entries(ROOF_SUPPORTS)){ if (k !== "columns"){ o[k] = v; continue; } for (const [w, t] of Object.entries(PILLAR_SPOTS)) o["col:" + w] = "Pillars " + t.toLowerCase(); } return o; }
+/* Whether this tab's stand is under the one roof over the whole ground; and a stand's own say over it: left out from
+   under it (to have a roof of its own, or none), or the roof over it reaching further, sitting higher or tilting more. */
+const gUnder = () => groundRoofOn() && underGroundRoof(tab);
+function groofRows(cfg){
+  if (!groundRoofOn() || !(tab in S.stands) || groundRoofOf().cover === "closed") return "";
+  const g = cfg.groof || {}, under = g.under !== false;
+  return check("Under the one roof over the whole ground", "groof.under", under) + (under
+    ? pair("Roof reaches further", "groof.reach", g.reach || 0, -15, 15, 0.5, "m", "Than over the rest of the ground. Negative pulls it back.") + pair("Roof higher or lower", "groof.lift", g.lift || 0, -15, 15, 0.5, "m") + pair("Roof tilts up more", "groof.tilt", g.tilt || 0, -15, 15, 1, "°")
+    : `<p class="hint">Left out from under the one roof, so this stand has a roof of its own (or none).</p>`);
+}
 function roofBlock(cfg, bowl){
   const shapes = Object.assign({}, ROOF_SHAPES, {ground:"One roof over the whole ground"}); if (!bowl) delete shapes.closed;
-  if (groundRoofOn()){ const gr = groundRoofOf(); return `<details class="sub roof" open><summary>Roof</summary><div class="inner">${pick("Shape", "roof.shape", "ground", shapes)}${famousRow()}
-    ${colourPick("Roof colour", "gr.sheet", gr.sheet, "#e9ecee")}<p class="hint">One roof covers the whole ground, so this stand's own roof is set aside.
+  if (gUnder()){ const gr = groundRoofOf(); return `<details class="sub roof" open><summary>Roof</summary><div class="inner">${pick("Shape", "roof.shape", "ground", shapes)}${famousRow()}
+    ${colourPick("Roof colour", "gr.sheet", gr.sheet, "#e9ecee")}${groofRows(cfg)}<p class="hint">One roof covers the whole ground, so this stand's own roof is set aside.
     Change it under <b>One roof over the whole ground</b> below, or switch that off to give each stand its own roof again.</p></div></details>`; }
   const rf = cfg.roof, on = rf.shape !== "none";
-  return `<details class="sub roof" open><summary>Roof</summary><div class="inner">
+  return `<details class="sub roof" open><summary>Roof</summary><div class="inner">${groofRows(cfg)}
     ${pick("Shape", "roof.shape", rf.shape, shapes)}${famousRow()}${on ? colourPick("Roof colour", "roof.colour", rf.colour, "#c9ced1") : ""}
     ${on ? `${pick("Material", "roof.mat", rf.mat, ROOF_MATS)}${pick("Structure", "roof.support", rf.support === "columns" ? "col:" + (rf.colAt || "front") : rf.support, supportOpts())}
     ${bowl ? "" : pair("Roof covers", "roof.cover", Math.round(((rf.coverTo == null ? 1 : rf.coverTo) - (rf.coverFrom || 0))*100), 10, 100, 5, "%", "Less than 100% covers just the middle of the stand.")}
@@ -196,11 +206,11 @@ function renderEditor(){
       <div class="acts-row">
         <button class="btn small" data-act="addTier">+ Tier</button>
         <button class="btn small" data-act="addBoxes">+ Executive boxes</button>
-        ${ring || groundRoofOn() ? "" : `<button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button>`}
+        ${ring || gUnder() ? "" : `<button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button>`}
         ${side && OPPOSITE[tab] ? `<details class="copyto"><summary class="btn small">Copy to…</summary><div><button class="btn small" data-act="mirror">The ${SIDE_NAMES[OPPOSITE[tab]].toLowerCase()}</button>${SIDES.filter(k => k !== tab && k !== OPPOSITE[tab]).map(k => `<button class="btn small" data-act="copyNext" data-to="${k}">The ${SIDE_NAMES[k].toLowerCase()}</button>`).join("")}<button class="btn small" data-act="toCorners">The corner stands</button></div></details>` : ""}
         <button class="btn small" data-act="copy">Copy settings</button>
         <button class="btn small" data-act="paste"${clipboard ? "" : " disabled"}>Paste settings</button>
-        ${ring || groundRoofOn() ? "" : `<button class="btn small" data-act="altRoof">Try another roof</button>`}
+        ${ring || gUnder() ? "" : `<button class="btn small" data-act="altRoof">Try another roof</button>`}
         <button class="btn small" data-act="surprise">Surprise me</button>
         <button class="btn small" data-act="reset">Reset</button>
       </div>
@@ -321,7 +331,7 @@ $("editor").addEventListener("input", e => {
       renderEditor(); changed(); return; }
     if (p === "distSame"){ cfgForTab().dist = el.checked ? null : (LAST ? LAST.set : S.setback); renderEditor(); changed(); return; }
     setPath(targetObj(), p, el.checked);
-    if (p.endsWith(".auto")) renderEditor();
+    if (p.endsWith(".auto") || p === "groof.under") renderEditor();
     changed(); return;
   }
   if (el.type === "color"){ if (p.startsWith("gr.")) groundRoofOf()[p.slice(3)] = el.value; else setPath(targetObj(), p, el.value); changed(false, true); return; }
@@ -352,7 +362,8 @@ $("editor").addEventListener("change", e => {
     tr.sideType = Object.assign({}, tr.sideType, {[side]: el.value});
     tr.sideRows = Object.assign({}, tr.sideRows, {[side]: Math.max(1, Math.round(rows*S.types[from].row/S.types[el.value].row))});
     renderEditor(); changed(); return; }
-  if (el.dataset.p === "roof.shape" && (el.value === "ground" || groundRoofOn())){ // the one roof over the whole ground, picked like any other roof shape (or left for this stand's own)
+  if (el.dataset.p === "roof.shape" && el.value === "ground" && groundRoofOn() && tab in S.stands){ cfgForTab().groof = Object.assign({}, cfgForTab().groof, {under:true}); renderEditor(); changed(); return; } // a stand left out goes back under it
+  if (el.dataset.p === "roof.shape" && (el.value === "ground" || gUnder())){ // the one roof over the whole ground, picked like any other roof shape (or left for this stand's own)
     groundRoofOf().on = el.value === "ground"; $("grOn").checked = groundRoofOf().on; if (el.value !== "ground") cfgForTab().roof = Object.assign({}, cfgForTab().roof, {shape: el.value});
     renderGroundRoof(); renderEditor(); changed(); return; }
   if (el.tagName === "SELECT" && el.dataset.p){ setPath(targetObj(), el.dataset.p, el.value);

@@ -6,12 +6,12 @@
    towers, with trusses reaching in, as at San Siro; or four great corner masts hold it on cables, as at Cardiff. room(i):
    how far out slice i can go before the plot's edge or a road, so the towers and masts stand inside it. Returns the highest point it reaches. */
 function groundRoofStructure(R){
-  const {n, P, dIn, dOut, Y, buf, gr, cum, grow, room = () => Infinity} = R, sb = buf(gr.colour ? tint("steel", gr.colour) : "steel"), kind = gr.support; // the steel in its own colour, if it has one
+  const {n, P, dIn, dOut, Y, buf, gr, cum, grow, room = () => Infinity, on = () => true} = R, sb = buf(gr.colour ? tint("steel", gr.colour) : "steel"), kind = gr.support; // the steel in its own colour, if it has one
   const at = (i, f, y) => { const q = P(i, lerp(dIn[i], dOut[i], f)); return [q[0], y, q[1]]; };
-  const every = step => { const out = []; let next = step/2; for (let i=0;i<n;i++) if (cum[i] >= next){ out.push(i); next += step; } return out; };
+  const every = step => { const out = []; let next = step/2; for (let i=0;i<n;i++) if (cum[i] >= next){ if (on(i)) out.push(i); next += step; } return out; };
   let top = 0;
   const cornerSlices = () => [[1,1],[1,-1],[-1,1],[-1,-1]].map(([sx, sz]) => { let best = 0, bd = -2; // the slice pointing most nearly at each corner
-    for (let i=0;i<n;i++){ const p0 = P(i, dIn[i]), p1 = P(i, dOut[i]), dx = p1[0]-p0[0], dz = p1[1]-p0[1], l = Math.hypot(dx, dz) || 1, d = (dx*sx + dz*sz)/(l*Math.SQRT2); if (d > bd){ bd = d; best = i; } } return best; });
+    for (let i=0;i<n;i++){ const p0 = P(i, dIn[i]), p1 = P(i, dOut[i]), dx = p1[0]-p0[0], dz = p1[1]-p0[1], l = Math.hypot(dx, dz) || 1, d = (dx*sx + dz*sz)/(l*Math.SQRT2); if (d > bd){ bd = d; best = i; } } return best; }).filter(on);
   if (kind !== "none") for (const i of every(kind === "trusses" ? 6 : 8)){ const a = Y(i); // rafters under the sheeting
     for (let k=0;k<4;k++) bar(sb, at(i, k/4, a(k/4) - .25), at(i, (k+1)/4, a((k+1)/4) - .25), .22); }
   if (kind === "trusses") for (const i of every(12)){ const a = Y(i), K = 6, t = f => a(f) - .3, b = f => a(f) - 1.1 - 3.4*f; // deepest at the back, where it's held
@@ -22,17 +22,17 @@ function groundRoofStructure(R){
     const c = P(i, dOut[i] - .6); post(buf("column"), c[0], c[1], 0, b(1), .7); }
   if (kind === "girders"){ // San Siro: a deep lattice girder right round the top of the roof, on great towers at the corners, with trusses reaching in from it
     const gb = sb, lo = i => Y(i)(1) + .35, hi = i => Y(i)(1) + 8;
-    for (let i=0;i<n;i++){ const j = (i+1)%n, p = at(i, 1, 0), q = at(j, 1, 0), A = y => [p[0], y, p[2]], B = y => [q[0], y, q[2]];
+    for (let i=0;i<n;i++){ const j = (i+1)%n; if (!on(i) || !on(j)) continue; const p = at(i, 1, 0), q = at(j, 1, 0), A = y => [p[0], y, p[2]], B = y => [q[0], y, q[2]];
       bar(gb, A(lo(i)), B(lo(j)), .55); bar(gb, A(hi(i)), B(hi(j)), .55); bar(gb, A(lo(i)), A(hi(i)), .3); bar(gb, i % 2 ? A(lo(i)) : A(hi(i)), i % 2 ? B(hi(j)) : B(lo(j)), .26); }
     for (const i of every(18)){ const a = Y(i), K = 6, t = f => a(f) + .35 + (hi(i) - a(1) - .35)*f; // down from the girder to the roof's inner edge
       for (let k=0;k<K;k++){ const f0 = k/K, f1 = (k+1)/K; bar(gb, at(i, f0, t(f0)), at(i, f1, t(f1)), .4); bar(gb, at(i, f1, a(f1) + .35), at(i, f1, t(f1)), .2); } }
     for (const i of cornerSlices()){ const q = P(i, Math.min(dOut[i] + 5, room(i) - 4)), yT = hi(i) + 2; post(buf("concrete"), q[0], q[1], 0, yT, 7); bar(gb, at(i, 1, hi(i)), [q[0], yT - 1, q[1]], .6); grow(q[0], q[1]); top = Math.max(top, yT); }
-    top = Math.max(top, ...Array.from({length:n}, (_, i) => hi(i))); }
+    top = Math.max(top, ...Array.from({length:n}, (_, i) => on(i) ? hi(i) : 0)); }
   if (kind === "cornermasts"){ // Cardiff: four great masts just outside the corners, each holding the roof up on a fan of cables, with a backstay to the ground
     const cb = buf("cable"), k = Math.max(2, Math.round(n/14));
     for (const i of cornerSlices()){ const d = Math.min(dOut[i] + 8, room(i) - 2), q = P(i, d), mt = Y(i)(1) + 38, tip = [q[0], mt, q[1]];
       post(sb, q[0], q[1], 0, mt, 1.4); top = Math.max(top, mt); grow(q[0], q[1]);
-      for (const j of [i - 2*k, i - k, i, i + k, i + 2*k]){ const s = (j + n) % n; for (const f of [.15, .6]) bar(cb, tip, at(s, f, Y(s)(f)), .09); } // the fan, out along both sides
+      for (const j of [i - 2*k, i - k, i, i + k, i + 2*k]){ const s = (j + n) % n; if (!on(s)) continue; for (const f of [.15, .6]) bar(cb, tip, at(s, f, Y(s)(f)), .09); } // the fan, out along both sides
       const back = P(i, Math.min(d + 22, room(i) - 1)); bar(cb, [q[0], mt - 1, q[1]], [back[0], 0, back[1]], .12); } }
   return top;
 }
@@ -53,6 +53,38 @@ function groundRoofDrop(gr, n, P, dOut, anchors){
   const k = Math.max(1, Math.round(n/30)), sm = h.map((_, i) => { let t = 0; for (let j=-k;j<=k;j++) t += h[(i + j + n) % n]; return t/(2*k + 1); }), hi = Math.max(...sm);
   const drop = sm.map(y => hi - y);
   drop.near = (x, z) => { let best = Infinity, b = 0; for (let i=0;i<n;i++){ const q = P(i, dOut[i]), d = (q[0]-x)**2 + (q[1]-z)**2; if (d < best){ best = d; b = drop[i]; } } return b; };
+  return drop;
+}
+/* Stand by stand: each stand can be left out from under the one roof (keeping a roof of its own, or none), or have the roof
+   over it reach further, sit higher or lower, or tilt more than the rest. A corner is under it only if both its stands are,
+   and a roof closed over the floor covers everything. grSide(s): that stand's settings; underGroundRoof(key): whether a
+   stand (a side, a corner's key, or the bowl) is under it. */
+const grSide = s => (S.stands && S.stands[s] && S.stands[s].groof) || {};
+function underGroundRoof(key){
+  if (!(S.groundRoof && S.groundRoof.on)) return false; if (S.groundRoof.cover === "closed") return true;
+  const c = CORNERS.find(c2 => c2.key === key); if (c) return grSide(c.a).under !== false && grSide(c.b).under !== false;
+  return !(key in S.stands) || grSide(key).under !== false;
+}
+/* For each slice of the roof's ring: whether it's there (on), and how much further it reaches, how much higher it sits and
+   how much more it tilts (as a slope). Each slice goes by the stand its first rows are nearest (a corner stand by both its
+   stands), with the reach, height and tilt eased along so the roof doesn't step from one stand to the next. */
+function groundRoofPer(gr, n, o, v, anchors){
+  const val = key => { const c = CORNERS.find(c2 => c2.key === key), sides = c ? [c.a, c.b] : key in S.stands ? [key] : [];
+    const on = gr.cover === "closed" || sides.every(s => grSide(s).under !== false), avg = k => sides.length ? sides.reduce((t, s) => t + (+grSide(s)[k] || 0), 0)/sides.length : 0;
+    return {on, reach: avg("reach"), lift: avg("lift"), tk: Math.tan(avg("tilt")*Math.PI/180)}; };
+  const pts = []; for (const g of anchors) for (let i=0;i<g.m;i++){ const x = g.info[i]; if (x) pts.push([...g.pt(i, (x.front + x.back)/2), g.key]); }
+  const raw = o.map((p, i) => { const q = [p[0] + v[i][0]*12, p[1] + v[i][1]*12]; let best = Infinity, key = "";
+    for (const t of pts){ const d = (t[0]-q[0])**2 + (t[1]-q[1])**2; if (d < best){ best = d; key = t[2]; } } return val(key); });
+  const k = Math.max(1, Math.round(n/30)), ease = f => raw.map((_, i) => { let t = 0; for (let j=-k;j<=k;j++) t += raw[(i + j + n) % n][f]; return t/(2*k + 1); });
+  const reach = ease("reach"), lift = ease("lift"), tk = ease("tk");
+  return raw.map((r, i) => ({on: r.on, reach: reach[i], lift: lift[i], tk: tk[i]}));
+}
+/* Folds each slice's extra height into how far the roof comes down there (so everything hung from it follows), and finds
+   the extra tilt nearest a point, for the screens and floodlights hung from it. */
+function groundRoofLift(drop, per, n, P, dOut){
+  for (let i=0;i<n;i++) drop[i] -= per[i].lift;
+  const nearest = (x, z) => { let best = Infinity, b = 0; for (let i=0;i<n;i++){ const q = P(i, dOut[i]), d = (q[0]-x)**2 + (q[1]-z)**2; if (d < best){ best = d; b = i; } } return b; };
+  drop.near = (x, z) => drop[nearest(x, z)]; drop.tk = (x, z) => per[nearest(x, z)].tk;
   return drop;
 }
 /* Famous roofs to start the one roof from: its own settings, plus the signature architecture that goes with it. */
