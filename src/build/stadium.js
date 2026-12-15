@@ -110,7 +110,7 @@ function build(){
     const overAt = (i, d0, d1) => !!overBands && overBands[i].some(([e0, e1]) => d1 > e0 && d0 < e1);
     const base = (i, d) => overAt(i, d - .3, d + .3) ? CLEAR : 0; // walls down to the ground stop at the opening's top
     const segs = closed ? m : m-1, nx = i => (i+1)%m;
-    const roofOn = !groundRoof && rf.shape !== "none" && st.roofOn !== false;
+    const roofOn = !underGroundRoof(st.ck || st.key) && rf.shape !== "none" && st.roofOn !== false;
     const margin = roofOn ? 1.6 : 0.3;
     let overflow = 0;
     const s0 = setAt(Math.floor(m/2));
@@ -1050,7 +1050,7 @@ function build(){
      spanning whatever lies underneath, gaps and open corners included. Its outer edge clears the back of every stand. */
   if (groundRoof){
     const gr = Object.assign({}, GROUND_ROOF, S.groundRoof);
-    const ring = ringGeo(), n = ring.o.length, P = (i, d) => [ring.o[i][0] + d*ring.v[i][0], ring.o[i][1] + d*ring.v[i][1]];
+    const ring = ringGeo(), n = ring.o.length, per = groundRoofPer(gr, ring.o.length, ring.o, ring.v, anchors), P = (i, d) => [ring.o[i][0] + d*ring.v[i][0], ring.o[i][1] + d*ring.v[i][1]];
     const hx = F.W/2 + set, hz = F.H/2 + set, backs = [[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];
     for (const g of anchors) for (let i=0;i<g.m;i++){ const x = g.info[i]; if (x) backs.push(g.pt(i, x.back)); }
     const hull = hull2(backs), back = Math.max(0, gr.back || 0), reach = gr.reach || 0;
@@ -1069,21 +1069,21 @@ function build(){
       dIn = ring.o.map((o2, i) => hit(o2, ring.v[i], Math.max(1, A - depth), Math.max(1, B - depth)));
     }
     for (let i=0;i<n;i++){
-      dIn[i] = Math.max(inMin, dIn[i] == null ? inMin : dIn[i]);
+      dIn[i] = Math.max(inMin, (dIn[i] == null ? inMin : dIn[i]) - per[i].reach);
       if (dOut[i] == null) dOut[i] = exitDist(hull, ring.o[i], ring.v[i], 0) + back;
       if (S.plot.clip && (!poly || inPoly(ring.o[i], poly))){ const room = roomAt(ring.o[i], ring.v[i], 0); if (isFinite(room)) dOut[i] = Math.min(dOut[i], room - 0.3); }
       dOut[i] = Math.max(dOut[i], dIn[i] + 2);
     }
-    if (poly && !S.plot.clip && ring.o.some((_, i) => !inPoly(P(i, dOut[i]), poly))) issue("The roof over the ground runs past the plot boundary.", "site:roof", "geo",
+    if (poly && !S.plot.clip && ring.o.some((_, i) => per[i].on && !inPoly(P(i, dOut[i]), poly))) issue("The roof over the ground runs past the plot boundary.", "site:roof", "geo",
       {fix:{label:"Cut it back to fit the plot", run:() => { S.plot.clip = true; return true; }}});
     const base = Math.max(outerTop, 4) + Math.max(1.5, gr.lift), tilt = Math.tan((gr.tilt || 0)*Math.PI/180);
-    const yIn = base + tilt*Math.max(...dOut.map((d, i) => d - dIn[i])), curve = gr.curve || 0, drop = groundRoofDrop(gr, n, P, dOut, anchors), sill = gr.wall && standTopsUnder(n, P, dOut, anchors); // (drop: how far it comes down to follow a lower stand; sill: where a close-in wall stops, at the top of the stand behind)
+    const yIn = base + tilt*Math.max(...dOut.map((d, i) => d - dIn[i])), curve = gr.curve || 0, drop = groundRoofLift(groundRoofDrop(gr, n, P, dOut, anchors), per, n, P, dOut), sill = gr.wall && standTopsUnder(n, P, dOut, anchors); // (drop: how far it comes down to follow a lower stand; sill: where a close-in wall stops, at the top of the stand behind)
     const yAt = (span, f) => lerp(yIn, base, f) + curve*span*0.2*Math.sin(Math.PI*f);
-    const Y = i => f => yAt(dOut[i] - dIn[i], f) - drop[i], at = (i, f) => lerp(dIn[i], dOut[i], f), V3 = (i, d, y) => { const p = P(i, d); return [p[0], y, p[1]]; };
+    const Y = i => f => yAt(dOut[i] - dIn[i], f) - drop[i] + (1 - f)*(dOut[i] - dIn[i])*per[i].tk, at = (i, f) => lerp(dIn[i], dOut[i], f), V3 = (i, d, y) => { const p = P(i, d); return [p[0], y, p[1]]; };
     const rm = buf(ROOF_MAT_KEY[gr.mat] || "roof"), nS = curve > 0.01 ? 6 : 1, edgeH = gr.support === "none" ? 2.4 : 1.2;
     const wallKey = {translucent:"glassClad", glass:"glassClad", concrete:"concrete", green:"roofGreen"}[gr.mat] || "roofSolid";
     let top = Math.max(yIn, base);
-    for (let i=0;i<n;i++){ const j = (i+1)%n, a = Y(i), b = Y(j);
+    for (let i=0;i<n;i++){ const j = (i+1)%n, a = Y(i), b = Y(j); if (!per[i].on || !per[j].on){ if (per[i].on !== per[j].on){ const k = per[i].on ? i : j, c = Y(k); quad(buf("roofEdge"), V3(k,dIn[k],c(0)-edgeH), V3(k,dOut[k],c(1)-.8), V3(k,dOut[k],c(1)), V3(k,dIn[k],c(0))); } continue; } // (where it stops short of a stand left out, its end is closed off)
       for (let s=0;s<nS;s++){ const f0 = s/nS, f1 = (s+1)/nS, sp = Math.max(1, dOut[i] - dIn[i]), u0 = i*3, u1 = (i + 1)*3;
         sheet(tint(ROOF_MAT_KEY[gr.mat] || "roof", gr.sheet), V3(i,at(i,f0),a(f0)), V3(j,at(j,f0),b(f0)), V3(j,at(j,f1),b(f1)), V3(i,at(i,f1),a(f1)), u0, u1, f0*sp, f1*sp); }
       quad(buf("roofEdge"), V3(i,dIn[i],a(0)-edgeH), V3(j,dIn[j],b(0)-edgeH), V3(j,dIn[j],b(0)), V3(i,dIn[i],a(0)));
@@ -1095,7 +1095,7 @@ function build(){
     const cum = [0]; for (let i=1;i<n;i++){ const p = P(i-1,dOut[i-1]), q = P(i,dOut[i]); cum.push(cum[i-1] + Math.hypot(q[0]-p[0], q[1]-p[1])); }
     const every = step => { const out = new Set(); let next = step/2; for (let i=0;i<n;i++) if (cum[i] >= next){ out.add(i); next += step; } return out; };
     const ribAt = every(12), colAt = every(16), mastAt = every(36);
-    for (let i=0;i<n;i++){ const a = Y(i);
+    for (let i=0;i<n;i++){ const a = Y(i); if (!per[i].on) continue;
       top = Math.max(top, a(0), a(1), a(.5) + (gr.support === "ribs" ? 4 : gr.support === "truss" ? 3.2 : .5));
       if (gr.support === "ribs" && ribAt.has(i)) for (let s=0;s<nS;s++){ const f0 = s/nS, f1 = (s+1)/nS;
         quad(buf("steel"), V3(i,at(i,f0),a(f0)), V3(i,at(i,f1),a(f1)), V3(i,at(i,f1),a(f1) + .4 + 3.6*f1), V3(i,at(i,f0),a(f0) + .4 + 3.6*f0)); }
@@ -1106,7 +1106,7 @@ function build(){
         for (const [p2, y2] of [[P(i, dIn[i] + 1), a(0)], [P(i, at(i, .45)), a(.45)]]) quad(buf("cable"), [q[0]-tg[0]*.08, mt, q[1]-tg[1]*.08], [q[0]+tg[0]*.08, mt, q[1]+tg[1]*.08], [p2[0]+tg[0]*.08, y2, p2[1]+tg[1]*.08], [p2[0]-tg[0]*.08, y2, p2[1]-tg[1]*.08]);
         top = Math.max(top, mt); grow(q[0], q[1]); }
       const g = P(i, dOut[i]); grow(g[0], g[1]);
-    } top = Math.max(top, groundRoofStructure({n, P, dIn, dOut, Y, buf, gr, cum, grow, room: i => poly || obstacles.length ? roomAt(ring.o[i], ring.v[i], 0) : Infinity})); // rafters, trusses or girders (see ground-roof.js)
+    } top = Math.max(top, groundRoofStructure({n, P, dIn, dOut, Y, buf, gr, cum, grow, on: i => per[i].on, room: i => poly || obstacles.length ? roomAt(ring.o[i], ring.v[i], 0) : Infinity})); // rafters, trusses or girders (see ground-roof.js)
     if (gr.cover === "closed"){ // closed over the floor, optionally with an opening in the middle
       const cy = yIn + 9, op = Math.max(0, Math.min(0.9, gr.opening || 0)), b = buf("roofClosed");
       for (let i=0;i<n;i++){ const j = (i+1)%n, pa = P(i,dIn[i]), pc = P(j,dIn[j]);
@@ -1121,9 +1121,9 @@ function build(){
       for (let k=0;k<pl.length;k++){ const A2 = pl[k], B2 = pl[(k+1)%pl.length], E = [B2[0]-A2[0], B2[1]-A2[1]], den = cross(v2, E); if (Math.abs(den) < 1e-12) continue;
         const w = [A2[0]-o2[0], A2[1]-o2[1]], d = cross(w, E)/den, s = cross(w, v2)/den; if (s >= -1e-9 && s <= 1+1e-9 && (best == null || d > best)) best = d; }
       return best; };
-    for (const g of anchors) g.RR = g.info.map((x, i) => { if (!x) return null;
+    for (const g of anchors) if (underGroundRoof(g.key)) g.RR = g.info.map((x, i) => { if (!x) return null;
       const a = sliceHit((o2, v2) => lastHit(inner, o2, v2), g.o[i], g.v[i], g.bend[i]), b = sliceHit((o2, v2) => lastHit(outer, o2, v2), g.o[i], g.v[i], g.bend[i]); if (a == null || b == null || b < a + 0.5) return null;
-      const dd = drop.near(...g.pt(i, a)); return {inner:a, outer:b, y:f => yAt(b - a, f) - dd, yIn: yIn - dd, yOut: base - dd}; });
+      const q = g.pt(i, a), dd = drop.near(...q), tk = drop.tk(...q); return {inner:a, outer:b, y:f => yAt(b - a, f) - dd + (1 - f)*(b - a)*tk, yIn: yIn - dd + (b - a)*tk, yOut: base - dd}; });
   }
   { const seen = new Set(), uniq = issues.filter(x => !seen.has(x.key) && seen.add(x.key)); issues.length = 0; issues.push(...uniq); } // a bowl in several pieces raises each of its checks once
   let covered = 0;

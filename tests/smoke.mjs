@@ -188,6 +188,16 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     await famous("allianz"); const aA = await page.evaluate(() => window.__gw.state().arch || {});
     check(ss.total === rr.total && gS.support === "girders" && gS.colour === "#c8102e" && aS.ramps && !aA.ramps && aA.skin === "cushion" && errors.length === 0, "the one roof can start from a famous roof (San Siro's girders, the Allianz's cushions)");
     await page.click("#undoBtn"); await page.waitForTimeout(200); await page.click("#undoBtn"); await page.waitForTimeout(300); }
+  // stand by stand: a stand left out from under the one roof gets its own roof back; another's roof sits higher
+  { await page.click('[data-tab="S"]'); await page.waitForTimeout(300);
+    await page.uncheck('#editor [data-p="groof.under"]'); await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy());
+    const own = await page.$eval('#editor select[data-p="roof.shape"]', el => el.value), out = await last();
+    await page.click('[data-tab="N"]'); await page.waitForTimeout(300);
+    const high = await page.$eval('#editor input[type="range"][data-p="groof.lift"]', el => { el.value = 8; el.dispatchEvent(new Event("input", {bubbles:true})); return true; }).catch(() => false);
+    await page.waitForTimeout(600); await page.waitForFunction(() => !window.__gw.busy());
+    const st = await page.evaluate(() => window.__gw.state().stands);
+    check(own !== "ground" && st.S.groof && st.S.groof.under === false && high && st.N.groof && st.N.groof.lift === 8 && out.total === rr.total && errors.length === 0, "a stand can be left out from under the one roof, and the roof over another raised");
+    for (let k=0;k<2;k++){ await page.click("#undoBtn"); await page.waitForTimeout(300); } }
   await page.click('#panes [data-pane="start"]');
 
   // Ibrox: a deck on towers over an old stand; per-tier looks and lettering; typed plot sizes
