@@ -283,7 +283,7 @@ function build(){
       let best = null, tierType = null;
       for (let i=0;i<m;i++){ const p = pk(i); if (p && !p.ghost && nRows(p) >= 1){ tierType = tierType || p.type; if (!best || nRows(p) > nRows(best)) best = p; } }
       if (!tierType) continue;
-      const T = S.types[tierType].row, eye = TYPES[tierType].eye;
+      const T = best.T || S.types[tierType].row, eye = TYPES[tierType].eye;
       const kk = k - st.drawFrom, ref = st.tierRef ? st.tierRef(kk) : null, tc = ref || {}, where = {tab:st.key, k:kk};
       const first = !only || only === kindsAt(k)[0], idx = first ? kDrawn : kDrawn - 1;
       const name = cap1((st.name + " " + tierName(idx, realCount, above)).trim() + ((realCount > 1 || above) ? " tier" : ""));
@@ -373,7 +373,7 @@ function build(){
       if (CT) for (const b of CT){ const P = pk(b.si) || best, n = nRows(P), low = h => P.hs.filter(y => y < h).length;
         b.R = b.kind === "tunnel" ? Math.max(3, Math.min(n - 2, low(2.6))) : b.kind === "vehicle" ? Math.max(4, Math.min(n - 1, low(4.7))) : b.kind === "dugout" ? Math.max(2, Math.min(3, low(1.6), n - 2)) : b.kind === "padded" ? Math.min(2, n) : 0;
         if (b.kind === "access" && n >= 4){ b.r0 = b.at === "front" || b.at === "upper" ? 0 : b.at === "back" || b.at === "upperBack" ? n - 2 : Math.max(1, Math.floor(n*(tc.entryAt || .42)) - 2); b.R = b.r0 + 2; }
-        b.P = P; b.T = S.types[tierType].row; }
+        b.P = P; b.T = P.T || S.types[tierType].row; }
       // splits a run [fa, fb] of segment i into pieces outside, or inside, a block, about 25 cm at a time
       const piecesOf = (i, j1, j, fa0, fb0, len) => { if (!CT) return null;
         const segL = (closed && j1 === 0 ? lenTotal : cum[j1]) - cum[i], n = Math.max(1, Math.ceil((fb0 - fa0)*len/0.25)), out = [];
@@ -404,28 +404,28 @@ function build(){
       const vomRows = n => { const j0 = Math.max(1, Math.min(n - 5, Math.floor(n*(tc.entryAt || 0.42)))); return [j0, Math.min(n, j0 + 4)]; };
       const vomCut = (sl, n, j) => { if (!vomAt.has(sl) || n < 6) return 0; const [ja, jb] = vomRows(n); return j >= ja && j < jb ? S.design.exitWidth/2 + .3 : 0; };
       for (let i=0;i<segs;i++){
-        const j1 = nx(i), p0 = pk(i), p1 = pk(j1);
+        const j1 = nx(i), p0 = pk(i), p1 = pk(j1), T0 = p0 ? p0.T : T, T1 = p1 ? p1.T : T; // (an upper tier on an oval outline has deeper rows where its slice leans)
         const n0 = p0 && !p0.ghost ? nRows(p0) : 0, n1 = p1 && !p1.ghost ? nRows(p1) : 0, mr = Math.min(n0, n1);
         if (mr >= 1){
           for (let j=0;j<mr;j++){
-            const a0 = p0.front + j*T, a1 = p1.front + j*T, h0 = p0.hs[j], h1 = p1.hs[j];
-            if ((overAt(i, a0, a0 + T) && h0 - .6 < CLEAR) || (overAt(j1, a1, a1 + T) && h1 - .6 < CLEAR)){ // too low to clear the road under it
-              rowCut[j] = (rowCut[j] || 0) + Math.hypot(pt(j1, a1+T/2)[0] - pt(i, a0+T/2)[0], pt(j1, a1+T/2)[1] - pt(i, a0+T/2)[1]); continue; }
+            const a0 = p0.front + j*T0, a1 = p1.front + j*T1, h0 = p0.hs[j], h1 = p1.hs[j];
+            if ((overAt(i, a0, a0 + T0) && h0 - .6 < CLEAR) || (overAt(j1, a1, a1 + T1) && h1 - .6 < CLEAR)){ // too low to clear the road under it
+              rowCut[j] = (rowCut[j] || 0) + Math.hypot(pt(j1, a1+T1/2)[0] - pt(i, a0+T0/2)[0], pt(j1, a1+T1/2)[1] - pt(i, a0+T0/2)[1]); continue; }
             const alt = (tierType === "seated" || tierType === "rail") && altRow(i, j, kk);
-            const m0 = pt(i, a0+T/2), m1 = pt(j1, a1+T/2), len = Math.hypot(m1[0]-m0[0], m1[1]-m0[1]) || 1e-6;
+            const m0 = pt(i, a0+T0/2), m1 = pt(j1, a1+T1/2), len = Math.hypot(m1[0]-m0[0], m1[1]-m0[1]) || 1e-6;
             // seats stop at the edge of a gangway or an exit tunnel rather than running through it
             const v0 = vomCut(i, n0, j), v1 = vomCut(j1, n1, j), f0 = Math.min(.49, Math.max(gangCut(i), v0)/len), f1 = 1 - Math.min(.49, Math.max(gangCut(j1), v1)/len);
             const E = (d0, y0, d1, y1, f) => { const p = V(i, d0, y0), q = V(j1, d1, y1); return [lerp(p[0],q[0],f), lerp(p[1],q[1],f), lerp(p[2],q[2],f)]; };
             const strip = (key, d0, y0, d1, y1, e0, z0, e1, z1) => quad(buf(key), E(d0,y0,d1,y1,f0), E(d0,y0,d1,y1,f1), E(e0,z0,e1,z1,f1), E(e0,z0,e1,z1,f0));
-            const b0 = a0+T-.1, b1 = a1+T-.1;
+            const b0 = a0+T0-.1, b1 = a1+T1-.1;
             const WR = walkRows(n0);
             if (WR && j >= WR[0] && j < WR[1]){ // the walkway: level, the full length of the tier, with a yellow line along its edge
               if (j === WR[0]){ const k = WR[1] - WR[0], Ea = (d0, y0, d1, y1, f) => E(d0, y0, d1, y1, f);
-                quad(buf("aisle"), Ea(a0,h0,a1,h1,0), Ea(a0,h0,a1,h1,1), Ea(a0+k*T,h0,a1+k*T,h1,1), Ea(a0+k*T,h0,a1+k*T,h1,0));
+                quad(buf("aisle"), Ea(a0,h0,a1,h1,0), Ea(a0,h0,a1,h1,1), Ea(a0+k*T0,h0,a1+k*T1,h1,1), Ea(a0+k*T0,h0,a1+k*T1,h1,0));
                 quad(buf("barrier"), Ea(a0,h0+.01,a1,h1+.01,0), Ea(a0,h0+.01,a1,h1+.01,1), Ea(a0+.1,h0+.01,a1+.1,h1+.01,1), Ea(a0+.1,h0+.01,a1+.1,h1+.01,0));
                 if (j > 0) quad(buf("riser"), Ea(a0,p0.hs[j-1],a1,p1.hs[j-1],0), Ea(a0,p0.hs[j-1],a1,p1.hs[j-1],1), Ea(a0,h0,a1,h1,1), Ea(a0,h0,a1,h1,0));
                 const top0 = p0.hs[Math.min(n0 - 1, WR[1] - 1)], top1 = p1.hs[Math.min(n1 - 1, WR[1] - 1)]; // up to the row behind it
-                if (top0 > h0 + .02) quad(buf("riser"), Ea(a0+k*T,h0,a1+k*T,h1,0), Ea(a0+k*T,h0,a1+k*T,h1,1), Ea(a0+k*T,top1,a1+k*T,top1,1), Ea(a0+k*T,top0,a1+k*T,top0,0)); }
+                if (top0 > h0 + .02) quad(buf("riser"), Ea(a0+k*T0,h0,a1+k*T1,h1,0), Ea(a0+k*T0,h0,a1+k*T1,h1,1), Ea(a0+k*T0,top1,a1+k*T1,top1,1), Ea(a0+k*T0,top0,a1+k*T1,top0,0)); }
               if (j === 0) frontLen += len;
               continue; }
             let use = Math.max(0, len - Math.min(len*.49, v0) - Math.min(len*.49, v1)); // exit tunnels take seats out; gangways are already allowed for
@@ -438,7 +438,7 @@ function build(){
                 for (let q=0;q<bits;q++){ const ga = fa + (fb - fa)*q/bits, gb = fa + (fb - fa)*(q + 1)/bits;
                   let on = false; if (LG && md == null){ let ds = cum[i] + (ga + gb)/2*segL - letterAt.s0; if (closed) ds -= Math.round(ds/lenTotal)*lenTotal; on = LG(Math.floor(letterAt.cols/2 + letterAt.dir*ds/0.5), row); }
                   const sq = (key, d0, y0, d1, y1, e0, z0, e1, z1) => quad(buf(key), E(d0,y0,d1,y1,ga), E(d0,y0,d1,y1,gb), E(e0,z0,e1,z1,gb), E(e0,z0,e1,z1,ga));
-                  sq(md === "padded" ? padKey : on || (alt && !LG) ? "seatAlt" : seatKey, a0,h0,a1,h1, a0+T,h0,a1+T,h1);
+                  sq(md === "padded" ? padKey : on || (alt && !LG) ? "seatAlt" : seatKey, a0,h0,a1,h1, a0+T0,h0,a1+T1,h1);
                   if (j>0) sq("riser", a0,p0.hs[j-1],a1,p1.hs[j-1], a0,h0,a1,h1);
                   if (tierType === "rail") sq("barrier", b0,h0+.95,b1,h1+.95, b0,h0+1.05,b1,h1+1.05);
                   else if (tierType === "terrace"){ if (j>0 && j % S.design.barrierEvery === 0) sq("barrier", a0+.08,h0+.95,a1+.08,h1+.95, a0+.08,h0+1.12,a1+.08,h1+1.12); }
@@ -448,7 +448,7 @@ function build(){
                 recs.push({j, len:use*share, d:(a0+a1)/2, x:(c0[0]+c1[0])/2, z:(c0[1]+c1[1])/2, i, m0:c0, m1:c1, h0:lerp(h0,h1,fa), h1:lerp(h0,h1,fb), type:tierType}); }
               rowLen[j] = (rowLen[j]||0) + used; if (j === 0) frontLen += len;
               continue; }
-            strip(alt ? "seatAlt" : seatKey, a0,h0,a1,h1, a0+T,h0,a1+T,h1);
+            strip(alt ? "seatAlt" : seatKey, a0,h0,a1,h1, a0+T0,h0,a1+T1,h1);
             if (j>0) strip("riser", a0,p0.hs[j-1],a1,p1.hs[j-1], a0,h0,a1,h1);
             if (tierType === "rail") strip("barrier", b0,h0+.95,b1,h1+.95, b0,h0+1.05,b1,h1+1.05);
             else if (tierType === "terrace"){ if (j>0 && j % S.design.barrierEvery === 0) strip("barrier", a0+.08,h0+.95,a1+.08,h1+.95, a0+.08,h0+1.12,a1+.08,h1+1.12); }
@@ -477,7 +477,7 @@ function build(){
             quad(lb, V(i,f0,yA), V(i,f0,yA+.14), V(j1,f1,yB), V(j1,f1,yB-.14));
             quad(lb, V(i,f0,yB), V(i,f0,yB-.14), V(j1,f1,yA), V(j1,f1,yA+.14));
           }
-          const bk0 = p0.front + mr*T, bk1 = p1.front + mr*T, t0 = p0.hs[mr-1], t1 = p1.hs[mr-1];
+          const bk0 = p0.front + mr*T0, bk1 = p1.front + mr*T1, t0 = p0.hs[mr-1], t1 = p1.hs[mr-1];
           if (p0.stacked){
             quad(buf("tierUnder"), V(i,p0.front,y00), V(j1,p1.front,y10), V(j1,bk1,t1-1.5), V(i,bk0,t0-1.5));
             // a tier set back behind the one below (as on an oval outline) gets a concourse deck across the gap
@@ -491,7 +491,7 @@ function build(){
           if (sty.under && !(sty.under === "bank" && p0.stacked)) standUnder(buf, V, i, j1, p0, p1, bk0, bk1, t0, t1, base, sty.under, cum[i], closed && j1 === 0 ? lenTotal : cum[j1], grow, (poly || obstacles.length ? roomAt(o[i], v[i], 0) - .5 : Infinity), (poly || obstacles.length ? roomAt(o[j1], v[j1], 0) - .5 : Infinity), profs[i], profs[j1]); else { const b0 = sty.under === "bank" ? Math.max(base(i,bk0), bankHeight(profs[i], bk0, (poly || obstacles.length ? roomAt(o[i], v[i], 0) - .5 : Infinity))) : base(i,bk0), b1 = sty.under === "bank" ? Math.max(base(j1,bk1), bankHeight(profs[j1], bk1, (poly || obstacles.length ? roomAt(o[j1], v[j1], 0) - .5 : Infinity))) : base(j1,bk1); const air = (p, bk, t, b) => p.stacked && !p.lowerGhost && bk < p.lowerBack - .3 ? Math.max(b, t - 1.5) : b; quad(buf(wallKey), V(i,bk0,air(p0, bk0, t0, b0)), V(j1,bk1,air(p1, bk1, t1, b1)), V(j1,bk1,t1+1.2), V(i,bk0,t0+1.2)); } // a stand above a bank stands on the earth (air: a tier that ends out over the seats below stops at its own underside, and doesn't wall them off)
           // where the depth changes from one slice to the next (an oval or blended outline), a smooth outer wall hides the steps
           if (n0 !== n1 && !sty.under && !profs[i].slice(k+1).some(q => q && !q.ghost && nRows(q) >= 1)){
-            const e0 = p0.front + n0*T, e1 = p1.front + n1*T; quad(buf(wallKey), V(i,e0,base(i,e0)), V(j1,e1,base(j1,e1)), V(j1,e1,p1.hs[n1-1]+1.2), V(i,e0,p0.hs[n0-1]+1.2)); }
+            const e0 = p0.front + n0*T0, e1 = p1.front + n1*T1; quad(buf(wallKey), V(i,e0,base(i,e0)), V(j1,e1,base(j1,e1)), V(j1,e1,p1.hs[n1-1]+1.2), V(i,e0,p0.hs[n0-1]+1.2)); }
           if (look === "plain" && !roofOn && !sty.under && t0 > 12 && t1 > 12 && sty.wall !== "glassClad"){ const y0 = t0*0.46, y1 = t1*0.46; quad(buf("band"), V(i,bk0+.08,y0), V(j1,bk1+.08,y1), V(j1,bk1+.08,y1+2.4), V(i,bk0+.08,y0+2.4)); }
         }
         if (n0 > mr) cap(i, p0, mr, n0);
@@ -502,7 +502,7 @@ function build(){
         // open stand ends: close the tier, and wall in the space under a stacked tier
         if (!closed && (s === 0 || s === m-1)){
           cap(s, p, 0, n, endOpen(s)); if (sty.under === "bank" && !p.stacked && endOpen(s)){ const tg0 = tangent(s), o = s === 0 ? [-tg0[0], -tg0[1]] : tg0; bankEnd(buf, (d, y, w) => { const q = pt(s, d); return [q[0] + o[0]*w, y, q[1] + o[1]*w]; }, p, !profs[s].slice(k+1).some(q => q && !q.ghost && nRows(q) >= 1), (bankCrest(profs[s]) || {}).crest); } // the bank slopes off at an open end
-          if (p.stacked){ const bk = p.front + n*T, top = p.hs[n-1], lb = Math.min(p.lowerBack, bk);
+          if (p.stacked){ const bk = p.front + n*p.T, top = p.hs[n-1], lb = Math.min(p.lowerBack, bk);
             const soff = d => lerp(p.hF - 1.5, top - 1.5, (d - p.front)/Math.max(.1, bk - p.front));
             if (bk > lb + .1){ quad(buf(wallKey), V(s,lb,base(s,lb)), V(s,bk,base(s,bk)), V(s,bk,top-1.5), V(s,lb,soff(lb)));
               // the end of the stand under the tier is part of the building, so it wears the same façade as the back
@@ -518,10 +518,10 @@ function build(){
           const gw = S.design.gangWidth/2, at = (d, y, side) => across(gw, d, y, side), seats = tierType !== "terrace";
           const tread = (d0, d1, y) => { quad(buf("aisle"), at(d0,y,-1), at(d0,y,1), at(d1,y,1), at(d1,y,-1)); quad(buf("barrier"), at(d0,y+.01,-1), at(d0,y+.01,1), at(d0+.07,y+.01,1), at(d0+.07,y+.01,-1)); };
           const riser = (d, y0, y1) => { if (y1 > y0 + .01) quad(buf("riser"), at(d,y0,-1), at(d,y0,1), at(d,y1,1), at(d,y1,-1)); };
-          for (let j=0;j<n;j++){ if (CT && cutAt(cum[s], j, CT)) continue; const a = p.front + j*T, h = p.hs[j] + .02, prev = j ? p.hs[j-1] + .02 : h, rise = h - prev; // only the rows a platform sits on are left to it
-            if (seats && rise > .3){ const mid = h - rise/2; riser(a, prev, mid); tread(a, a + T/2, mid); riser(a + T/2, mid, h); tread(a + T/2, a + T, h); }
-            else { riser(a, prev, h); tread(a, a + T, h); } }
-          if (seats && n >= 4 && p.steep > 25 && !(CT && inCut(cum[s], CT))) for (let j=0;j<n-1;j++){ const q0 = pt(s, p.front + (j+.5)*T), q1 = pt(s, p.front + (j+1.5)*T);
+          for (let j=0;j<n;j++){ if (CT && cutAt(cum[s], j, CT)) continue; const a = p.front + j*p.T, h = p.hs[j] + .02, prev = j ? p.hs[j-1] + .02 : h, rise = h - prev; // only the rows a platform sits on are left to it
+            if (seats && rise > .3){ const mid = h - rise/2; riser(a, prev, mid); tread(a, a + p.T/2, mid); riser(a + p.T/2, mid, h); tread(a + p.T/2, a + p.T, h); }
+            else { riser(a, prev, h); tread(a, a + p.T, h); } }
+          if (seats && n >= 4 && p.steep > 25 && !(CT && inCut(cum[s], CT))) for (let j=0;j<n-1;j++){ const q0 = pt(s, p.front + (j+.5)*p.T), q1 = pt(s, p.front + (j+1.5)*p.T);
             bar(buf("steel"), [q0[0], p.hs[j]+.95, q0[1]], [q1[0], p.hs[j+1]+.95, q1[1]], .06);
             if (j % 3 === 0) bar(buf("steel"), [q0[0], p.hs[j], q0[1]], [q0[0], p.hs[j]+.95, q0[1]], .05); }
         }
@@ -531,11 +531,11 @@ function build(){
           for (const side of [-1, 1]) bar(buf("emerg"), at(df - .02, 0, side), at(df - .02, gh, side), .07);
           bar(buf("emerg"), at(df - .02, gh, -1), at(df - .02, gh, 1), .07); }
         if (emergAt.has(s) && n >= 3){ // an emergency-only exit at the back of the tier: a door through the back wall, a lit sign over it
-          const ew = S.design.exitWidth/2, at = (d, y, side) => across(ew, d, y, side), bk = p.front + n*T - .02, y0 = p.hs[n-1] + .02;
+          const ew = S.design.exitWidth/2, at = (d, y, side) => across(ew, d, y, side), bk = p.front + n*p.T - .02, y0 = p.hs[n-1] + .02;
           quad(buf("void"), at(bk, y0, -1), at(bk, y0, 1), at(bk, y0 + 1.15, 1), at(bk, y0 + 1.15, -1));
           const c = pt(s, bk - .08); post(buf("emerg"), c[0], c[1], y0 + 1.25, y0 + 1.55, .55); }
-        if (sty.under === "bank" && !p.stacked && entry === "back" && marks(entryEvery).has(s)) bankWay(buf, across, p.front + n*T, p.hs[n-1], "steps", (poly || obstacles.length ? roomAt(o[s], v[s], 0) - .5 : Infinity), profs[s]); if (backAt.has(s) && n >= 2){ // an entrance at the back, at the head of a gangway: a doorway from the concourse onto the walkway
-          const ew = S.design.exitWidth/2, WR = walkRows(n), y0 = (WR ? p.hs[WR[0]] : p.hs[n-1]) + .02, bk = p.front + n*T - .02, cb = buf("concrete");
+        if (sty.under === "bank" && !p.stacked && entry === "back" && marks(entryEvery).has(s)) bankWay(buf, across, p.front + n*p.T, p.hs[n-1], "steps", (poly || obstacles.length ? roomAt(o[s], v[s], 0) - .5 : Infinity), profs[s]); if (backAt.has(s) && n >= 2){ // an entrance at the back, at the head of a gangway: a doorway from the concourse onto the walkway
+          const ew = S.design.exitWidth/2, WR = walkRows(n), y0 = (WR ? p.hs[WR[0]] : p.hs[n-1]) + .02, bk = p.front + n*p.T - .02, cb = buf("concrete");
           const at = (d, y, side, w) => across(w, d, y, side);
           quad(buf("void"), at(bk, y0, -1, ew), at(bk, y0, 1, ew), at(bk, y0 + 2.1, 1, ew), at(bk, y0 + 2.1, -1, ew));
           for (const side of [-1, 1]) quad(cb, at(bk - .05, y0, side, ew), at(bk - .05, y0, side, ew + .35), at(bk - .05, y0 + 2.5, side, ew + .35), at(bk - .05, y0 + 2.5, side, ew));
@@ -546,22 +546,22 @@ function build(){
           quad(buf("void"), at(df, 0, -1), at(df, 0, 1), at(df, gh, 1), at(df, gh, -1)); }
         if (vomAt.has(s) && n >= 6){ // an exit tunnel: a pit in the tier with walls, a railing, and the dark tunnel mouth at its back
           const ew = S.design.exitWidth/2, [ja, jb] = vomRows(n), at = (d, y, side) => across(ew, d, y, side);
-          const fl = p.hs[ja], dF = p.front + ja*T, dB = p.front + jb*T, topB = p.hs[Math.min(n-1, jb)];
+          const fl = p.hs[ja], dF = p.front + ja*p.T, dB = p.front + jb*p.T, topB = p.hs[Math.min(n-1, jb)];
           { const c = pt(s, dB - .05); post(buf("emerg"), c[0], c[1], topB - .5, topB - .2, .5); } // the green exit sign over the way out
           quad(buf("riser"), at(dF,fl,-1), at(dF,fl,1), at(dB,fl,1), at(dB,fl,-1));
           quad(buf("void"), at(dB,fl,-1), at(dB,fl,1), at(dB,topB,1), at(dB,topB,-1));
           for (const side of [-1, 1]){
-            for (let j=ja;j<jb;j++){ const d0 = p.front + j*T; quad(buf("concrete"), at(d0,fl,side), at(d0+T,fl,side), at(d0+T,p.hs[j]+.45,side), at(d0,p.hs[j]+.45,side)); }
+            for (let j=ja;j<jb;j++){ const d0 = p.front + j*p.T; quad(buf("concrete"), at(d0,fl,side), at(d0+p.T,fl,side), at(d0+p.T,p.hs[j]+.45,side), at(d0,p.hs[j]+.45,side)); }
             bar(buf("steel"), at(dF, fl + 1, side), at(dB, p.hs[jb-1] + 1.4, side), .06); }
-          bar(buf("steel"), at(dF, fl + 1, -1), at(dF, fl + 1, 1), .06); if (sty.under === "bank" && !p.stacked) bankWay(buf, across, p.front + n*T, p.hs[n-1], "tunnel", (poly || obstacles.length ? roomAt(o[s], v[s], 0) - .5 : Infinity), profs[s]); // on through a bank to a portal at its foot
+          bar(buf("steel"), at(dF, fl + 1, -1), at(dF, fl + 1, 1), .06); if (sty.under === "bank" && !p.stacked) bankWay(buf, across, p.front + n*p.T, p.hs[n-1], "tunnel", (poly || obstacles.length ? roomAt(o[s], v[s], 0) - .5 : Infinity), profs[s]); // on through a bank to a portal at its foot
         }
         // pillars under a stacked tier's front (always when the tier below is left open)
         if (p.stacked && (p.pillars || p.lowerGhost) && tc.hold !== "towers" && pillarAt.has(s)){
           const cd = p.front + 0.4, q = pt(s, cd), base = p.lowerGhost ? 0 : heightAt(profs[s].slice(0,k), cd);
           post(buf("column"), q[0], q[1], base, p.hF - 1.5, 0.45); viewPosts.push({x:q[0], z:q[1], r:.3, y0:base, y1:p.hF - 1.5, cause:"pillar"});
         }
-        const bp = pt(s, p.front + n*T - T/2); farFrom(bp[0], bp[1], p.hs[n-1] + eye);
-        standTop = Math.max(standTop, p.hs[n-1] + 1.2); standBack = Math.max(standBack, p.front + n*T);
+        const bp = pt(s, p.front + n*p.T - p.T/2); farFrom(bp[0], bp[1], p.hs[n-1] + eye);
+        standTop = Math.max(standTop, p.hs[n-1] + 1.2); standBack = Math.max(standBack, p.front + n*p.T);
       }
       if (CT) for (const b of CT){ // the tunnel and dugouts themselves
         const P = b.P, T2 = b.T, n = nRows(P), s0 = b.c - b.hw, s1 = b.c + b.hw, dF = P.front, Q = (s2, d, y) => { const q = ptS(s2, d); return [q[0], y, q[1]]; };
@@ -624,8 +624,8 @@ function build(){
       if (st.sel && ref){ // one depth handle in the middle, or one per side when a bowl's sides have their own rows
         const spots = st.sideAt && S.bowl.varyRows ? sideMids : [[midI, null]];
         spots.forEach(([hi, side], si) => { const p = pk(hi); if (!p || p.ghost || nRows(p) < 1) return;
-          const n = nRows(p), bk = p.front + n*T;
-          handles.push({kind:"depth", x:pt(hi,bk)[0], y:p.hs[n-1] + 1.2, z:pt(hi,bk)[1], o:o[hi], v:v[hi], ref, front:p.front, T, side});
+          const n = nRows(p), bk = p.front + n*p.T;
+          handles.push({kind:"depth", x:pt(hi,bk)[0], y:p.hs[n-1] + 1.2, z:pt(hi,bk)[1], o:o[hi], v:v[hi], ref, front:p.front, T:p.T, side});
           if (p.stacked && si === 0) handles.push({kind:"over", x:pt(hi,p.front)[0], y:p.hF, z:pt(hi,p.front)[1], o:o[hi], v:v[hi], ref, lowerBack:p.lowerBack, lowerBackH:p.lowerBackH}); }); }
       let seats = 0; rowLen.forEach(l => { if (l) seats += capRow(l, tierType); });
       rowCut.forEach((l, j) => { if (l) roadCut[st.name] = (roadCut[st.name] || 0) + capRow((rowLen[j] || 0) + l, tierType) - capRow(rowLen[j] || 0, tierType); }); // what the road cost
@@ -959,7 +959,7 @@ function build(){
     shapeT = (tiers, o2, v2) => {
       if (tiers.length <= nLow) return tiers;
       const d = hit(o2, v2); if (!(d > 0)) return tiers;
-      const tt = tiers.map(x => Object.assign({}, x));
+      const tt = OUT.fit === "fill" ? tiers.map(x => Object.assign({}, x)) : ovalStretch(tiers, nLow, o2, v2, d, A, B);
       if (OUT.fit === "fill"){
         const pr = profile(tt, set); let k = pr.length - 1; while (k >= nLow && !(pr[k].rows > 0.5)) k--; if (k < nLow) return tiers;
         tt[k].rows = Math.max(1, Math.min(120, Math.round(tt[k].rows + (d - pr[k].back)/pr[k].T)));

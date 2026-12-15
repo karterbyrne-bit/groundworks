@@ -117,6 +117,17 @@ function ellipseHit(o, v, A, B){
   const a = (v[0]/A)**2 + (v[1]/B)**2, b = 2*(o[0]*v[0]/(A*A) + o[1]*v[1]/(B*B)), c = (o[0]/A)**2 + (o[1]/B)**2 - 1, disc = b*b - 4*a*c;
   return a > 0 && disc >= 0 ? (-b + Math.sqrt(disc))/(2*a) : null;
 }
+/* An upper tier on an oval (or round) outline runs back along its slice, and a slice only meets the outline square-on
+   in a few places: elsewhere it crosses at a slant, so rows of even depth along it would leave the tier deep in some
+   places and shallow in others, its back lumpy, worst of all with tight corners (whose slices fan out from one point).
+   Making each row deeper by how far the slice leans off the outline's own outward direction (at most twice as deep)
+   keeps the tiers the same depth measured square to the outline, so their back is a smooth oval too. d is how far along
+   the slice (from o, in steps of v) the outline is; tiers below nLow hug the play and are left alone. */
+function ovalStretch(tiers, nLow, o, v, d, A, B){
+  const nx = (o[0] + d*v[0])/(A*A), nz = (o[1] + d*v[1])/(B*B), lean = (v[0]*nx + v[1]*nz)/((Math.hypot(nx, nz)*Math.hypot(v[0], v[1])) || 1);
+  const s = 1/Math.max(0.5, Math.min(1, lean));
+  return tiers.map((x, k) => Object.assign({}, x, k < nLow || s < 1.001 ? {} : {stretch:s}));
+}
 /* The same for a rectangle with softly rounded corners, half-sizes A by B (a squarish superellipse), for a roof like San
    Siro's: how far along v from o (inside it) to its edge. */
 function rectHit(o, v, A, B){
