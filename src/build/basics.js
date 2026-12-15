@@ -232,9 +232,13 @@ function squareEnds(geo, front, side){ // side: which side of the ground it's on
   const deep = Math.max(20, profile(S.stands[side] ? S.stands[side].tiers : [], lim).reduce((d, p) => p.rows > 0.5 ? Math.max(d, p.back - lim) : d, 0)); // how deep the stand is, front row to back
   const endA = own(CORNERS.find(c => c.b === side)) && a > 0 ? Math.max(...Array.from({length:a}, (_, i) => -along(i, a, deep))) : Math.min(farA, lim);
   const endB = own(CORNERS.find(c => c.a === side)) && b < n - 1 ? Math.max(...Array.from({length:n - 1 - b}, (_, i) => along(b + 1 + i, b, deep))) : Math.min(farB, lim);
-  for (const p of run(a, -sA, endA).reverse()){ O.push(p); V.push(vm); T.push(tag[a]); }
+  /* ...and where it meets the stand round the corner, it isn't squared off at all: it curves round to join it, as it would anyway. */
+  const meets = c => !!(c && cornerPlan(c).meet), curveA = meets(CORNERS.find(c => c.b === side)), curveB = meets(CORNERS.find(c => c.a === side));
+  if (curveA) for (let i=0;i<a;i++){ O.push(o[i]); V.push(v[i]); T.push(tag[i]); }
+  else for (const p of run(a, -sA, endA).reverse()){ O.push(p); V.push(vm); T.push(tag[a]); }
   for (let i=a;i<=b;i++){ O.push(o[i]); V.push(straight(i) ? v[i] : vm); T.push(tag[i]); }
-  for (const p of run(b, sA, endB)){ O.push(p); V.push(vm); T.push(tag[b]); }
+  if (curveB) for (let i=b+1;i<n;i++){ O.push(o[i]); V.push(v[i]); T.push(tag[i]); }
+  else for (const p of run(b, sA, endB)){ O.push(p); V.push(vm); T.push(tag[b]); }
   return {o:O, v:V, closed:false, tag:T, frac:O.map((_, i) => i/Math.max(1, O.length - 1))};
 }
 /* Roofs of stands that wrap round and meet in a corner meet flush: each such run of joined stands (on the sides, each with
