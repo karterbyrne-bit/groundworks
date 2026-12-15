@@ -197,7 +197,7 @@ function renderEditor(){
         <button class="btn small" data-act="addTier">+ Tier</button>
         <button class="btn small" data-act="addBoxes">+ Executive boxes</button>
         ${ring || groundRoofOn() ? "" : `<button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button>`}
-        ${side && OPPOSITE[tab] ? `<button class="btn small" data-act="mirror">Copy to the ${SIDE_NAMES[OPPOSITE[tab]].toLowerCase()}</button>${SIDES.filter(k => k !== tab && k !== OPPOSITE[tab]).map(k => `<button class="btn small" data-act="copyNext" data-to="${k}">Copy to the ${SIDE_NAMES[k].toLowerCase()}</button>`).join("")}<button class="btn small" data-act="toCorners">Copy to the corner stands</button>` : ""}
+        ${side && OPPOSITE[tab] ? `<details class="copyto"><summary class="btn small">Copy to…</summary><div><button class="btn small" data-act="mirror">The ${SIDE_NAMES[OPPOSITE[tab]].toLowerCase()}</button>${SIDES.filter(k => k !== tab && k !== OPPOSITE[tab]).map(k => `<button class="btn small" data-act="copyNext" data-to="${k}">The ${SIDE_NAMES[k].toLowerCase()}</button>`).join("")}<button class="btn small" data-act="toCorners">The corner stands</button></div></details>` : ""}
         <button class="btn small" data-act="copy">Copy settings</button>
         <button class="btn small" data-act="paste"${clipboard ? "" : " disabled"}>Paste settings</button>
         ${ring || groundRoofOn() ? "" : `<button class="btn small" data-act="altRoof">Try another roof</button>`}
@@ -252,7 +252,7 @@ function renderSummary(){
   const mine = (tab === "B" ? mergeParts(LAST.parts) : foldBowlIntoSides(mergeParts(LAST.parts), LAST.bowlSides, LAST.bowlKinds)).filter(p => p.key === tab), tiers = [].concat(...mine.map(p => p.tiers || [])); // on a lower bowl, the bowl in front counts too
   const places = mine.length ? mine.reduce((a, p) => a + p.seats, 0) : si && si.seats, bowlNote = mine.some(p => p.bowlSeats) ? ` (with ${fmt(mine.reduce((a, p) => a + (p.bowlSeats || 0), 0))} in the lower bowl)` : "";
   el.innerHTML = si ? `<b>${name}</b>${tab === "C" ? "" : `<span>${fmt(si.width)} m long</span>`}<span>${fmt(si.depth)} m deep</span><span>${fmt(si.height)} m high</span><span>${fmt(places)} places${bowlNote}</span>` +
-    (tiers.length ? `<div class="tierlist">${tiers.map(t => `<span><em>${esc(t.name)}</em> ${fmt(t.seats)} · ${t.rows} rows ${TYPES[t.type].short}</span>`).join("")}</div>` : "")
+    (tiers.length ? `<div class="tierlist">${tiers.map(t => `<span><em>${esc(t.name)}</em> ${fmt(t.seats)} · ${t.rows} ${t.rows === 1 ? "row" : "rows"} of ${({executive:"executive boxes", standing:"terracing", bench:"benches"})[TYPES[t.type].short] || TYPES[t.type].short}</span>`).join("")}</div>` : "")
     : `<b>${name}</b><span>Nothing built here yet.</span>`;
 }
 function refreshOutputs(){

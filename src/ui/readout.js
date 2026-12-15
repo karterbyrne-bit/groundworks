@@ -207,7 +207,7 @@ function updateHud(){
   const hard = LAST.issues.filter(i => i.cat !== "geo").length, geo = LAST.issues.length - hard;
   if (wasHard && !hard && !quiet) toast("✅ <b>Every check passes.</b> Fans can see the play and get out in time.");
   wasHard = hard; quiet = false;
-  $("hudChecks").innerHTML = hard ? `places · <span class="pill bad">${hard} to fix</span>` : `places · <span class="pill good">checks ok</span>`;
+  $("hudChecks").innerHTML = hard ? `places · <span class="pill bad">${hard} to fix</span>` : LAST.total ? `places · <span class="pill good">checks ok</span>` : `places · <span class="pill">add a stand to start</span>`;
   const bd = $("paneBadge"); bd.hidden = !(hard || geo); bd.textContent = hard || geo; bd.classList.toggle("geo", !hard);
 }
 function showIssue(is){
