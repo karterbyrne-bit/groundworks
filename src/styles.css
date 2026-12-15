@@ -355,6 +355,7 @@ kbd{font-family:var(--f-mono);font-size:11px;padding:1px 6px;border:1px solid va
 @media (pointer:coarse){
   .btn.small,.savelist button,.mini,.cams button,.shows button,.more button,.chip button,.row select,.toast button{min-height:44px;box-sizing:border-box}
   .btn.icon{width:44px;height:44px}
+  .viewbar{padding-block:2px} /* the taller view buttons keep the bar, and so the 3D view, the same height */
   .seg label,.seg button{padding-block:10px}
   .tabs button{padding:8px 12px}
   details.group > summary{padding-block:12px}
