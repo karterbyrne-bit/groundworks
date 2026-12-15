@@ -16,8 +16,39 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); installAsk = 
 addEventListener("appinstalled", () => { installAsk = null; installTips(); });
 document.addEventListener("click", e => { if (!e.target.closest("[data-install]") || !installAsk) return; installAsk.prompt(); installAsk.userChoice.finally(() => { installAsk = null; installTips(); }); });
 installTips();
-help.addEventListener("close", () => { if (help.returnValue === "tour") openSheet(welcome); });
-welcome.addEventListener("close", () => { try { localStorage.setItem("groundworks-welcomed", "1"); } catch(e) {} });
+help.addEventListener("close", () => { if (help.returnValue === "tour") startTour(); });
+welcome.addEventListener("close", () => { try { localStorage.setItem("groundworks-welcomed", "1"); } catch(e) {} if (welcome.returnValue === "tour") startTour(); });
+/* A quick guided first build: five small steps, each done by actually doing it (or Next), skippable at any point.
+   The step's control is outlined by a rule keyed on body[data-coach], so it stays lit when the editor redraws. */
+const TOUR = [
+  ["start", "#presets", "<b>Pick a ground to start from.</b> Tap any of these, or Surprise me at the top for a random one.", e => e.type === "click" && e.target.closest("#presets [data-p], #randomBtn")],
+  ["stands", "#editor", "<b>Change a stand.</b> Tap a stand in the 3D view to pick it, then move a slider or change a setting here.", e => e.target.closest("#editor, #tabs") && (e.type !== "click" || e.target.closest("[data-act], #tabs button"))],
+  ["stands", '[data-act="addTier"]', "<b>Add a tier</b> to stack another level of seats on this stand.", e => e.type === "click" && e.target.closest('[data-act="addTier"]')],
+  [null, ".cams", "<b>Look round.</b> Drag the 3D view to spin it, pinch or scroll to zoom, or see it <b>From a seat</b>.", e => e.type === "click" && e.target.closest(".cams button, .shows button") || e.type === "drag"],
+  ["start", "#shareBtn", "<b>Share it.</b> Copy a link anyone can open, or save it as a picture.", e => e.type === "click" && e.target.closest("#shareBtn, #imageBtn")]];
+let tourAt = -1, tourWait = 0, tourFrom = null;
+function tourStep(i){
+  clearTimeout(tourWait); tourAt = i;
+  if (i >= TOUR.length) return endTour(true);
+  const [p, at, say] = TOUR[i]; document.body.dataset.coach = i;
+  $("coachStep").textContent = `Quick tour · ${i + 1} of ${TOUR.length}`; $("coachSay").innerHTML = say; $("coachNext").textContent = i === TOUR.length - 1 ? "Finish" : "Next";
+  if (p && pane !== p) showPane(p);
+  const el = document.querySelector(at); if (el && el.closest("#panebody")) el.scrollIntoView({block:"nearest", behavior:reduce ? "auto" : "smooth"});
+}
+function startTour(){ $("coach").hidden = false; document.body.classList.add("coaching"); tourStep(0); }
+function endTour(done){
+  clearTimeout(tourWait); tourAt = -1; $("coach").hidden = true; document.body.classList.remove("coaching"); delete document.body.dataset.coach;
+  if (done) toast("<b>That's the tour.</b> Have fun building: Help has it again any time.");
+}
+$("coachNext").addEventListener("click", () => tourStep(tourAt + 1));
+$("coachSkip").addEventListener("click", () => endTour(false));
+const tourSaw = e => { if (tourAt < 0 || e.target.closest("#coach") || !TOUR[tourAt][3](e)) return;
+  const i = tourAt; clearTimeout(tourWait); tourWait = setTimeout(() => { if (tourAt === i) tourStep(i + 1); }, reduce ? 300 : 900); };
+for (const t of ["click", "input", "change"]) document.addEventListener(t, tourSaw, true);
+document.addEventListener("pointerdown", e => { tourFrom = e.target.closest("#view") ? [e.clientX, e.clientY] : null; }, true);
+document.addEventListener("pointerup", e => { if (tourFrom && Math.hypot(e.clientX - tourFrom[0], e.clientY - tourFrom[1]) > 30) tourSaw({type:"drag", target:e.target}); tourFrom = null; }, true);
+document.addEventListener("wheel", e => { if (e.target.closest && e.target.closest("#view")) tourSaw({type:"drag", target:e.target}); }, {capture:true, passive:true});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && tourAt >= 0 && !welcome.open && !help.open) endTour(false); });
 for (const d of [welcome, help]) d.addEventListener("click", e => { // tap outside the card to close
   const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); });
 document.addEventListener("keydown", e => {

@@ -400,8 +400,10 @@
     <li><b>Then try a night match</b><span>or a kick-off flyover.</span></li>
   </ol>
   <p class="hint install-tip" hidden></p>
-  <form method="dialog" class="sheet-acts"><button class="btn primary" value="go">Start building</button></form>
+  <form method="dialog" class="sheet-acts"><button class="btn" value="go">I'll explore</button><button class="btn primary" value="tour">Show me round</button></form>
 </dialog>
+<div class="coach" id="coach" role="dialog" aria-labelledby="coachSay" hidden><small id="coachStep"></small><p id="coachSay" aria-live="polite"></p>
+  <div class="coach-acts"><button class="btn small" id="coachSkip">Skip tour</button><button class="btn small primary" id="coachNext">Next</button></div></div>
 <dialog class="sheet" id="help" aria-labelledby="helpTitle">
   <h2 id="helpTitle">Help and shortcuts</h2>
   <p class="hint install-tip" hidden></p>
@@ -424,5 +426,5 @@
   <p class="hint">Your current design saves itself in this browser and stays there, unless you make a short share link: then its design code, name, capacity and a picture are stored with Vercel so the link works. Visits, and which buttons get used, are counted by GoatCounter and Vercel Web Analytics, with no cookies and nothing personal. <span id="gcStatus"></span> To move a design to another device, use Share this design.</p>
   <p class="hint">Stadio is a creative sandbox. Its checks are loosely based on UK guidance; passing them doesn't mean a design is safe, legal or buildable.</p>
   <p class="hint">Found something wrong, or got an idea? <a href="mailto:stadio.stadiumapp@gmail.com" id="reportLink">Report a problem by email</a>.</p>
-  <form method="dialog" class="sheet-acts"><button class="btn" value="tour" id="tourBtn">Show the welcome again</button><button class="btn primary" value="close">Close</button></form>
+  <form method="dialog" class="sheet-acts"><button class="btn" value="tour" id="tourBtn">Take the tour</button><button class="btn primary" value="close">Close</button></form>
 </dialog>
