@@ -22,7 +22,7 @@ function markEditor(){
     el.classList.toggle("adv", !keep); }
   ed.querySelectorAll(".acts-row > button").forEach(b => b.classList.toggle("adv", !keepAct.includes(b.dataset.act)));
   ed.querySelectorAll(".tier > *").forEach(el => el.classList.toggle("adv", !(el.matches(".tier-h") || el.querySelector('input[data-p$=".rows"]'))));
-  ed.querySelectorAll("details.roof .inner > *").forEach(el => el.classList.toggle("adv", !(el.matches(".famous") || el.querySelector('[data-p="roof.shape"], [data-p="roof.colour"], [data-p="gr.sheet"]'))));
+  ed.querySelectorAll("details.roof .inner > *").forEach(el => el.classList.toggle("adv", !(el.matches(".famous") || el.matches(".groof") || el.querySelector('[data-p="roof.shape"], [data-p="roof.colour"], [data-p="gr.sheet"], [data-p^="groof."]')))); // (and a stand's own say over the one roof over the whole ground)
 }
 function setMode(simple){
   simpleMode = simple; document.body.classList.toggle("simple", simple);
