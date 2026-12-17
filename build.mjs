@@ -65,8 +65,10 @@ const outBody = dev ? body : body.replace(/\n\s+/g, "\n");
 
 // The site's one true address, used for search engines (canonical link, sitemap) and link previews.
 const SITE = process.env.SITE_URL || "https://www.buildstadio.app/";
-const TITLE = "Stadio: free 3D football stadium builder";
-const DESC = "Design your dream football ground in 3D, free in your browser. Start from a real ground or a bare pitch, see the view from any seat, check capacity and safety as you build, and watch it under the lights in a kick-off flyover.";
+// Worded round what people search for (Search Console and keyword volumes, Dec 2026): "stadium builder",
+// "design a football stadium", "stadium designer", "stadium creator".
+const TITLE = "Stadio: Free Stadium Builder – Design a Football Stadium in 3D";
+const DESC = "Stadio is a free 3D stadium builder and stadium designer that runs in your browser. Design your own football stadium from a real ground or a bare pitch, see the view from any seat, check capacity and safety as you build, and watch it under the lights in a kick-off flyover.";
 
 const html = `<!doctype html>
 <html lang="en">
@@ -92,7 +94,11 @@ const html = `<!doctype html>
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">${JSON.stringify({"@context": "https://schema.org", "@type": "WebApplication", name: "Stadio", url: SITE, description: DESC,
   applicationCategory: "DesignApplication", operatingSystem: "Any (runs in the browser)", browserRequirements: "Requires WebGL",
-  isAccessibleForFree: true, offers: {"@type": "Offer", price: "0", priceCurrency: "GBP"}, image: SITE + "og.png"})}</script>
+  isAccessibleForFree: true, offers: {"@type": "Offer", price: "0", priceCurrency: "GBP"}, image: SITE + "og.png",
+  alternateName: ["Stadio stadium builder", "Stadio stadium creator"], inLanguage: "en-GB",
+  keywords: "stadium builder, stadium designer, stadium creator, design a football stadium, football stadium design, 3D stadium builder",
+  featureList: ["Design a football, rugby or athletics stadium in 3D", "Start from a real ground or a bare pitch", "See the view from any seat",
+    "Capacity and safety checks as you build", "Kick-off flyover under the floodlights", "Share your stadium with a link"]})}</script>
 <style>${fontCss}
 ${outCss}</style>
 </head>
@@ -115,6 +121,27 @@ writeFileSync(new URL("index.html", dist), html);
 // pages. Share links (/s/...) ask not to be listed in search results themselves.
 writeFileSync(new URL("robots.txt", dist), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
 const pages = ["", ...groundPages(dist, SITE)]; // the app, then a page per real ground (grounds/pages.mjs)
+// llms.txt: a short plain-text summary for AI assistants (ChatGPT, Claude, Perplexity and the like), which mostly read
+// a page's text without running its code, so they can't see what the 3D app does. See llmstxt.org.
+writeFileSync(new URL("llms.txt", dist), `# Stadio
+
+> ${DESC}
+
+Stadio (${SITE}) is a free stadium builder for football, rugby and athletics fans. Nothing to install or sign up for: it runs in any modern browser, on a phone or a computer.
+
+## What you can do
+- Design your own football stadium in 3D, stand by stand: tiers, roofs, corners, walls and floodlights
+- Start from a famous real ground, a ready-made layout or a bare pitch, or tap "Surprise me"
+- See the view from any seat, with obstructed views marked
+- Get the capacity and safety checks as you build, with one-tap fixes
+- Watch your ground under the lights in a kick-off flyover
+- Share your stadium with a link
+
+## Pages
+- [Stadio, the stadium builder](${SITE}): the app itself
+- [Real grounds built in Stadio](${SITE}grounds/)
+${JSON.parse(read("./grounds/grounds.json")).map(g => `- [${g.name}, ${g.city}: built in Stadio](${SITE}grounds/${g.slug}/)`).join("\n")}
+`);
 writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `<url><loc>${SITE}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 for (const f of ["sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "og.png"]) copyFileSync(new URL("./" + f, import.meta.url), new URL(f, dist));
 console.log(`index.html written: ${(html.length / 1024).toFixed(0)} KB${dev ? " (dev, unminified)" : ""}`);
