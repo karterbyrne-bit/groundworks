@@ -977,7 +977,7 @@ function build(){
   const levelBySide = geo => S.bowl.varyRows ? i => bowlPiece(geo.tag[i], nc) : null; // only matters when the bowl's sides differ
   if (lay === "bowl"){
     const ring0 = ringGeo();
-    for (const geo of bowlGeos(ring0)){
+    for (const geo of bowlGeos(ring0).map(g => bowlArms(g, nc, F))){
       const st = buildSliced({name:"Bowl", key:"B", geo, cfg:S.bowl, set, tiersFor:i => shapeT(bowlTiersAt(geo.tag[i], nc), geo.o[i], geo.v[i]), bend:bendAt, tierRef:k => S.bowl.tiers[k], drawFrom:0, sel: tab === "B", sideAt:sideAt(geo), levelPiece:levelBySide(geo)});
       if (st && st.closedAt) closedAt = st.closedAt;
     }
