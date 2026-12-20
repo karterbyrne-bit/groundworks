@@ -76,16 +76,18 @@ function latticeAlong(sb, i, j, at){
     bar(sb, (i + j) % 2 ? up(p, H) : p, (i + j) % 2 ? q : up(q, H), .16); bar(sb, p, up(p, H), .14); }
   bar(sb, up(at(i, -.2)[0], H), up(at(i, 1.8)[0], H), .14); bar(sb, at(i, -.2)[0], up(at(i, 1.8)[0], H), .12);
 }
-/* A floodlight head: a frame of separate lamps angled down at the play, with a service platform behind. */
-const lampGeo = new THREE.BoxGeometry(1.25, 1.05, .5), lampRim = new THREE.BoxGeometry(1.45, 1.25, .35); lampGeo.keep = lampRim.keep = true;
+/* A floodlight head: rows of separate lamps on an open steel frame (so from behind it's a grid of lamp backs, not a
+   board), angled down at the play, with a service platform behind. */
+const lampGeo = new THREE.BoxGeometry(1.2, 1.0, .5), lampRim = new THREE.BoxGeometry(1.42, 1.22, .45), lampRail = new THREE.BoxGeometry(10.4, .2, .2), lampPost = new THREE.BoxGeometry(.24, 6.8, .24);
+for (const q of [lampGeo, lampRim, lampRail, lampPost]) q.keep = true;
 function lampHead(x, y, z){
   const g = new THREE.Group(); g.position.set(x, y, z);
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(12, 7.6, .35), M.column); g.add(frame);
-  for (let r=0;r<4;r++) for (let c=0;c<6;c++){ const px = -4.6 + c*1.84, py = -2.6 + r*1.75;
-    const rim = new THREE.Mesh(lampRim, M.dark); rim.position.set(px, py, .3); g.add(rim);
-    const l = new THREE.Mesh(lampGeo, M.lamp); l.position.set(px, py, .42); g.add(l); }
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(12.4, .2, 2), M.steel); deck.position.set(0, -4.2, -.9); g.add(deck);
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(12.4, .08, .08), M.steel); rail.position.set(0, -3.2, -1.85); g.add(rail);
+  const add = (geo, mat, px, py, pz) => { const o = new THREE.Mesh(geo, mat); o.position.set(px, py, pz); g.add(o); };
+  for (let r=0;r<5;r++) add(lampRail, M.steel, 0, -3.2 + r*1.6, -.2);
+  for (const px of [-5.1, 0, 5.1]) add(lampPost, M.steel, px, 0, -.2);
+  for (let r=0;r<4;r++) for (let c=0;c<6;c++){ const px = -4.25 + c*1.7, py = -2.4 + r*1.6; add(lampRim, M.dark, px, py, .2); add(lampGeo, M.lamp, px, py, .32); }
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(10.4, .2, 2), M.steel); deck.position.set(0, -3.6, -1.2); g.add(deck);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(10.4, .08, .08), M.steel); rail.position.set(0, -2.6, -2.15); g.add(rail);
   g.lookAt(0, 0, 0); g.traverse(o => { o.castShadow = true; o.userData.stadium = true; });
   return g;
 }
