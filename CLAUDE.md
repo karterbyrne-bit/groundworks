@@ -70,7 +70,7 @@ Groundworks has to stay quick on a phone, so its size is capped.
 | `src/ui/welcome.js` | The welcome card, the guided tour of a first build, the install tip, help, keyboard shortcuts, keeping the controls in step with the design, and starting the app |
 | `src/ui/analytics.js` | Counts visits and which features get used (GoatCounter): names only, on the live site only. (Vercel's own visit counter is added by `build.mjs`.) |
 | `src/styles.css`, `src/body.html` | The page's look and layout |
-| `src/fonts/` | The three typefaces built into the page, and their licences |
+| `src/fonts/` | The typefaces built into the page, and their licences (numbers and small labels use each device's own typewriter-style font) |
 | `build.mjs` | Joins and minifies `src/`, three.js, the fonts and Vercel's visit counter into `index.html`, and makes `dist/` (what the live site serves), the sitemap and robots.txt |
 | `grounds/` | The ground pages (one small web page per real ground, e.g. Carrow Road): their list, pictures and `pages.mjs`, which `build.mjs` runs |
 | `api/` | Short share links: `share.js` stores a design and its picture, `s.js` opens the link |
