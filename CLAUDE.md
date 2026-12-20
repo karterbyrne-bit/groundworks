@@ -2,7 +2,9 @@
 
 ## Who it's for
 
-Groundworks is for football, rugby and athletics fans sketching their dream grounds, plus Wrestleball. Fun comes first; the safety checks are a bonus, not the point. Wrestleball is the owner's own made-up sport: it stays, and it isn't a mistake to "fix".
+Groundworks is for football, rugby and athletics fans sketching their dream grounds, plus Wrestleball. Fun comes first; the safety checks are a bonus, not the point. Wrestleball is the owner's own made-up sport: it stays, and it isn't a mistake to "fix". It's hidden from the public on purpose: it only shows on a device where the site has been opened once with `?wrestleball` on the end of the address (designs that already use it open anywhere).
+
+Visitors see the app as **Stadio**, at buildstadio.app. Groundworks is the project's own name.
 
 ## Talking to the owner
 
@@ -35,7 +37,7 @@ Claude Code sessions run the full `npm test` locally before opening a pull reque
 Groundworks has to stay quick on a phone, so its size is capped.
 
 - `index.html` must not grow past **1,160,000 bytes** (raised by the owner on 11 December to make room for Vercel analytics, the flyover video and the stadium poster) without the owner's OK. If a job would push it over, say by how much and why, and ask first.
-- `build()` in `src/build/stadium.js` must not grow (it is **1,296 lines** now; when it's split into stages, the cap becomes its new length). New features go in their own files and are called from `build()` in one line.
+- `build()` in `src/build/stadium.js` must not grow past **1,296 lines** (it is 1,269 lines today; when it's split into stages, the cap becomes its new length). New features go in their own files and are called from `build()` in one line.
 - Before adding any new control (a switch, slider, menu or button), check whether an existing one could do the job, and say which you checked.
 - At the end of every job, report `index.html`'s size and `build()`'s length:
   - size: `wc -c < index.html`
@@ -49,27 +51,34 @@ Groundworks has to stay quick on a phone, so its size is capped.
 | `src/data.js` | Sports (football, rugby, athletics, Wrestleball and a plain floor), seating types, safety rules, architectural styles and presets, and opening old designs that used a removed sport as football |
 | `src/core.js` | Geometry, tier stacking and sightline maths, the 3D scene and materials |
 | `src/build/basics.js` | Shared building helpers: who gets each corner, row counts, colour-tinted materials, the pieces of a bowl |
-| `src/build/atmosphere.js` | Seat patterns and lettering, the crowd, away end and home end, players, the Mexican wave, sky, scenery, day and night |
+| `src/build/atmosphere.js` | Seat patterns and lettering, the crowd, away end and home end, players, the Mexican wave, sky, scenery, day and night, the night-match spectacle (LED halo, flares, smoke, fireworks) |
 | `src/build/architecture.js` | Signature architecture: outer skins, arches, ramp towers, entrance towers, the plaza, lattice pylons |
-| `src/build/fittings.js` | Floodlights, screens, sponsors' boards and banners, the tunnel and dugouts, wheelchair spaces, facilities, entrances |
+| `src/build/fittings.js` | Floodlights, screens, sponsors' boards and banners, the tunnel and dugouts, wheelchair spaces, entrances |
 | `src/build/walls.js` | The outside walls: façade looks, brick/concrete/metal/timber textures, lettering, windows |
-| `src/build/roofs-site.js` | Roof-edge floodlights, the surroundings (roads, rivers, houses), roof trusses and lamp heads, convertible grounds, roof sheeting |
+| `src/build/roofs-site.js` | Roof-edge floodlights, the surroundings (roads, rivers, houses), roof trusses and lamp heads, roof sheeting |
 | `src/build/ground-roof.js` | The one roof over the whole ground: its rafters, trusses and girders, and the famous roofs to start from |
 | `src/build/neighbourhood.js` | The streets, terraced houses, car park, trees and bigger buildings round the ground (decoration only), and roads that snap to the plot's edge |
 | `src/build/views.js` | Obstructed views: which seats have pillars, overhangs, masts or screens in the way, and how badly, plus the amber/red colouring |
 | `src/build/leveller.js` | The tier leveller: an upper tier set to line up with the same tier of another stand |
 | `src/build/stadium.js` | `build()`: builds the whole stadium, works out capacity, runs every check, plus the one-tap fix search |
 | `src/ui/readout.js` | The results readout, pop-up messages, one-tap fixes, and the panes of controls |
-| `src/ui/camera.js` | The camera and saved views, dragging handles in 3D, the drawing loop, light/dark theme, undo/redo and autosave |
+| `src/ui/camera.js` | The camera and saved views, the kick-off flyover and its video, dragging handles and the plot in 3D, the drawing loop, light/dark theme, undo/redo and autosave |
 | `src/ui/stand-editor.js` | The stand editor (tiers, roofs, walls, stand presets and my stands) and the one roof over the whole ground |
 | `src/ui/ground.js` | Seating sizes and rules, floors and sports, the site plot and surroundings, screens, layouts, the preset buttons |
-| `src/ui/saving.js` | My stands, saved designs, design codes, share links and Surprise me |
-| `src/ui/welcome.js` | The welcome card, help, keyboard shortcuts, keeping the controls in step with the design, and starting the app |
-| `src/ui/analytics.js` | Counts visits and which features get used (GoatCounter): names only, on the live site only |
+| `src/ui/saving.js` | My stands, saved designs, design codes, share links (long and short), Save as image, the poster and Surprise me |
+| `src/ui/simple.js` | Simple and Advanced: which controls Simple shows (new visitors start in Simple) |
+| `src/ui/welcome.js` | The welcome card, the guided tour of a first build, the install tip, help, keyboard shortcuts, keeping the controls in step with the design, and starting the app |
+| `src/ui/analytics.js` | Counts visits and which features get used (GoatCounter): names only, on the live site only. (Vercel's own visit counter is added by `build.mjs`.) |
 | `src/styles.css`, `src/body.html` | The page's look and layout |
-| `build.mjs` | Joins and minifies `src/`, three.js and the fonts into `index.html` |
+| `src/fonts/` | The typefaces built into the page, and their licences (numbers and small labels use each device's own typewriter-style font) |
+| `build.mjs` | Joins and minifies `src/`, three.js, the fonts and Vercel's visit counter into `index.html`, and makes `dist/` (what the live site serves), the sitemap and robots.txt |
+| `grounds/` | The ground pages (one small web page per real ground, e.g. Carrow Road): their list, pictures and `pages.mjs`, which `build.mjs` runs |
+| `api/` | Short share links: `share.js` stores a design and its picture, `s.js` opens the link |
+| `sw.js`, `manifest.webmanifest`, icons, `og.png` | Offline support, installing it as an app, and the picture shown when the site is shared |
+| `vercel.json` | How Vercel builds and serves the site |
+| `docs/NFRs.md` | Targets for how well it should work (speed, size and so on) |
 | `tests/smoke.mjs` | Opens the app in a real browser, checks the pinned capacities, then clicks through the main features (`--quick`: at phone size only) |
 | `.github/workflows/check.yml` | GitHub's check on each pull request: the build matches `src/`, then the quick test (or the full one with the `full-test` label) |
 | `tests/expected.json` | The pinned capacity and issue count of every preset |
 
-`src/build/stadium.js` is still big (about 1,240 lines) because almost all of it is one function, `build()`, whose parts share its working variables. Splitting it further means rewriting it, so ask the owner first.
+`src/build/stadium.js` is still big (about 1,280 lines) because almost all of it is one function, `build()`, whose parts share its working variables. Splitting it further means rewriting it, so ask the owner first.
