@@ -5,7 +5,7 @@
   --good:#2d7a48; --warn:#a8650f; --bad:#ad342b; --bad-bg:#f6e3e0;
   --f-display:"Inter Display", "Arial", sans-serif;
   --f-body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --f-mono:ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --paper:#111714; --panel:#171f1b; --sunk:#1d2621; --ink:#e6ece7; --muted:#92a097; --line:#29342e;
