@@ -240,6 +240,8 @@ $("skin").innerHTML = Object.entries(SKINS).map(([k,v]) => `<option value="${k}"
 $("skin").addEventListener("change", e => { archOf().skin = e.target.value; renderEditor(); changed(); }); // (a skin covers the stands' own walls, so the stand editor hides them)
 for (const k of ["arch","ramps","towers","plaza"]) $("a-"+k).addEventListener("change", e => { archOf()[k] = e.target.checked; changed(); });
 $("archAt").addEventListener("change", e => { archOf().archAt = e.target.value; changed(); });
+$("town").innerHTML = Object.entries(TOWNS).map(([k,v]) => `<option value="${k}">${v}</option>`).join("");
+$("town").addEventListener("change", e => { S.town = e.target.value; changed(); });
 $("statues").addEventListener("change", e => { S.statues = Math.max(0, Math.min(4, +e.target.value || 0)); changed(); });
 function openState(st, sideTab, tweak, saveAt){ // saveAt: when it's a saved design being opened, which one
   setOpenSave(saveAt, true); S = upgradeCorners(st); quiet = true; if (tweak) tweak(); tab = isHybrid() ? "B" : (sideTab || "N");

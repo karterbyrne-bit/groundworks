@@ -1229,7 +1229,7 @@ function build(){
     ext = [Math.max(ext[0], ...xs.map(Math.abs)), Math.max(ext[1], ...zs.map(Math.abs))];
   }
   const A = S.arch || {}, B2 = {}, buf2 = k => (B2[k] = B2[k] || []);
-  drawSite(site, buf2, ext);
+  drawSite(site, ext);
   if (!DRY && S.halo) addHalo(anchors, buf2);
   if (!DRY && S.statues > 0) addStatues(Math.min(4, S.statues | 0), bounds, poly, buf2);
   const archTop = addArchitecture(F, A, outline, outerTop, poly, standInfo, set, sext, buf2, ext, anchors);
@@ -1247,11 +1247,11 @@ function build(){
       if (S.night){ const sp = new THREE.SpotLight(0xfff4dc, LUX.flood, 0, 0.75, 0.6, 0); sp.position.set(x, mh+2, z); sp.target.position.set(-sx*F.W*0.15, 0, -sz*F.H*0.15); group.add(sp); group.add(sp.target); }
     }
   }
-  // the streets round the ground: laid out last, round everything built (signature architecture and floodlights too), with no shadows to keep it quick
-  if (!DRY){ const B3 = {}, keep = ext.slice(); if (fm === "masts" || fm === "pylons") for (const [x, z] of floodMastSpots(F, sext, outline)){ keep[0] = Math.max(keep[0], Math.abs(x) + 4); keep[1] = Math.max(keep[1], Math.abs(z) + 4); }
-    drawNeighbourhood(poly, keep, site, k => (B3[k] = B3[k] || []));
-    for (const key in B3) if (B3[key].length){ const mesh = meshFrom(B3[key], M[key], false); mesh.receiveShadow = false; mesh.userData.stadium = true; group.add(mesh); } }
   for (const key in B2) if (B2[key].length){ const mesh = meshFrom(B2[key], M[key], !["glass","roofGlass"].includes(key)); mesh.userData.stadium = true; group.add(mesh); }
+  // the streets round the ground: laid out last, round everything built (signature architecture and floodlights too), with no shadows to keep it quick
+  if (!DRY){ const B3 = {};
+    drawNeighbourhood(poly, site, k => (B3[k] = B3[k] || []));
+    for (const key in B3) if (B3[key].length){ const mesh = meshFrom(B3[key], M[key], false); mesh.receiveShadow = false; mesh.userData.stadium = true; group.add(mesh); } }
   // drag handles for the selected stand
   if (handles.length){ const r = Math.max(0.9, Math.max(...sext)*0.012);
     for (const h of handles){ const s2 = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), M.hball); s2.position.set(h.x, h.y, h.z); s2.userData.handle = h; s2.renderOrder = 5; group.add(s2); } }
