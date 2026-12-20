@@ -135,6 +135,7 @@ function syncUI(){
   $("skin").value = AR.skin;
   for (const k of ["arch","ramps","towers","plaza"]) $("a-"+k).checked = !!AR[k];
   $("archAt").value = ["main", "diagonal", "cross"].includes(AR.archAt) ? AR.archAt : "main"; $("archAtRow").hidden = !AR.arch;
+  $("town").value = TOWNS[S.town] ? S.town : "terraces";
   $("statues").value = String(Math.max(0, Math.min(4, S.statues | 0)));
   $("spectacle").checked = !!(S.halo || S.flares); $("flaresHint").hidden = !!homeEndOf().at;
   $("flood").value = floodMode(); if (!$("screens").contains(document.activeElement) && screensDrawn !== JSON.stringify(Array.isArray(S.screens) ? S.screens : screenList(LAST && LAST.closedAt))) renderScreens();

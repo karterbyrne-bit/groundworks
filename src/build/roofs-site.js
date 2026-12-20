@@ -19,8 +19,8 @@ function roofLights(anchors, bf, F){
 }
 /* The surroundings: roads, rivers, canals, railways, terraced houses and buildings, at real sizes, each with a yellow post
    in the middle (drag to move it) and one at its end (drag to turn and stretch it). */
-function drawSite(features, bf, ext){
-  const brick = textured("clad_historic", "brick"), conc = textured("concrete", "concrete");
+function drawSite(features, ext){
+  const B = {}, bf = k => (B[k] = B[k] || []), lim = [ext[0] + 40, ext[1] + 40], brick = textured("clad_historic", "brick"), conc = textured("concrete", "concrete");
   for (const f of features){
     const a = (f.angle || 0)*Math.PI/180, u = [Math.cos(a), Math.sin(a)], n = [-u[1], u[0]], L = f.length/2, W = f.width/2;
     const P = (s, t, y) => [f.x + u[0]*s + n[0]*t, y, f.z + u[1]*s + n[1]*t];
@@ -62,8 +62,9 @@ function drawSite(features, bf, ext){
         for (const s2 of [-L - .05, L + .05]) end("window", s2, -W + .8, W - .8, y0, y0 + 1.8); } }
     // posts for dragging it about
     const c = P(0, 0, 0), e = P(L, 0, 0); post(bf("barrier"), c[0], c[2], 0, 3, 1.4); post(bf("barrier"), e[0], e[2], 0, 2.2, 1);
-    for (const q of featurePoly(f, 0)){ ext[0] = Math.max(ext[0], Math.abs(q[0])); ext[1] = Math.max(ext[1], Math.abs(q[1])); }
+    for (const q of featurePoly(f, 0)) for (const k of [0, 1]) ext[k] = Math.min(lim[k], Math.max(ext[k], Math.abs(q[k]))); // (the view reaches a little way out to them, but a long road doesn't pull it out of town)
   }
+  for (const key in B){ const mesh = meshFrom(B[key], M[key], true); mesh.userData.stadium = mesh.userData.site = true; group.add(mesh); } // their own meshes, so the town round the ground can tell them from the stadium
 }
 /* One bay of an open box truss resting on a roof's front edge, from slice i to slice j: top and bottom chords on two faces
    (at the edge and 2 m back), a diagonal and an upright in each face, and ties across the top. at(k, off) gives the point

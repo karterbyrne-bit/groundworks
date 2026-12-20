@@ -299,6 +299,8 @@ const PRESETS = {
     corners:allCorners("open"),groundRoof:Object.assign({}, GROUND_ROOF, {on:true,shape:"oval",reach:5,back:3,lift:6,tilt:6,curve:0.3,mat:"translucent",support:"masts"}),
     seat:"#2f6b3d",lights:false}),
 };
+// the town round each preset (the rest keep the terraced streets)
+for (const [k, v] of Object.entries({ot:"city", monument:"city", urban:"city", wall:"city", wrestle:"city", bowl:"retail", horseshoe:"retail", ringroof:"retail", cartuja:"retail", oval:"fields"})) PRESETS[k].town = v;
 /* Signature architecture for some starting points. */
 const withArch = (k, a) => { PRESETS[k].arch = Object.assign({}, BASE.arch, a); };
 withArch("bowl", {skin:"fins", skinShape:"round", plaza:true});
