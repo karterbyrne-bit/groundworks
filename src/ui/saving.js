@@ -162,7 +162,7 @@ async function stadiumImage(){
   g.font = `700 ${Math.round(cap*.4)}px 'Inter Display', 'Arial', sans-serif`; g.fillStyle = "#ffffff"; g.fillText(name, cap*.45, y);
   const nw = g.measureText(name).width;
   g.font = `500 ${Math.round(cap*.32)}px 'IBM Plex Sans', sans-serif`; g.fillStyle = "#cfd8d2"; g.fillText(`${fmt(LAST.total)} capacity`, cap*.45 + nw + cap*.5, y);
-  g.textAlign = "right"; g.font = `400 ${Math.round(cap*.24)}px 'IBM Plex Mono', monospace`; g.fillStyle = "#9fb0a6"; g.fillText(`Made with Stadio · ${site}`, w - cap*.45, y);
+  g.textAlign = "right"; g.font = `400 ${Math.round(cap*.24)}px ui-monospace, Menlo, monospace`; g.fillStyle = "#9fb0a6"; g.fillText(`Made with Stadio · ${site}`, w - cap*.45, y);
   return new Promise((res, rej) => pic.toBlob(b => b ? res(b) : rej(new Error("no image")), "image/png"));
 }
 /* The poster: a portrait picture for social feeds (1080 x 1350), the same for every stadium whatever view is on screen.

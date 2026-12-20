@@ -43,13 +43,13 @@ const analytics = buildSync({
 
 // Latin subsets only: the page is in English. font-display:swap shows text straight away in a fallback font.
 const FONTS = [
+  // Numbers and small labels use each device's own typewriter-style font (see --f-mono in styles.css), to keep the page small.
   // All in src/fonts. Inter Display Bold isn't on npm as its own font: Inter (OFL, see INTER-LICENSE.txt) fixed at its
-  // display size and bold, and trimmed to the letters, accents and punctuation headlines use. IBM Plex (OFL, see
+  // display size and bold, and trimmed to the letters, accents and punctuation headlines use. IBM Plex Sans (OFL, see
   // PLEX-LICENSE.txt) is @fontsource's Latin subset with the hinting taken out (pyftsubset --no-hinting), which
   // today's browsers ignore anyway: same letters, a quarter smaller.
   ["Inter Display", "inter-display", [700]],
   ["IBM Plex Sans", "ibm-plex-sans", [400, 500]], // 500 also stands in for bold (styles.css turns off fake bold)
-  ["IBM Plex Mono", "ibm-plex-mono", [400]],
 ];
 const fontCss = FONTS.flatMap(([family, pkg, weights]) => weights.map(w => {
   const file = `./src/fonts/${pkg}-latin-${w}.woff2`;
