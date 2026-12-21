@@ -11,6 +11,7 @@ function build(){
   const hard = hardStop(), set = Math.max(S.setback, floorNeed, hard);
   const standSet = cfg => Math.max(floorNeed, hard, cfg && cfg.dist != null ? cfg.dist : S.setback);
   const radius = F.pitch ? F.r : (F.custom || F.noStands) ? (F.r > 0 ? F.r : S.corner) : S.corner; // a shaped field sets its own curve
+  const own = k => (F.pitch ? null : S.corners[k]) || {}, shapeOf = k => own(k).shape || shape, radOf = k => F.pitch || ((F.custom || F.noStands) && F.r > 0) || !(own(k).r >= 0) ? radius : own(k).r, shapes = GROUP_KEY.map(shapeOf); // each corner can have its own shape and curve, or follow the rest
   const poly = S.plot.on && S.plot.pts ? S.plot.pts : null;
   const site = (Array.isArray(S.site) ? S.site : []).filter(f => SITE_KINDS[f.kind] && f.length > 0 && f.width > 0);
   /* Stands keep a metre clear of roads, water and buildings, except a road a stand is built over (like Villa Park's
@@ -925,8 +926,8 @@ function build(){
 
   /* ---------- assemble the layout ---------- */
   let closedAt = null;
-  const nc = NC(shape);
-  const ringGeo = () => densify(linearize(d => closedPathS(F, radius, d, shape), true), 4, set + 6);
+  const nc = shapes.includes("curved") ? NC("curved") : NC(shape);
+  const ringGeo = () => densify(linearize(d => closedPathS(F, GROUP_KEY.map(radOf), d, shapes, nc), true), 4, set + 6);
   const cornerCfg = (sa, sb, cc) => { const src = [sa, sb].find(x => x.tiers.length && x.roof.shape !== "none");
     return {style:(sa.tiers.length ? sa : sb).style, roof: cc.roof && src ? Object.assign({}, src.roof, {lift: cc.lift > 0 ? cc.lift : src.roof.lift, match: cc.match != null ? cc.match : SIDES.find(k => S.stands[k] === src), chosen: cc.match != null, tilt:0, shape: src.roof.shape === "closed" ? "slope" : src.roof.shape, support: src.roof.support === "truss" || src.roof.support === "toptruss" ? "none" : src.roof.support}) : R("none"),
       facade:Object.assign({}, (sa.tiers.length ? sa : sb).facade, {towers:false, gates:false, sign:""})}; }; // corners wear their stand's walls
@@ -1006,18 +1007,23 @@ function build(){
        pitch if it likes), and wrap round into the corner at its end. Corners are what's left between stands. */
     const plans = {}; for (const c of CORNERS) plans[c.key] = cornerPlan(c);
     const fanOf = (c, f0, f1) => { const uA = SIDE_DIR[c.a], uB = SIDE_DIR[c.b];
-      return fanGeo([(uA[0]||uB[0])*(F.W/2+set), (uA[1]||uB[1])*(F.H/2+set)], uA, uB, shape, set, f0, f1); };
-    const CK = k => CORNERS.find(c => c.key === k);
+      return fanGeo([(uA[0]||uB[0])*(F.W/2+set), (uA[1]||uB[1])*(F.H/2+set)], uA, uB, shapeOf(c.key), set, f0, f1); };
+    const CK = k => CORNERS.find(c => c.key === k), setOf = k => standSet(S.stands[k]), backOf = k => lastBack(profile(S.stands[k].tiers, setOf(k))) || setOf(k);
+    /* How far one end of a stand ("a" or "b" in its corner) reaches past the corner of the pitch's stand line. One set to run on
+       goes to the other's back; one with the other running in tucks in against that one's front, wherever each one stands. */
+    const reach = (c, P, me) => { const [mine, it, them] = me === "a" ? [P.ra, c.b, P.rb] : [P.rb, c.a, P.ra];
+      return P.to === me ? backOf(it) - set : them > 0 ? setOf(it) - set + Math.min(0, mine) : mine; };
+    const tucked = (c, P, me) => (me === "a" ? P.rb : P.ra) > 0 && reach(c, P, me === "a" ? "b" : "a") + set >= backOf(me === "a" ? c.a : c.b) - 1; // the other covers this end: no end wall inside its seats
     for (const s of SIDES){
       const cfg = S.stands[s]; if (!cfg.tiers.length) continue;
       const [k0, k1] = SIDE_ENDS[s], P0 = plans[k0], P1 = plans[k1], base = (s === "N" || s === "S") ? F.W/2 + set : F.H/2 + set;
-      const straight = densify(linearize(d => sidePath(F, s, d, Math.max(2, base + P0.rb), Math.max(2, base + P1.ra)), false), 4, standSet(cfg) + 6);
-      const O = [], Vs = [];
-      if (P0.wb > 0.005){ const g = fanOf(CK(k0), 1 - P0.wb, 1); O.push(...g.o.slice(0, -1)); Vs.push(...g.v.slice(0, -1)); } // this stand is the second at its start corner
-      O.push(...straight.o); Vs.push(...straight.v);
-      if (P1.wa > 0.005){ const g = fanOf(CK(k1), 0, P1.wa); O.push(...g.o.slice(1)); Vs.push(...g.v.slice(1)); }            // and the first at its end corner
-      buildSliced({name:SIDE_NAMES[s], key:s, cfg, set: standSet(cfg), tiersFor:() => cfg.tiers, tierRef:k => cfg.tiers[k], drawFrom:0, sel: tab === s,
-        geo:{o:O, v:Vs, closed:false, tag:O.map((_, i) => i)}, joined:[P0.meet, P1.meet]});
+      const straight = densify(linearize(d => sidePath(F, s, d, Math.max(2, base + reach(CK(k0), P0, "b")), Math.max(2, base + reach(CK(k1), P1, "a"))), false), 4, standSet(cfg) + 6);
+      const O = [], Vs = [], sets = [], own = standSet(cfg), near = k => S.stands[k].tiers.length ? setOf(k) : own; // round a corner the stand's distance from the play blends into its neighbour's, so the two meet without a step
+      if (P0.wb > 0.005){ const g = fanOf(CK(k0), 1 - P0.wb, 1); O.push(...g.o.slice(0, -1)); Vs.push(...g.v.slice(0, -1)); sets.push(...g.frac.slice(0, -1).map(f => lerp(near(CK(k0).a), own, f))); } // this stand is the second at its start corner
+      O.push(...straight.o); Vs.push(...straight.v); sets.push(...straight.o.map(() => own));
+      if (P1.wa > 0.005){ const g = fanOf(CK(k1), 0, P1.wa); O.push(...g.o.slice(1)); Vs.push(...g.v.slice(1)); sets.push(...g.frac.slice(1).map(f => lerp(own, near(CK(k1).b), f))); } // and the first at its end corner
+      buildSliced({name:SIDE_NAMES[s], key:s, cfg, set:own, setFor:i => sets[i], tiersFor:() => cfg.tiers, tierRef:k => cfg.tiers[k], drawFrom:0, sel: tab === s,
+        geo:{o:O, v:Vs, closed:false, tag:O.map((_, i) => i)}, joined:[P0.meet || tucked(CK(k0), P0, "b"), P1.meet || tucked(CK(k1), P1, "a")]});
     }
     for (const c of CORNERS){
       const P = plans[c.key]; if (!P.stand) continue;
@@ -1033,13 +1039,13 @@ function build(){
     const plans = {}; for (const c of CORNERS) plans[c.key] = cornerPlan(c);
     for (const s of SIDES){
       const cfg = S.stands[s]; if (!cfg.tiers.length && cfg.roof.shape === "none") continue;
-      const [gb, ga] = SIDE_GROUPS[s], P0 = plans[GROUP_KEY[gb]], P1 = plans[GROUP_KEY[ga]], past = bowlGone(s) ? 0 : cornerReach(radius, lastBack(profile(S.bowl.tiers, set)) || set, shape); // (where the bowl is left out on this side, the stand keeps to its own side and starts at ground level)
-      const lo = gb*(nc+1) + nc*(1 - Math.max(P0.wb, P0.stand ? 0 : past)), hi = ga*(nc+1) + nc*Math.max(P1.wa, P1.stand ? 0 : past); // at least as far as the corner flags
+      const [gb, ga] = SIDE_GROUPS[s], P0 = plans[GROUP_KEY[gb]], P1 = plans[GROUP_KEY[ga]], past = k => bowlGone(s) ? 0 : cornerReach(radOf(k), lastBack(profile(S.bowl.tiers, set)) || set, shapeOf(k)); // (where the bowl is left out on this side, the stand keeps to its own side and starts at ground level)
+      const lo = gb*(nc+1) + nc*(1 - Math.max(P0.wb, P0.stand ? 0 : past(GROUP_KEY[gb]))), hi = ga*(nc+1) + nc*Math.max(P1.wa, P1.stand ? 0 : past(GROUP_KEY[ga])); // at least as far as the corner flags
       const geo = cfg.squareEnds ? squareEnds(subGeo(ring, lo, hi, total4), lastBack(profile(S.bowl.tiers, set)) || set, s) : subGeo(ring, lo, hi, total4); // (squared off: its rows run straight on to its ends instead of fanning round)
       buildSliced({name:SIDE_NAMES[s], key:s, geo, cfg, set, tiersFor:i => shapeT((bowlGone(s) ? bowlSideTiers(s) : bowlTiersAt(geo.tag[i], nc)).concat(cfg.tiers), geo.o[i], geo.v[i]), bend:bendAt, tierRef:k => cfg.tiers[k], drawFrom:rc, sel: tab === s, levelPiece:levelBySide(geo), joined:[P0.meet, P1.meet]});
     }
     for (const c of CORNERS){
-      const P = plans[c.key]; if (!P.stand || shape === "square") continue;
+      const P = plans[c.key]; if (!P.stand || shapeOf(c.key) === "square") continue;
       const sa = S.stands[c.a], sb = S.stands[c.b], geo = subGeo(ring, c.g*(nc+1) + nc*P.gap[0], c.g*(nc+1) + nc*P.gap[1], total4);
       buildSliced({name:c.name, key:"C", ck:c.key, geo, cfg:cornerCfg(sa, sb, S.corners[c.key]), set, tiersFor:i => shapeT(bowlTiersAt(geo.tag[i], nc).concat(S.cornerCustom), geo.o[i], geo.v[i]), bend:bendAt,
         tierRef:k => S.cornerCustom[k], drawFrom:rc, sel: tab === "C", styleLabel:false});
@@ -1055,7 +1061,7 @@ function build(){
     for (const g of anchors) for (let i=0;i<g.m;i++){ const x = g.info[i]; if (x) backs.push(g.pt(i, x.back)); }
     const hull = hull2(backs), back = Math.max(0, gr.back || 0), reach = gr.reach || 0;
     // how far into the play the inner edge may come before the ring's own slices cross over each other
-    const inMin = shape === "square" ? -0.45*Math.min(F.W, F.H) : -0.9*Math.min(radius, F.W/2, F.H/2);
+    const inMin = Math.max(...GROUP_KEY.map(k => shapeOf(k) === "square" ? -0.45*Math.min(F.W, F.H) : -0.9*Math.min(radOf(k), F.W/2, F.H/2)));
     let dIn, dOut;
     if (gr.shape === "follow"){
       dOut = ring.o.map((o2, i) => exitDist(hull, o2, ring.v[i], 0) + back);

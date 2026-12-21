@@ -3,13 +3,17 @@ let LAST = null, LAST_REGIONS = [], tab = "N";
 /* Who gets a corner. Each stand says how far it wraps round into the corner at each end (0 to 1) and, with separate
    stands, how far its straight runs past the pitch there. Only one stand can push straight into a corner, and a stand can't
    run into another's wrap; two wraps that overlap meet in proportion. Whatever is left between them is the corner's gap:
-   left open, or given a corner stand of its own. */
+   left open, or given a corner stand of its own. Or, set under Corners (to: "a" or "b"), one stand runs straight on past the
+   pitch to the back of the other, which tucks in against its front: a square corner filled the Villa Park way. */
 function cornerPlan(c){
   const lay = layoutOf(), A = S.stands[c.a], B = S.stands[c.b], on = st => !!(st && st.tiers.length);
   const w = v => Math.max(0, Math.min(1, +v || 0));
-  let wa = on(A) ? w(A.wrap1) : 0, wb = on(B) ? w(B.wrap0) : 0, ra = 0, rb = 0;
+  const cc = S.corners[c.key] || {};
+  let wa = on(A) ? w(A.wrap1) : 0, wb = on(B) ? w(B.wrap0) : 0, ra = 0, rb = 0, to = null;
   if (lay === "stands"){
     ra = on(A) && !wa ? +A.run1 || 0 : 0; rb = on(B) && !wb ? +B.run0 || 0 : 0;
+    // set under Corners: one stand runs straight on to the other's back and the other tucks in against it (the build works out how far)
+    if (on(A) && on(B) && (cc.run === c.a || cc.run === c.b)){ to = cc.run === c.a ? "a" : "b"; wa = wb = 0; ra = to === "a" ? 1 : 0; rb = to === "b" ? 1 : 0; }
     if (ra > 0){ wb = 0; rb = Math.min(rb, 0); }          // the first stand runs straight into the corner: the other stops at the pitch
     else if (wa > 0) rb = Math.min(rb, 0);                // it wraps in: the other can wrap to meet it, but not push straight in
     else if (rb > 0) ra = Math.min(ra, 0);
@@ -17,9 +21,9 @@ function cornerPlan(c){
   let meet = false;
   if (wa + wb > 1){ const t = wa + wb; wa /= t; wb /= t; meet = true; }
   else if (wa + wb > 0.97 && wa > 0 && wb > 0) meet = true;
-  const cc = S.corners[c.key] || {}, lo = wa, hi = 1 - wb;
+  const lo = wa, hi = 1 - wb;
   const gap = !meet && hi - lo > 0.04 && ra <= 0 && rb <= 0 ? [lo, hi] : null;
-  return {wa, wb, ra, rb, meet, gap, stand: !!(gap && cc.mode === "stand" && S.cornerCustom.length)};
+  return {wa, wb, ra, rb, meet, gap, to, stand: !!(gap && cc.mode === "stand" && S.cornerCustom.length)};
 }
 /* How far round a rounded corner of the bowl (as a share of the corner) a stand on top must carry on for its front, d
    out from the play, to reach the end of the pitch: the corner's curve starts r short of the pitch's end, so without

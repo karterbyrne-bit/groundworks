@@ -40,17 +40,20 @@ const ringOf = () => (S.ring = Object.assign({turn:0, gap:6, stands:[]}, S.ring 
    so a row at depth d is the polyline through all slices at that d. Each slice gets its own tier stack, which lets
    stands blend, follow a bowl's curve, or be chopped by a site boundary independently along their length. */
 const NC = shape => shape === "curved" ? 14 : 2;
-function closedPathS(F, rr, d, shape){
-  const nc = NC(shape), a = F.W/2 + d, b = F.H/2 + d;
-  const r = shape === "square" ? 0 : Math.min(shape === "angled" ? rr + d*(2-Math.SQRT2) : rr + d, a, b);
-  const cx = a - r, cz = b - r, pts = [];
-  for (const [x0,z0,s] of [[cx,cz,0],[-cx,cz,90],[-cx,-cz,180],[cx,-cz,270]])
+/* rr and shape can each be one value for all four corners or a list of four, one per corner in ring order (SE, SW, NW, NE). */
+function closedPathS(F, rr, d, shape, nc){
+  const a = F.W/2 + d, b = F.H/2 + d, pts = [], one = (v, k) => Array.isArray(v) ? v[k] : v;
+  nc = nc || NC(shape);
+  [[1,1,0],[-1,1,90],[-1,-1,180],[1,-1,270]].forEach(([sx,sz,s], k) => {
+    const sh = one(shape, k), r0 = one(rr, k), r = sh === "square" ? 0 : Math.min(sh === "angled" ? r0 + d*(2-Math.SQRT2) : r0 + d, a, b);
+    const x0 = sx*(a - r), z0 = sz*(b - r);
     for (let i=0;i<=nc;i++){
-      if (shape === "curved"){ const q = (s + 90*i/nc)*Math.PI/180; pts.push([x0 + r*Math.cos(q), z0 + r*Math.sin(q)]); }
+      if (sh === "curved"){ const q = (s + 90*i/nc)*Math.PI/180; pts.push([x0 + r*Math.cos(q), z0 + r*Math.sin(q)]); }
       else { const q0 = s*Math.PI/180, q1 = (s+90)*Math.PI/180, f = i/nc;
         const p0 = [x0 + r*Math.cos(q0), z0 + r*Math.sin(q0)], p1 = [x0 + r*Math.cos(q1), z0 + r*Math.sin(q1)];
         pts.push([p0[0] + (p1[0]-p0[0])*f, p0[1] + (p1[1]-p0[1])*f]); }
     }
+  });
   return pts;
 }
 function linearize(fn, closed){
