@@ -1,3 +1,13 @@
+/* Three floodlights side by side at p, along the roof edge (direction tx, tz): each a bright lamp face in a dark
+   housing, turned to the play and tipped 35 degrees down at it. */
+function lampCluster(bf, p, tx, tz){
+  const tl = Math.hypot(tx, tz) || 1, t = [tx/tl, tz/tl]; let n = [-t[1], t[0]]; if (n[0]*p[0] + n[1]*p[2] > 0) n = [-n[0], -n[1]]; // n: level, towards the play
+  const c = Math.cos(.61), s = Math.sin(.61), up = [n[0]*s, c, n[1]*s], back = [-n[0]*c, s, -n[1]*c]; // up the lamp's face, and into its housing
+  const P = (o, a, b, k) => [p[0] + t[0]*a + up[0]*b + back[0]*k + n[0]*.3, p[1] + up[1]*b + back[1]*k, p[2] + t[1]*a + up[2]*b + back[2]*k + n[1]*.3];
+  for (const o of [-1.1, 0, 1.1]){ const box = (k0, k1, w, h, key, faces) => { const C = [[-w,-h],[w,-h],[w,h],[-w,h]].map(([a, b]) => [P(0, o + a, b, k0), P(0, o + a, b, k1)]);
+      if (faces) quad(bf(key), C[0][0], C[1][0], C[2][0], C[3][0]); else for (let e=0;e<4;e++){ const A = C[e], B = C[(e+1)%4]; quad(bf(key), A[0], B[0], B[1], A[1]); } };
+    box(0, 0, .42, .34, "lamp", true); box(-.02, .45, .5, .42, "dark"); box(.45, .45, .5, .42, "dark", true); }
+}
 /* Floodlights fixed to the leading edge of each roof (or on short poles along the top of open stands). */
 function roofLights(anchors, bf, F){
   const lamps = [];
@@ -7,10 +17,12 @@ function roofLights(anchors, bf, F){
   for (const g of anchors){
     let acc = 0, prev = null, last = null;
     for (let i=0;i<g.m;i++){ const x = g.info[i], R = x && g.RR ? g.RR[i] : null; if (!x || (anyRoof && !R)) { last = null; continue; }
-      const d = R ? R.inner + 0.5 : x.back - 0.4, y = R ? R.y(0) - 0.8 : x.top + 3, q = g.pt(i, d), p = [q[0], y, q[1]];
-      if (last) quad(bf("steel"), [last[0], last[1] + .5, last[2]], [p[0], p[1] + .5, p[2]], [p[0], p[1] + .9, p[2]], [last[0], last[1] + .9, last[2]]);
+      const edge = underGroundRoof(g.key) && S.groundRoof.support === "none" ? 2.4 : 1.6; // (how deep the roof's front edge is: the lamps hang just below it, where they can be seen)
+      const d = R ? R.inner + 0.6 : x.back - 0.4, y = R ? R.y(0) - edge - .55 : x.top + 3, q = g.pt(i, d), p = [q[0], y, q[1]];
+      if (last) quad(bf("steel"), [last[0], last[1] + .7, last[2]], [p[0], p[1] + .7, p[2]], [p[0], p[1] + 1.1, p[2]], [last[0], last[1] + 1.1, last[2]]); // the catwalk the lamps hang from
       if (prev) acc += Math.hypot(p[0]-prev[0], p[2]-prev[2]); prev = p; last = p;
-      if (acc >= 6 || lamps.length === 0){ acc = 0; post(bf("lamp"), p[0], p[2], p[1] - .2, p[1] + .5, 1.3); lamps.push(p); if (!R) post(bf("steel"), p[0], p[2], x.top + .2, p[1] - .2, .15); } } }
+      if (acc >= 6 || lamps.length === 0){ acc = 0; const a2 = g.pt(Math.max(0, i - 1), d), b2 = g.pt(Math.min(g.m - 1, i + 1), d);
+        lampCluster(bf, p, b2[0] - a2[0], b2[1] - a2[1]); lamps.push(p); if (!R) post(bf("steel"), p[0], p[2], x.top + .2, p[1] - .4, .15); } } }
   if (S.night && lamps.length){ const used = new Set();
     for (const d of [[0,-1],[0,1],[1,0],[-1,0]]){ let best = null, bd = -Infinity;
       for (const p of lamps){ const l = Math.hypot(p[0], p[2]) || 1, sc = (p[0]*d[0] + p[2]*d[1])/l; if (sc > bd){ bd = sc; best = p; } }
