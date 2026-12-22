@@ -34,6 +34,20 @@ function followEdge(f){
   f.x = Math.round((a[0] + (b[0]-a[0])*f.snap.t + n[0]*sg*off)*10)/10; f.z = Math.round((a[1] + (b[1]-a[1])*f.snap.t + n[1]*sg*off)*10)/10;
   f.angle = Math.round(((Math.atan2(b[1]-a[1], b[0]-a[0])*180/Math.PI) + 360) % 180);
 }
+/* When a corner is added to the plot halfway along side i, or corner k is taken away, the sides after it are renumbered: a
+   road along one of them stays with its own side. Taking a corner away joins the two sides it was between into one: a
+   road along either carries on along that if it's the same line, or is left where it was, free of the edge. */
+const snappedRoads = () => (Array.isArray(S.site) ? S.site : []).filter(f => f.snap);
+function cornerAdded(i){
+  for (const f of snappedRoads()){ const {i: at, t} = f.snap; if (at > i) f.snap.i++; else if (at === i) f.snap = t < .5 ? {i, t: t*2} : {i: i + 1, t: t*2 - 1}; }
+}
+function cornerRemoved(k){
+  const n = S.plot.pts.length + 1; // how many there were
+  for (const f of snappedRoads()){ const at = f.snap.i;
+    if (at !== k && at !== (k + n - 1) % n){ if (at > k) f.snap.i--; continue; }
+    const {x, z, angle} = f, turned = () => { const d = Math.abs(f.angle - angle) % 180; return Math.min(d, 180 - d); }; snapRoad(f);
+    if (!f.snap || Math.hypot(f.x - x, f.z - z) > 2 || turned() > 2){ Object.assign(f, {x, z, angle}); delete f.snap; } }
+}
 const followSnappedRoads = () => { for (const f of (Array.isArray(S.site) ? S.site : [])) if (f.snap) followEdge(f); };
 
 /* The town round the ground, picked under Look > Architecture (each preset has its own). */

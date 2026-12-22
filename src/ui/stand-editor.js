@@ -5,6 +5,10 @@ const cfgForTab = () => isRing() ? ringOf().stands[Math.max(0, ringIdx())] : isB
 const tabName = key => /^R\d+$/.test(key) ? ((ringOf().stands[+key.slice(1)] || {}).name || "Stand " + (+key.slice(1) + 1)) : key === "B" ? (isHybrid() ? "Lower bowl" : "Bowl") : SIDE_NAMES[key] || "Corners";
 const tiersEditable = () => (!isBowl() && tab === "C") ? S.cornerCustom : cfgForTab().tiers;
 let clipboard = null;
+/* What stays a stand's own when another's settings are copied onto it: its distance from the pitch, length, corners and name. */
+const OWN_PLACE = ["dist","run0","run1","wrap0","wrap1","name","share"], withoutPlace = cfg => { const c = clone(cfg); for (const k of OWN_PLACE) delete c[k]; return c; };
+/* A stand's tiers when it's built on a lower bowl: the bowl stands in for the lowest tier, but a stand with only one keeps it. */
+const overBowl = tiers => tiers.length > 1 ? tiers.slice(1) : tiers;
 function fixTab(){
   if (isRing()){ if (!ringOf().stands.length) S.ring.stands.push(ringStand(0)); if (ringIdx() < 0 || ringIdx() >= S.ring.stands.length) tab = "R0"; return; }
   if (/^R\d+$/.test(tab)) tab = "N";
@@ -418,8 +422,8 @@ $("editor").addEventListener("click", e => {
   if (act === "toCorners"){ if (!cfg.tiers.length) return say("<b>This stand has no tiers to copy.</b>"); S.cornerCustom = clone(cfg.tiers); // corner stands take their style from the stands either side
     for (const c of CORNERS) S.corners[c.key].roof = cfg.roof.shape !== "none";
     flash(CORNERS.some(c => cornerPlan(c).stand) ? "<b>Copied</b> to the corner stands." : "<b>Copied.</b> Set a corner to <b>Its own corner stand</b> under Corners to see it.", UNDO); }
-  if (act === "copyNext"){ const k = b.dataset.to, keep = {}; for (const f of ["dist","run0","run1","wrap0","wrap1","name"]) if (f in S.stands[k]) keep[f] = S.stands[k][f];
-    const c2 = clone(cfg); for (const f of ["dist","run0","run1","wrap0","wrap1","name"]) delete c2[f]; S.stands[k] = Object.assign(c2, keep); // its own length and corners stay
+  if (act === "copyNext"){ const k = b.dataset.to, keep = {}; for (const f of OWN_PLACE) if (f in S.stands[k]) keep[f] = S.stands[k][f];
+    S.stands[k] = Object.assign(withoutPlace(cfg), keep); // its own length and corners stay
     flash(`<b>Copied</b> to the ${SIDE_NAMES[k].toLowerCase()}.`, UNDO); }
   if (act === "copyCorner"){ const c = CORNERS.find(x => x.key === b.dataset.from), d = CORNERS.find(x => x.key === b.dataset.to), X = [c.a, c.b].find(x => x === d.a || x === d.b);
     const end = (q, k) => k === q.a ? 1 : 0, get = (q, k) => ({w:S.stands[k]["wrap" + end(q, k)] || 0, r:S.stands[k]["run" + end(q, k)] || 0}); // mirrored across the stand they share
@@ -432,9 +436,9 @@ $("editor").addEventListener("click", e => {
   if (act === "delStand"){ const list = readStands(), gone = list.splice(+b.dataset.i, 1)[0]; if (!writeStands(list)) return;
     flash(`<b>Deleted “${esc(gone ? gone.name : "")}”.</b>`, {label:"Undo", run:() => { const l2 = readStands(); l2.splice(+b.dataset.i, 0, gone); writeStands(l2); renderEditor(); }}); renderEditor(); return; }
   if (act === "copy"){ clipboard = clone(cfg); say("<b>Copied.</b> Pick another stand and paste."); renderEditor(); return; }
-  if (act === "paste" && clipboard){ const c2 = clone(clipboard); if (isHybrid() && tab === "B") c2.tiers = c2.tiers.slice(0,1); Object.assign(cfg, c2); }
-  if (act === "reset"){ const fresh = mk(cfg.style); if (isHybrid()) fresh.tiers = tab === "B" ? fresh.tiers.slice(0,1) : fresh.tiers.slice(1); Object.assign(cfg, fresh); }
-  if (act === "scale"){ const sc = SCALES[b.dataset.scale]; cfg.tiers = sc.tiers(); if (isHybrid()) cfg.tiers = cfg.tiers.slice(1); if (cfg.roof.shape !== "none") Object.assign(cfg.roof, sc.roof); }
+  if (act === "paste" && clipboard){ const c2 = withoutPlace(clipboard); if (isHybrid() && tab === "B") c2.tiers = c2.tiers.slice(0,1); Object.assign(cfg, c2); }
+  if (act === "reset"){ const fresh = mk(cfg.style); if (isHybrid()) fresh.tiers = tab === "B" ? fresh.tiers.slice(0,1) : overBowl(fresh.tiers); Object.assign(cfg, fresh); }
+  if (act === "scale"){ const sc = SCALES[b.dataset.scale]; cfg.tiers = sc.tiers(); if (isHybrid()) cfg.tiers = overBowl(cfg.tiers); if (cfg.roof.shape !== "none") Object.assign(cfg.roof, sc.roof); }
   if (act === "altRoof"){ const rnd = a => a[Math.floor(Math.random()*a.length)];
     cfg.roof = R(rnd(["slope","slope","gable"]), {mat:rnd(Object.keys(ROOF_MATS)), support:rnd(Object.keys(ROOF_SUPPORTS)), reach:r05(-6 + Math.random()*12), lift:r05(3 + Math.random()*7), tilt:Math.round(-4 + Math.random()*14), curve:Math.random() < .4 ? +(Math.random()*.8).toFixed(2) : 0});
     if (isBowl() && cfg.roof.shape === "gable") cfg.roof.shape = "slope"; }

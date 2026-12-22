@@ -584,6 +584,67 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await ctx.close();
 }
 
+// Buttons that used to do the wrong thing: each one is pressed on a design where it went wrong
+{
+  console.log("\nbuttons do what they say");
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(60000);
+  page.on("pageerror", e => errors.push(e.message));
+  const idle = () => page.waitForFunction(() => document.documentElement.classList.contains("ready") && !window.__gw.busy() && window.__gw.last());
+  await page.goto(base); await idle();
+  await page.evaluate(() => { const w = document.getElementById("welcome"); if (w.open) w.close(); });
+  const start = await page.evaluate(() => window.__gw.state());
+  let n = 0; const open = async change => { const s = JSON.parse(JSON.stringify(start)); change(s); // the default ground with a few changes, opened from a link
+    await page.goto(`${base}?t=${++n}#d=j${Buffer.from(JSON.stringify(s)).toString("base64url")}`); await idle(); };
+  const press = async sel => { await page.evaluate(q => document.querySelector(q).click(), sel); await page.waitForTimeout(80); await idle(); }, state = () => page.evaluate(() => window.__gw.state()), seats = () => page.evaluate(() => window.__gw.last().total);
+  const tier = (rows, more) => ({type:"seated", rows, rake:22, auto:true, over:0, gap:3, pillars:false, ...more}), square = [[-100,-90],[100,-90],[100,90],[-100,90]];
+
+  await open(s => { s.layout = "hybrid"; s.stands.N.tiers = [tier(12)]; });
+  await press('[data-tab="N"]'); await press('[data-act="scale"][data-scale="small"]'); const small = (await state()).stands.N.tiers.length;
+  await press('[data-act="scale"][data-scale="major"]'); const major = (await state()).stands.N.tiers.length;
+  check(small === 1 && major === 1, `with stands on a lower bowl, Quick size always leaves a tier (small ${small}, two-tier ${major})`);
+  await open(s => { s.layout = "hybrid"; s.stands.N.style = "terrace"; s.stands.N.tiers = [tier(12)]; });
+  await press('[data-tab="N"]'); await press('[data-act="reset"]'); const reset = (await state()).stands.N;
+  check(reset.tiers.length >= 1, `and so does Reset, for a style with one tier (${reset.tiers.length} left)`);
+
+  const got = {}; for (const id of ["tnOn", "dgOn", "vhOn"]){ await open(s => { s.layout = "ring"; s.dugouts = {style:"sunk"}; }); const was = await seats(); await press("#" + id); got[id] = was - await seats(); }
+  check(Object.values(got).every(v => v > 0), `in a ring of stands, the tunnel, dugouts and emergency vehicle entrance go in as soon as they're switched on (seats they take: ${Object.values(got).join(", ")})`);
+
+  await open(s => { s.sport = "athletics"; s.layout = "stands"; for (const k in s.stands) s.stands[k].tiers = []; });
+  await press("#modeSimple"); await page.waitForTimeout(500); const over = await page.locator("#sideHints button").count(), cap = await seats();
+  check(over === 0 && cap > 0, `in Simple, a finished athletics bowl has no Add a stand buttons over it (${over}, with ${cap} seats)`); await press("#modeAdvanced");
+
+  await open(s => { s.stands.N.tiers = [tier(20)]; }); await press('[data-tab="N"]'); // look straight at the handle on the stand's back row, so it's in the middle of the view
+  await page.evaluate(() => { const h = window.__gw.last().handles.find(q => q.kind === "depth"); window.__gw.look([h.x, h.y + 40, h.z + 60], [h.x, h.y, h.z]); }); await page.waitForTimeout(500);
+  { const bx = await page.locator("#view canvas").first().boundingBox(), cdp = await ctx.newCDPSession(page), touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", {type, touchPoints: type === "touchEnd" || type === "touchCancel" ? [] : [{x, y, id: 1}]});
+    const x = bx.x + bx.width/2, y = bx.y + bx.height/2, shape = async () => JSON.stringify((await state()).stands), cam = () => page.evaluate(() => window.__gw.cam().p.join());
+    const s0 = await shape(); await touch("touchStart", x, y); for (let i=1;i<6;i++) await touch("touchMove", x, y - i*8); await touch("touchCancel"); await page.waitForTimeout(300); await idle();
+    const s1 = await shape(), c1 = await cam(), y2 = bx.y + bx.height*.3; await touch("touchStart", x - 80, y2); for (let i=1;i<12;i++){ await touch("touchMove", x - 80 + i*12, y2); await page.waitForTimeout(20); } await touch("touchEnd"); await page.waitForTimeout(400); await idle();
+    const s2 = await shape(), c2 = await cam();
+    check(s1 !== s0 && s2 === s1 && c2 !== c1, `when the phone interrupts a drag, the next swipe turns the view and leaves the stand alone (the drag reshaped it: ${s1 !== s0}, the swipe did: ${s2 !== s1}, the view turned: ${c2 !== c1})`); }
+
+  // roads along the plot's four sides: 0 (north), 1 (east), 2 (south), 3 (west)
+  const road = (i, x, z, angle) => ({kind:"road", x, z, angle, length:200, width:8, over:false, snap:{i, t:.25}}), roads = s => { s.plot = Object.assign({}, s.plot, {on:true, pts:square}); s.site = [road(0, -50, -95.5, 0), road(1, 105.5, -45, 90), road(2, 50, 95.5, 0), road(3, -105.5, 45, 90)]; };
+  const where = async () => (await state()).site.map(f => [f.x, f.z, f.angle % 180]), side = ([x, z]) => Math.abs(z)/90 > Math.abs(x)/100 ? (z < 0 ? "N" : "S") : x > 0 ? "E" : "W", near = (a, b) => a.every((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]) <= 2 && Math.abs(p[2] - b[i][2]) <= 2);
+  await open(roads); await press("#plotAdd"); const r0 = [[-50,-95.5,0],[105.5,-45,90],[50,95.5,0],[-105.5,45,90]], r1 = await where(), five = (await state()).plot.pts.length;
+  await press('[data-pdel="1"]'); const r2 = await where();
+  check(five === 5 && near(r1, r0) && near(r2, r0), `adding a corner to the plot, or taking it away again, leaves the roads along its edges where they were (${r1.map(side).join("")}, ${r2.map(side).join("")})`);
+  // and a plot whose west side comes to a point: sides 0 and 4 meet at it, with 1 (north), 2 (east) and 3 (south)
+  await open(s => { s.plot = Object.assign({}, s.plot, {on:true, pts:[[-140,0],[-100,-90],[100,-90],[100,90],[-100,90]]}); s.site = [road(0, -135, -25, 114), road(1, -50, -95.5, 0), road(2, 105.5, -45, 90), road(3, 50, 95.5, 0), road(4, -115, 70, 66)]; });
+  await press("#crowd"); const r3 = await where(); await press('[data-pdel="0"]'); const r4 = await where(), snaps = (await state()).site.map(f => f.snap ? f.snap.i : "free");
+  check(near(r4, r3) && snaps.join() === "free,0,1,2,free", `taking away a corner of the plot frees the roads along the two sides that went, and the others keep to theirs (${r4.map(side).join("")}: ${snaps.join(", ")})`);
+
+  await open(s => { Object.assign(s.stands.N, {dist:9, run0:3, run1:4, wrap0:0, wrap1:0, name:"The Copied End", tiers:[tier(11)]}); Object.assign(s.stands.S, {dist:14, run0:-6, run1:-7, wrap0:0, wrap1:0, name:"The Pasted End"}); });
+  await press('[data-tab="N"]'); await press('[data-act="copy"]'); await press('[data-tab="S"]'); await press('[data-act="paste"]');
+  { const p = (await state()).stands.S; check(p.tiers.length === 1 && p.tiers[0].rows === 11 && [p.dist, p.run0, p.run1, p.name].join() === "14,-6,-7,The Pasted End", `Paste settings brings the tiers and leaves the stand's distance, length and name alone (${[p.dist, p.run0, p.run1, p.name].join(", ")})`); }
+
+  const corners = s => { for (const k in s.corners) Object.assign(s.corners[k], {shape:"square", r:0}); }, plain = {}, odd = {};
+  for (const lay of ["bowl", "ring", "hybrid"]){ await open(s => { s.layout = lay; }); plain[lay] = await seats(); await open(s => { s.layout = lay; corners(s); }); odd[lay] = await seats(); }
+  check(plain.bowl === odd.bowl && plain.ring === odd.ring && plain.hybrid !== odd.hybrid && (await state()).corners.NE.shape === "square", `corner shapes set in another layout don't change a bowl or a ring, and are kept for switching back (bowl ${plain.bowl}, ${odd.bowl}; ring ${plain.ring}, ${odd.ring})`);
+  check(errors.length === 0, "no errors" + (errors.length ? `:\n        ${errors.join("\n        ")}` : ""));
+  await ctx.close();
+}
+
 // Simple mode, as a first-time visitor sees it: fewer controls, Share & save in one button, famous roofs one tap away
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
