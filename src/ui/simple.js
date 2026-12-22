@@ -45,7 +45,7 @@ $("shareSaveMenu").addEventListener("click", e => { const b = e.target.closest("
    the stand editor's own button, so the first stand is one tap away. */
 const HINT_AT = {N:[0,-1], S:[0,1], E:[1,0], W:[-1,0]}, hintV = new THREE.Vector3();
 function sideHints(){
-  const box = $("sideHints"), on = simpleMode && S.layout === "stands" && LAST && !look && !fly && camera === persp;
+  const box = $("sideHints"), on = simpleMode && layoutOf() === "stands" && LAST && !look && !fly && camera === persp;
   const empty = on ? SIDES.filter(k => S.stands[k] && !S.stands[k].tiers.length) : [];
   if (box.dataset.k !== empty.join()){ box.dataset.k = empty.join(); box.innerHTML = empty.map(k => `<button class="btn small primary" data-hint="${k}">+ Add a stand</button>`).join(""); }
   if (!empty.length) return; const r = renderer.domElement.getBoundingClientRect(), F = LAST.F, d = LAST.set + 5;

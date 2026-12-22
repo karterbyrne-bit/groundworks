@@ -312,8 +312,10 @@ document.getElementById("plotDots").addEventListener("pointerdown", e => { const
   controls.enabled = false; e.preventDefault(); try { t.setPointerCapture(e.pointerId); } catch(err) {} });
 document.getElementById("plotDots").addEventListener("pointermove", e => { if (drag) viewMove(e); });
 for (const ev of ["pointerup", "pointercancel"]) document.getElementById("plotDots").addEventListener(ev, () => { if (!drag) return; drag = null; controls.enabled = true; flash("<b>Plot reshaped.</b> Not what you meant?", UNDO); });
+const endDrag = () => { const wasH = drag.type === "h"; drag = null; controls.enabled = true; if (wasH){ renderEditor(); flash("<b>Stand reshaped.</b> Not what you meant?", UNDO); } };
+renderer.domElement.addEventListener("pointercancel", () => { downAt = null; if (drag) endDrag(); }); // the phone took the touch away (a call, a swipe from the edge)
 renderer.domElement.addEventListener("pointerup", e => {
-  if (drag){ const wasH = drag.type === "h"; drag = null; controls.enabled = true; if (wasH){ renderEditor(); flash("<b>Stand reshaped.</b> Not what you meant?", UNDO); } return; }
+  if (drag) return endDrag();
   if (!downAt || Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1]) > 6 || performance.now() - multiAt < 500) return; // (a finger lifting at the end of a pinch isn't a tap)
   const now = performance.now(), twice = lastTap && now - lastTap.t < 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30; lastTap = twice ? null : {t: now, x: e.clientX, y: e.clientY};
   if (twice && !picking){ goCam("aerial"); return; } // a double tap is the way back out, from anywhere

@@ -109,12 +109,12 @@ for (const [id, axis] of [["plotW", 0], ["plotD", 1]]) $(id).addEventListener("c
 $("plotPts").addEventListener("change", e => { const el = e.target; if (el.dataset.pi == null) return; const v = +el.value; if (!isFinite(v)) return;
   const pts = clone(S.plot.pts); pts[+el.dataset.pi][+el.dataset.pa] = Math.round(v); S.plot.pts = pts; changed(); });
 $("plotPts").addEventListener("click", e => { const b = e.target.closest("[data-pdel]"); if (!b || S.plot.pts.length <= 3) return;
-  const pts = clone(S.plot.pts); pts.splice(+b.dataset.pdel, 1); S.plot.pts = pts; plotDrawn = null; changed(); });
+  const pts = clone(S.plot.pts); pts.splice(+b.dataset.pdel, 1); S.plot.pts = pts; cornerRemoved(+b.dataset.pdel); plotDrawn = null; changed(); });
 $("plotAdd").addEventListener("click", () => { // a new corner halfway along the longest edge, ready to drag or type
   const pts = clone(S.plot.pts); let bi = 0, bl = -1;
   pts.forEach((p, i) => { const q = pts[(i+1)%pts.length], l = Math.hypot(q[0]-p[0], q[1]-p[1]); if (l > bl){ bl = l; bi = i; } });
   const p = pts[bi], q = pts[(bi+1)%pts.length]; pts.splice(bi+1, 0, [Math.round((p[0]+q[0])/2), Math.round((p[1]+q[1])/2)]);
-  S.plot.pts = pts; plotDrawn = null; changed(); toast(`<b>Corner ${bi+2} added</b> halfway along the longest edge. Drag its post or type where it goes.`); });
+  S.plot.pts = pts; cornerAdded(bi); plotDrawn = null; changed(); toast(`<b>Corner ${bi+2} added</b> halfway along the longest edge. Drag its post or type where it goes.`); });
 $("seatColour").addEventListener("input", e => { S.seat = e.target.value; setSeatColours(); changed(false, true); });
 function bindRadio(name, fn){ document.querySelectorAll(`input[name=${name}]`).forEach(r => r.addEventListener("change", () => fn(r.value))); }
 bindRadio("sport", v => { S.sport = v; S.setback = v === "custom" ? (KINDS[S.custom.kind] || KINDS.plain).set : SPORTS[v].set; S.plot.pts = null; S.plot.on = false; renderEditor(); changed(true); });
@@ -167,6 +167,8 @@ bindRange("fieldMargin", v => { S.fieldShape = Object.assign(fieldShapeOf(), {ma
 /* Tunnel and dugouts: which stands they can go in, and their settings. */
 const tdSides = () => isRing() ? ringOf().stands.map((r, i) => ["R" + i, r.name || "Stand " + (i+1)]).filter((x, i) => ringOf().stands[i].tiers.length)
   : SIDES.filter(k => isBowl() || isHybrid() || S.stands[k].tiers.length).map(k => [k, SIDE_NAMES[k].toLowerCase()]);
+/* The stand something goes in: the one it was set to or, if this ground hasn't got that one, the first that it has (as the menu shows). */
+const standFor = at => { const have = tdSides(); return have.length && !have.some(([k]) => k === at) ? have[0][0] : at; };
 const tnSet = (k, v) => { S.tunnel = Object.assign(tunnelOf(), {[k]: v}); }, dgSet = (k, v) => { S.dugouts = Object.assign(dugoutsOf(), {[k]: v}); };
 $("dgStyle").innerHTML = Object.entries(DUGOUT_STYLES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 $("tnOn").addEventListener("change", e => { tnSet("on", e.target.checked); changed(); });
