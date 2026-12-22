@@ -669,6 +669,51 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await ctx.close();
 }
 
+// a returning visitor never gets stuck on an old version, whatever follows the "?" in the address they arrive by
+{
+  console.log("\nkept copies and new versions");
+  // a small website of our own, which can publish a new version, or drop off the internet, and counts nothing as cached
+  let version = "one", down = false;
+  const app = readFileSync(new URL("index.html", root), "utf8"), small = what => `<!doctype html><title>${what}</title><body data-v="${what} ${version}">`;
+  const site = createServer((req, res) => {
+    if (down) return void req.socket.destroy();
+    const path = req.url.split("?")[0], html = path === "/" || path === "/index.html" ? app.replace("<body", `<body data-v="main ${version}"`) : /^\/(grounds|s)\/./.test(path) ? small(path) : null;
+    if (html){ res.writeHead(200, { "content-type": "text/html", "cache-control": "no-cache" }); return void res.end(html); }
+    try { const body = readFileSync(new URL("." + path, root)); res.writeHead(200, { "content-type": types[path.split(".").pop()] || "application/octet-stream", "cache-control": "no-cache" }); res.end(body); } catch { res.writeHead(404); res.end(); }
+  }).listen(0);
+  const at = `http://localhost:${site.address().port}/`, ctx = await browser.newContext({ viewport: { width: 420, height: 480 } }), page = await ctx.newPage(); page.setDefaultTimeout(60000);
+  await ctx.addInitScript(() => { try { localStorage.setItem("groundworks-welcomed", "1"); } catch(e) {} });
+  const shows = () => page.evaluate(() => document.body.dataset.v), go = async to => { await page.goto(at + to); return shows(); }, told = () => page.evaluate(() => /new version/i.test(document.getElementById("toasts").innerText));
+  const ready = () => page.waitForFunction(() => document.documentElement.classList.contains("ready"));
+  const copies = () => page.evaluate(async () => { const out = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()){ const u = new URL(r.url); if (/^\/(index\.html)?$/.test(u.pathname)) out.push(u.pathname + u.search); } return out; });
+  // a device that already has extra copies from before, then the first visit that keeps the app
+  await page.goto(at + "grounds/carrow-road/"); // (a page that doesn't set anything up by itself here)
+  await page.evaluate(async () => { const c = await caches.open("groundworks-2"); for (const u of ["/", "/index.html", "/?fbclid=old", "/?utm_source=x"]) await c.put(u, new Response("<body data-v='main ancient'>", { headers: { "content-type": "text/html" } })); });
+  await page.evaluate(async () => { await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener("controllerchange", r); setTimeout(r, 10000); }); });
+  const tidy = await copies();
+  check(tidy.length === 1 && tidy[0] === "/", `extra copies of the main page already on a device are cleared out (${tidy.join(", ")})`);
+  await page.evaluate(async () => { for (const k of await caches.keys()) for (const u of ["/?fbclid=old", "/?utm_source=x"]) await (await caches.open(k)).delete(u); }); // (so what follows starts clean either way)
+  const v1 = await go(""); await ready(); await page.waitForTimeout(1000);
+  version = "two"; const v2 = await go("?fbclid=abc"); await ready();
+  const offered = await page.waitForFunction(() => /new version/i.test(document.getElementById("toasts").innerText), null, { timeout: 15000 }).then(() => true, () => false);
+  await page.reload(); const v3 = await shows(); await ready(); await page.waitForTimeout(3000); const nagged = await told();
+  const v4 = await go("?utm_source=mail"); await ready(); await page.waitForTimeout(3000); const nagged2 = await told(), one = await copies();
+  check(v1 === "main one" && v2 === "main one" && offered && v3 === "main two" && v4 === "main two", `arriving with a "?" address opens at once on the kept copy, offers the new version, and has it after one reload (${[v1, v2, v3, v4].join(", ")})`);
+  check(!nagged && !nagged2 && one.length === 1, `the "new version" message doesn't come back once it's been taken, and one copy is kept (${one.join(", ")})`);
+  // other pages are never mixed up with the main one, and ?wrestleball and #d= links still reach the app
+  const g1 = await go("grounds/carrow-road/?fbclid=abc"), s1 = await go("s/abcd1234"), s2 = await go("s/wxyz5678?fbclid=abc"), home = await go("?wrestleball"); await ready();
+  const wrestle = await page.locator('[data-p="wrestle"]').count();
+  await page.click('#presets [data-p="bowl"]'); await page.waitForFunction(() => !window.__gw.busy()); const code = Buffer.from(JSON.stringify(await page.evaluate(() => window.__gw.state()))).toString("base64url");
+  await page.click('#presets [data-p="blank"]'); await page.waitForFunction(() => !window.__gw.busy()); await go("?fbclid=abc#d=j" + code); await ready();
+  const linked = await page.waitForFunction(() => window.__gw.state().layout === "bowl" && window.__gw.last().total > 0, null, { timeout: 20000 }).then(() => true, () => false);
+  check(g1 === "/grounds/carrow-road/ two" && s1 === "/s/abcd1234 two" && s2 === "/s/wxyz5678 two" && home === "main two" && wrestle > 0 && linked, "ground pages, short links, ?wrestleball and shared designs each still open what they should");
+  // and with no connection
+  down = true; const off = [await go(""), await go("?fbclid=another"), await go("index.html"), await go("grounds/carrow-road/?x=1")]; await go("?offline"); await ready();
+  const lost = await page.goto(at + "s/never123").then(() => shows(), () => "nothing");
+  check(off.join() === "main two,main two,main two,/grounds/carrow-road/ two" && lost === "nothing", "it all still opens with no connection, and a short link never opened before doesn't turn into the main page");
+  await ctx.close(); site.closeAllConnections(); site.close();
+}
+
 // if the 3D engine doesn't arrive (a page cut off on a patchy connection), say so instead of showing a blank screen
 {
   const ctx = await browser.newContext();
