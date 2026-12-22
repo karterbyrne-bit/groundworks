@@ -14,6 +14,7 @@ function featureOf(el){
   if (d.act){ const x = word(d.shape || d.scale || d.f || ""); return "stand/" + word(d.act) + (x ? "-" + x : ""); }
   if (d.p && c.closest("#editor, #groundRoof")) return "stand/" + word(path(d.p));
   if (c.id) return "use/" + c.id.replace(/[-_]?\d+$/, "");
+  if (d.obs) return "obs/" + word(d.obs.split("|").pop()); // just what's in the way: the rest is the stand's name, which can be typed
   const k = Object.keys(d)[0]; if (k) return (c.closest("#editor") ? "stand/" : "") + k + (word(d[k]) ? "/" + d[k] : "");
   if (c.tagName === "SUMMARY" && c.parentElement.dataset.keep) return "section/" + word(c.parentElement.dataset.keep);
   // anything else is named from its own words (never a stand's or stadium's name: those all have their own labels above)
