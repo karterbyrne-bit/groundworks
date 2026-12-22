@@ -682,6 +682,51 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await ctx.close();
 }
 
+// The outside walls, every look of them: names, clocks and the main entrance in front of whatever sticks out, roads
+// under a stand kept clear, nothing standing up above a stand's lower ends, and the club colour. (window.__gw.hit says
+// what's met first along a line, so a line from the street to the wall shows what's in front there.)
+{
+  console.log("\noutside walls");
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 480 } });
+  const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(60000);
+  page.on("pageerror", e => errors.push(e.message));
+  const idle = () => page.waitForFunction(() => document.documentElement.classList.contains("ready") && !window.__gw.busy() && window.__gw.last());
+  await page.goto(base); await idle(); const start = await page.evaluate(() => window.__gw.state());
+  const tier = (rows, rake, more) => ({type:"seated", rows, rake, auto:true, over:0, gap:3, pillars:false, ...more});
+  // a name on the main stand, a clock on the opposite one, a main entrance on the east, and on the west a road underneath and lower ends
+  const open = async (look, change) => { const s = JSON.parse(JSON.stringify(start)); s.scenery = "model"; s.crowd = false; s.seat = "#1f5fbf";
+    for (const k of "NSEW") Object.assign(s.stands[k], {tiers:[tier(26, 24), tier(24, 32, {over:3, gap:4})], facade:{look}, roof:{...s.stands[k].roof, shape:"none"}});
+    s.stands.N.facade.sign = "STADIO"; s.stands.N.facade.signAt = "wall"; s.stands.S.facade.clock = "wall"; s.stands.E.facade.mainEntrance = true; s.stands.W.tiers[1].taper = .7;
+    s.site = [{kind:"road", x:-95, z:12, angle:0, length:120, width:9, over:true}]; if (change) change(s);
+    await page.evaluate(h => { window.__was = window.__gw.last(); location.hash = h; }, "d=j" + Buffer.from(JSON.stringify(s)).toString("base64url")); await page.waitForFunction(() => window.__gw.last() !== window.__was); await idle(); };
+  const measure = ref => page.evaluate(ref => { const hit = window.__gw.hit, r = {}, top = 32;
+    r.wall = ref ? ref.wall : {N: hit([0, 12, -150], [0, 12, 0]).at[2], W: hit([-150, 12, 0], [0, 12, 0]).at[0]}; const N = r.wall.N, W = r.wall.W;
+    r.sign = 0; for (let y=top - 12;y<=top;y+=1.3) for (let x=-9;x<=9;x+=1.5){ const h = hit([x, y, N - 20], [x, y, N + 1]); if (h && h.what === "sign") r.sign++; }
+    r.clock = 0; for (let y=top - 10;y<=top - 1;y+=1.5) for (let x=-3;x<=3;x+=1.5){ const h = hit([x, y, -N + 20], [x, y, -N - 1]); if (h && h.what === "clock") r.clock++; }
+    const door = []; for (const y of [7, 11, 15]) for (let z=-7;z<=7;z+=3.5){ const h = hit([130, y, z], [0, y, z]); door.push(h ? h.at[0] : 0); } r.door = Math.max(...door) - Math.min(...door); // (flat glass between its mullions)
+    r.road = 0; for (let z=9;z<=15;z+=2) for (const y of [1, 3]) if (hit([W - 20, y, z], [W + .5, y, z])) r.road++;
+    const zs = [-33, -30, -27, -24, -21, -18, 21, 24, 27, 30, 33]; r.tops = ref ? ref.tops : zs.map(z => { for (let y=top + 2;y>5;y-=.25) if (hit([W - 20, y, z], [W + 25, y, z])) return y; return 0; });
+    r.above = zs.filter((z, i) => hit([W - 20, r.tops[i] + 1.9, z], [W + 25, r.tops[i] + 1.9, z])).length; return r; }, ref);
+  await open("plain"); const plain = await measure(), looks = quick ? ["temple", "concrete"] : ["brick", "timber", "deco", "decotower", "temple", "arcade", "concrete", "sheet", "fins", "glass", "veil", "grid", "pixels", "boca", "seventies", "exposed"], bad = {sign:[], clock:[], door:[], road:[], above:[]};
+  for (const look of looks){ await open(look); const m = await measure(plain);
+    if (m.sign < plain.sign*.9) bad.sign.push(look); if (m.clock < plain.clock*.9) bad.clock.push(look); if (m.door > .4) bad.door.push(look); if (m.road) bad.road.push(look); if (m.above) bad.above.push(look); }
+  const none = l => l.length ? "not on: " + l.join(", ") : `all ${looks.length} looks checked`;
+  check(plain.sign > 15 && !bad.sign.length, `a stand's name on its outside wall is in front of everything (${none(bad.sign)})`);
+  check(plain.clock > 8 && !bad.clock.length, `and so is a clock there (${none(bad.clock)})`);
+  check(plain.door < .4 && !bad.door.length, `nothing stands in front of a grand main entrance (${none(bad.door)})`);
+  check(!plain.road && !bad.road.length, `nothing hangs across a road that runs under a stand (${none(bad.road)})`);
+  check(!plain.above && !bad.above.length, `nothing sticks up above the lower ends of a stand (${none(bad.above)})`);
+  const colours = () => page.evaluate(N => { const all = new Set(); for (let y=8;y<30;y+=5) for (let x=-48;x<=48;x+=4){ const h = window.__gw.hit([x, y, N - 20], [x, y, N + 1]); if (h) all.add(h.colour); } return [...all]; }, plain.wall.N), club = {};
+  for (const look of ["pixels", "grid"]){ await open(look); const own = await colours(); await open(look, s => { s.stands.N.facade.accent = "#e07b00"; }); club[look] = [own.includes("#1f5fbf"), (await colours()).includes("#e07b00")]; }
+  check(Object.values(club).flat().every(Boolean), `the fading panels and the big diamonds are in the seat colour, or the accent colour once there is one (${JSON.stringify(club)})`);
+  await open("sheet", s => { s.stands.N.facade = {look:"sheet", accent:"#e07b00"}; });
+  const glow = () => page.evaluate(N => { for (let y=20;y<32;y+=.25){ const h = window.__gw.hit([3, y, N - 20], [3, y, N + 1]); if (h && h.colour === "#e07b00") return h.glow; } return -1; }, plain.wall.N);
+  const night = async () => { await page.evaluate(() => document.getElementById("nightBtn").click()); await page.waitForTimeout(100); await idle(); return glow(); }, day0 = await glow(), dark = await night(), day1 = await night();
+  check(day0 === 0 && dark > 0 && day1 === 0, `a stripe in an accent colour lights up at night and goes out again by day (${day0}, ${dark}, ${day1})`);
+  check(errors.length === 0, "no errors" + (errors.length ? `:\n        ${errors.join("\n        ")}` : ""));
+  await ctx.close();
+}
+
 await browser.close();
 server.close();
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");

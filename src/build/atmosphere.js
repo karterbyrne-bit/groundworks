@@ -239,7 +239,7 @@ function applyMood(){
     const warm = Math.max(0, Math.min(1, (22 - elD)/18)); sun.color.lerp(new THREE.Color(0xffa860), warm); hemi.color.lerp(new THREE.Color(0xffd2a8), warm*0.5);
     sun.intensity = lerp(LUX.sun, LUX.eveSun, warm); hemi.intensity = lerp(LUX.hemi, LUX.eveHemi, warm); scene.environmentIntensity = lerp(LUX.env, LUX.eveEnv, warm); }
   updateClocks();
-  M.lamp.emissiveIntensity = night ? 2.2 : 0.9; M.band.emissive.set(night ? 0xffc46b : 0x000000); M.band.emissiveIntensity = night ? 0.55 : 0;
+  M.lamp.emissiveIntensity = night ? 2.2 : 0.9; for (const k in M) if (/^band(?![a-z])/i.test(k)){ M[k].emissive.set(night ? 0xffc46b : 0x000000); M[k].emissiveIntensity = night ? 0.55 : 0; } // (and its copies in a chosen accent colour)
   M.board.emissiveIntensity = night ? 1.6 : 0.8; M.screen.emissiveIntensity = night ? 1.4 : 0.7;
   for (const m of [M.window, M.glaze]){ m.emissive.set(night ? 0xffc77a : 0x000000); m.emissiveIntensity = night ? 0.6 : 0; }
   if (night && S.scenery !== "model") realScenery(true);
