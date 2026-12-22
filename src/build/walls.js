@@ -97,11 +97,19 @@ function addClock(p, y, look, r){
   for (const [o, off] of [[back, 0], [face, .06]]){ o.position.set(p[0] + dir.x*off, y, p[1] + dir.z*off); o.lookAt(p[0] + dir.x*50, y, p[1] + dir.z*50); o.castShadow = true; o.userData.stadium = true; group.add(o); }
   updateClocks();
 }
-/* A stand clock high on the back wall, facing the street, just in front of whatever stands out from the wall there.
-   at(d): the point d out from the wall; top: the wall's height; reach: how far its dressing stands out (see dressWall). */
-function wallClock(at, top, reach){
-  const r = Math.max(1.8, Math.min(4, top*0.12)), y = top - r - 1.5; if (top <= 2*r + 4) return;
-  const R = r*1.13, d = Math.max(.4, reach(R, y - R, y + R) + .1); addClock(at(d), y, at(d + 60), r);
+/* A stand clock high on the back wall, facing the street, just in front of whatever stands out from the wall there. It
+   goes in the middle (mid, in metres along the wall), or beside the stand's name if there's one there: name is how far
+   along the middle of the name is, and half is half its width (0 for no name). It goes on the side where the wall is
+   taller. pieces: the wall piece by piece (see roadGaps); reach: how far its dressing stands out (see dressWall). */
+const clockSize = top => Math.max(1.8, Math.min(4, top*0.12));
+function wallClock(pieces, mid, closed, name, half, reach){
+  if (!pieces.length) return; const end = pieces[pieces.length-1], lo = pieces[0].at, hi = end.at + end.w;
+  const on = s => { if (closed) s = lo + (((s - lo) % (hi - lo)) + hi - lo) % (hi - lo); const p = pieces.find(q => s >= q.at - .01 && s <= q.at + q.w + .01); return p && {s, p, f:Math.max(0, Math.min(1, (s - p.at)/(p.w || 1)))}; };
+  const topAt = s => { const q = on(s); return q ? lerp(q.p.y0, q.p.y1, q.f) : 0; }, r = clockSize(topAt(mid)), R = r*1.13, gap = half + R + 1.5, room = s => closed ? s : Math.max(lo + R + .5, Math.min(hi - R - .5, s));
+  const away = closed ? Math.min(Math.abs(mid - name), hi - lo - Math.abs(mid - name)) : Math.abs(mid - name), low = s => Math.min(topAt(s - R*.8), topAt(s), topAt(s + R*.8));
+  let s = mid; if (half && away < gap){ const [a, b] = [room(name + gap), room(name - gap)]; s = low(b) > low(a) + .3 ? b : a; }
+  const q = on(s), top = s === mid ? topAt(mid) : low(s), y = top - r - 1.5; if (!q || top <= 2*r + 4) return;
+  const at = d => [0, 1].map(k => lerp(q.p.a[k], q.p.b[k], q.f) + q.p.n[k]*d), d = Math.max(.4, reach(q.s, R, y - R, y + R) + .1); addClock(at(d), y, at(d + 60), r);
 }
 const TALL_LOOKS = new Set(["sheet", "fins", "brick", "timber", "concrete", "glass", "veil", "grid", "exposed"]), ANY_HEIGHT = new Set(["boca", "seventies", "temple", "arcade", "decotower", "pixels"]);
 /* A wall's own material a shade darker or lighter, so big panels can vary. */
@@ -136,7 +144,8 @@ function dressWall(buf, look, wallKey, a, b, ya, yb, n, opt){
     for (const q of polys) for (let j=1;j<q.length-1;j++) buf(k).push(...q[0], ...q[j], ...q[j+1]); }
 }
 /* The stretches of a stand's outside wall with a road running under them, and how high each opening is. pieces: the wall
-   piece by piece, each {at: how far along it starts, w: its width, y0, y1: its height at each end, lift: how high up it starts}. */
+   piece by piece, each {at: how far along it starts, w: its width, y0, y1: its height at each end, lift: how high up it starts,
+   a, b: where its ends are on the ground, n: the way it faces}. */
 function roadGaps(pieces){
   const out = []; for (const p of pieces){ if (!(p.lift > 0)) continue; const last = out[out.length-1]; if (last && Math.abs(last.d1 - p.at) < .01){ last.d1 = p.at + p.w; last.y = Math.max(last.y, p.lift); } else out.push({d0:p.at, d1:p.at + p.w, y:p.lift}); } return out;
 }

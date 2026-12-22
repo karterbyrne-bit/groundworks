@@ -965,6 +965,12 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   const glow = () => page.evaluate(N => { for (let y=20;y<32;y+=.25){ const h = window.__gw.hit([3, y, N - 20], [3, y, N + 1]); if (h && h.colour === "#e07b00") return h.glow; } return -1; }, plain.wall.N);
   const night = async () => { await page.evaluate(() => document.getElementById("nightBtn").click()); await page.waitForTimeout(100); await idle(); return glow(); }, day0 = await glow(), dark = await night(), day1 = await night();
   check(day0 === 0 && dark > 0 && day1 === 0, `a stripe in an accent colour lights up at night and goes out again by day (${day0}, ${dark}, ${day1})`);
+  // a name and a clock on the same wall: where each is along it (lines 0.8 m apart), whatever the wall, with a long name, and over a main entrance
+  const along = () => page.evaluate(N => { const at = {sign:[], clock:[]}; for (const y of [24, 25.5, 27, 28.5, 30]) for (let x=-48;x<=48;x+=.8){ const h = window.__gw.hit([x, y, N - 20], [x, y, N + 1]); if (h && at[h.what]) at[h.what].push(x); } return Object.fromEntries(Object.entries(at).map(([k, l]) => [k, l.length ? [Math.min(...l), Math.max(...l)] : null])); }, plain.wall.N);
+  const beside = {}, both = (name, more) => s => Object.assign(s.stands.N.facade, {sign:name, clock:"wall", ...more});
+  for (const [what, look, change] of [...(quick ? ["plain", "temple"] : ["plain", "decotower", "temple", "concrete", "sheet", "boca"]).map(l => [l, l, both("STADIO")]), ["long name", "plain", both("THE GREAT NORTH ROAD STAND")], ["main entrance", "plain", both("STADIO", {mainEntrance:true})]]){
+    await open(look, change); const p = await along(); beside[what] = !!p.sign && !!p.clock && p.clock[1] - p.clock[0] > 5 && (p.clock[0] > p.sign[1] || p.clock[1] < p.sign[0]); }
+  check(Object.values(beside).every(Boolean), `a clock on the same wall as a stand's name goes beside it, not behind it (${Object.entries(beside).map(([k, ok]) => k + (ok ? "" : ": NOT")).join(", ")})`);
   check(errors.length === 0, "no errors" + (errors.length ? `:\n        ${errors.join("\n        ")}` : ""));
   await ctx.close();
 }
