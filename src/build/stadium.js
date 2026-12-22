@@ -215,7 +215,7 @@ function build(){
     const realCount = Math.max(0, ...profs.map(p => p.filter((x,k) => k >= st.drawFrom && !x.ghost).length));
     let vehOut = null, standWc = 0, standSeats = 0, standEvac = 0, standTop = 0, standBack = 0; const kinds = new Set(), segRecs = [], tierRecs = [], towerReqs = [];
     const wallBase = sty.wall === "concrete" ? "concrete" : sty.wall === "glassClad" ? "glassClad" : "clad_" + cfg.style;
-    const wallKey = textured(tint(wallBase, fac.colour), wallBase === "glassClad" ? null : LOOK_TEX[look]); // the wall's colour and real material
+    const wallKey = LOOK_OWN[look] && !fac.colour && look !== sty.look ? textured(LOOK_OWN[look], look === "timber" && look) : textured(tint(wallBase, fac.colour), wallBase === "glassClad" ? null : LOOK_TEX[look]); // the wall's colour and real material
     const pillarAt = marks(12), midI = (() => { let best = Math.floor(m/2), bd = Infinity; for (let i=0;i<m;i++){ const d = Math.abs(cum[i] - lenTotal/2); if (d < bd && profs[i].some(p => nRows(p) >= 1 && !p.ghost)){ bd = d; best = i; } } return best; })();
     /* Seat lettering on this stand: where the text is centred along the stand, and which way the reader's right is. */
     const ST = S.seatText || {}, lettered = !!(ST.text && ST.at === st.key);
@@ -509,7 +509,7 @@ function build(){
             if (bk > lb + .1) kinksOf(s, lb, bk).forEach((d1, q, D) => { if (!q) return; const d0 = D[q-1]; const e0 = pt(s,d0), e1 = pt(s,d1); quad(buf(wallKey), V(s,d0,base(s,d0)), V(s,d1,base(s,d1)), V(s,d1,soff(d1)), V(s,d0,soff(d0)));
               // the end of the stand under the tier is part of the building, so it wears the same façade as the back
               const tg0 = tangent(s), sg = s === 0 ? -1 : 1, nx0 = e1[1] - e0[1], nz0 = e0[0] - e1[0], nl0 = (Math.hypot(nx0, nz0) || 1)*Math.sign((nx0*tg0[0] + nz0*tg0[1])*sg || 1), out = [nx0/nl0, nz0/nl0];
-              if (look !== "plain" && !DRY && endOpen(s)) dressWall(buf, look, wallKey, pt(s,d0), pt(s,d1), soff(d0), soff(d1), out, {windows:fac.windows, winSize:fac.winSize, accent:fac.accent}); });
+              if (look !== "plain" && !DRY && endOpen(s)) dressWall(buf, look, wallKey, pt(s,d0), pt(s,d1), soff(d0), soff(d1), out, {end:true, windows:fac.windows, winSize:fac.winSize, accent:fac.accent}); });
             if (!p.lowerGhost && lb > p.front + .1){ const low = heightAt(profs[s].slice(0,k), p.front);
               quad(buf(wallKey), V(s,p.front,low + 1), V(s,lb,p.lowerBackH + 1.2), V(s,lb,soff(lb)), V(s,p.front,p.hF - 1.5)); }
           }
@@ -842,13 +842,13 @@ function build(){
         const g = pt(i, b + D + 1.4); grow(g[0], g[1]); } }
     /* The outside wall, dressed in the stand's look: windows, pilasters, bands, fins or glass. It runs along the roof's back
        edge where there is a roof, otherwise along the back of the top tier. */
-    const wallOpt = {windows:fac.windows, winSize:fac.winSize, street:fac.street != null ? fac.street : fac.concourse ? "glass" : "", accent:fac.accent};
+    const wallOpt = {windows:fac.windows, winSize:fac.winSize, street:fac.street != null ? fac.street : fac.concourse ? "glass" : "", accent:fac.accent, colour:fac.colour, hi:Math.max(...info.map((q, i) => q ? RRout && RRout[i] ? RRout[i].y(1) : q.top : 0))}, wAt = DRY ? [] : wallRun(info.map((q, i) => q && pt(i, roofOn && RRout && RRout[i] ? RRout[i].outer : q.back)), closed);
     if (!DRY) for (let i=0;i<segs;i++){ // (the behind-the-scenes rebuilds for fixes only need the numbers)
       const j1 = nx(i), x0 = info[i], x1 = info[j1]; if (!x0 || !x1) continue;
       const ra = RRout && RRout[i], rb = RRout && RRout[j1], roofed = roofOn && ra && rb;
       const d0 = roofed ? ra.outer : x0.back, d1 = roofed ? rb.outer : x1.back, y0 = roofed ? ra.y(1) : x0.top, y1 = roofed ? rb.y(1) : x1.top;
       const va = sliceDir(v[i], bend[i], d0), vb = sliceDir(v[j1], bend[j1], d1), nv = [va[0] + vb[0], va[1] + vb[1]], nl = Math.hypot(nv[0], nv[1]) || 1;
-      dressWall(buf, look, wallKey, pt(i, d0), pt(j1, d1), y0, y1, [nv[0]/nl, nv[1]/nl], Object.assign({along: cum[i], total: lenTotal, lift: Math.max(base(i, d0), base(j1, d1))}, wallOpt));
+      dressWall(buf, look, wallKey, pt(i, d0), pt(j1, d1), y0, y1, [nv[0]/nl, nv[1]/nl], Object.assign({na:va, nb:vb, along: wAt[i], span: wAt[i+1] - wAt[i], total: wAt[wAt.length-1], lift: Math.max(base(i, d0), base(j1, d1))}, wallOpt));
     } if (vehOut && !DRY) vehicleWayOut(buf, vehOut, info, RRout, roofOn, profs, sty.under, cum); // and on out through the back of the stand
     // the stadium's name (naming rights) goes along the main stand's roof front, unless that stand has lettering of its own
     const SP = sponsorsOf(), named = !fac.sign && SP.title && SP.onStand !== false && st.key === (lay === "bowl" ? "B" : lay === "ring" ? "R0" : "N");

@@ -292,33 +292,6 @@ let camera = persp;
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI*0.48; controls.autoRotateSpeed = 0.6;
 controls.addEventListener("change", redraw);
-/* Ambient occlusion: the soft darkening where surfaces meet (under roofs, in corners, where stands meet the ground) that
-   makes a stadium look solid. It's too heavy to draw on every frame, so it's drawn once, after the view has settled;
-   while you drag or spin the view is drawn as before, then sharpens up when you stop. Phones get a lighter version, and
-   lose it altogether if even that is too slow for them. */
-/* The frame is drawn as usual and the occlusion is then laid over it as a soft darkening, so colours (and the sky) look
-   exactly the same with it and without it. */
-const AO = (() => { try {
-  const gtao = new THREE.GTAOPass(scene, persp, 512, 512);
-  gtao.updateGtaoMaterial({radius: LIGHT ? 12 : 18, distanceExponent: 2, thickness: LIGHT ? 12 : 18, scale: 2.2, samples: LIGHT ? 8 : 16}); // metres: a stadium is big
-  gtao.updatePdMaterial({lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: LIGHT ? 4 : 6, rings: 2, samples: LIGHT ? 8 : 16});
-  gtao.output = THREE.GTAOPass.OUTPUT.Off; // works the occlusion out without drawing it
-  // the overlay: open surfaces (which come out a shade under white) are left alone, and the darkening is converted to
-  // its strength on the finished, sRGB picture (darkening light by half darkens the picture by about a quarter)
-  const overlay = new THREE.ShaderMaterial({uniforms: {tAO: {value: gtao.pdRenderTarget.texture}, strength: {value: LIGHT ? 0.8 : 1}},
-    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.0); }",
-    fragmentShader: "uniform sampler2D tAO; uniform float strength; varying vec2 vUv; void main(){ float a = clamp(texture2D(tAO, vUv).r/0.93, 0.0, 1.0); gl_FragColor = vec4(vec3(mix(1.0, pow(a, 0.7), strength)), 1.0); }",
-    transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor});
-  return {gtao, overlay, off: true, ms: 0, frames: 0}; // off in the live view, to keep it quick; Save as image still uses it
-} catch(e){ return null; } })();
-function drawAO(){
-  const g = AO.gtao; g.camera = camera;
-  renderer.render(scene, camera); const t0 = performance.now(); // time the shading pass alone
-  const see = []; scene.traverse(o => { if (o.userData.noAO && o.visible){ o.visible = false; see.push(o); } }); // glows and smoke cast no shading
-  g.render(renderer, null, null); for (const o of see) o.visible = true;
-  AO.overlay.uniforms.tAO.value = g.pdRenderTarget.texture; g._renderPass(renderer, AO.overlay, null); AO.frames++; // multiplied over the frame just drawn
-  AO.ms = performance.now() - t0; if (LIGHT && AO.ms > 140) AO.off = true; // too slow for this phone: leave it off
-}
 /* Light levels for a day match, the golden evening and a night match, kept in one place so the look can be tuned.
    They're physical units: the sun is about three times the old numbers, and floodlights don't fade with distance
    (the real ones are aimed and focused, so the far touchline is lit as well as the near one). At night the camera is
@@ -390,7 +363,7 @@ const M = {
   obsBad: new THREE.MeshBasicMaterial({color:0xe5322b, transparent:true, opacity:.8, side:THREE.DoubleSide, depthWrite:false}), // and badly
   bronze: std({color:0xb07e42, roughness:.34, metalness:.65}), stone: std({color:0xc9bfa8, roughness:.9}), // statues on their plinths
   archGlow: new THREE.MeshStandardMaterial({color:0x1a2230, emissive:0xd8e8ff, emissiveIntensity:2.4, roughness:.4}), // the arch's glow at night
-  window: std({color:0x34465a, roughness:.08, metalness:.75, envMapIntensity:1.2}), frame: std({color:0x2f3438, roughness:.5, metalness:.5}), trim: std({color:0xd9d2c2, roughness:.85}),
+  bocaBlue: std({color:0x1b3f91, roughness:.8}), bocaGold: std({color:0xf0b51c, roughness:.8}), muralRed: std({color:0xc4452f, roughness:.85}), muralGreen: std({color:0x3f8f6b, roughness:.85}), marble: std({color:0xe9e3d3, roughness:.8}), glulam: std({color:0xc08a4e, roughness:.7}), clubPanel: std({color:0xb0302a, roughness:.5, metalness:.2}), glaze: std({color:0xa9cbe0, roughness:.15, metalness:.2, envMapIntensity:1.2}), window: std({color:0x34465a, roughness:.08, metalness:.75, envMapIntensity:1.2}), frame: std({color:0x2f3438, roughness:.5, metalness:.5}), trim: std({color:0xd9d2c2, roughness:.85}),
   canvas: new THREE.MeshStandardMaterial({color:0x2e5fa8, roughness:.8}),
   rope: new THREE.MeshStandardMaterial({color:0xf2f2f2, roughness:.5}),
   dark: new THREE.MeshStandardMaterial({color:0x1d2124, roughness:.6}),

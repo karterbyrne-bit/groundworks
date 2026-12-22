@@ -3,6 +3,7 @@
 // Run: npm install   (once)   then   npm run build
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
 import { transformSync, buildSync } from "esbuild";
+import { minify } from "terser";
 import { groundPages } from "./grounds/pages.mjs";
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -24,9 +25,8 @@ const boot = src("boot.js");
 // three.js only ships as modules now, so its core and the orbit controls are bundled into one plain script that sets
 // window.THREE, which the app's code uses. Only the parts the app names (THREE.Something anywhere in its files) are
 // kept, which leaves out most of the library; the list is worked out here, so there's nothing to keep up to date.
-// Add-ons (camera controls, post-processing) live in their own files; any of these the app names is bundled too.
-const ADDONS = {OrbitControls:"controls/OrbitControls.js", EffectComposer:"postprocessing/EffectComposer.js", RenderPass:"postprocessing/RenderPass.js",
-  GTAOPass:"postprocessing/GTAOPass.js", OutputPass:"postprocessing/OutputPass.js"};
+// Add-ons (camera controls) live in their own files; any of these the app names is bundled too.
+const ADDONS = {OrbitControls:"controls/OrbitControls.js"};
 const named = [...new Set(FILES.map(src).join("\n").match(/\bTHREE\.[A-Za-z0-9_]+/g).map(n => n.slice(6)))].sort();
 const used = named.filter(n => !ADDONS[n]), addons = named.filter(n => ADDONS[n]);
 const three = buildSync({
@@ -58,7 +58,8 @@ const fontCss = FONTS.flatMap(([family, pkg, weights]) => weights.map(w => {
 })).join("\n");
 
 const min = (code, loader) => dev ? code : transformSync(code, { minify: true, target: "es2019", loader }).code;
-const outJs = min(js, "js");
+// the app's own code is squeezed again by terser, which gets it about 3% smaller than esbuild does alone
+const outJs = dev ? js : (await minify(min(js, "js"), {ecma: 2019, compress: {passes: 2}, format: {ecma: 2019}})).code;
 const outBoot = min(boot, "js");
 const outCss = min(css, "css");
 const outBody = dev ? body : body.replace(/\n\s+/g, "\n");

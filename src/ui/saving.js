@@ -130,11 +130,11 @@ $("shareBtn").addEventListener("click", async () => {
   catch(e) { prompt("Copy this link to share your stadium:", url); } // (the browser wouldn't copy it for us)
 });
 /* Save as image: a clean picture of the 3D view (none of the buttons over it), at least 1600 pixels wide and drawn at the
-   best settings, big soft shadows and ambient occlusion, even on a phone, with a caption bar along the bottom. */
+   best settings, big soft shadows, even on a phone, with a caption bar along the bottom. */
 /* One frame of the 3D view at w x h, drawn on g. With a pose ({p, t}) it's taken from there with the normal camera, and
    the view on screen is put back afterwards. */
 function renderShot(g, w, h, pose){
-  const keep = {pr:renderer.getPixelRatio(), map:sun.shadow.mapSize.clone(), radius:sun.shadow.radius, ol:ortho.left, or:ortho.right, aoOff:AO && AO.off,
+  const keep = {pr:renderer.getPixelRatio(), map:sun.shadow.mapSize.clone(), radius:sun.shadow.radius, ol:ortho.left, or:ortho.right,
     cam:camera, p:persp.position.clone(), q:persp.quaternion.clone(), fov:persp.fov, handles:group.children.filter(m => m.userData.handle && m.visible)};
   const freshShadows = () => { if (sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } renderer.shadowMap.needsUpdate = true; };
   try {
@@ -143,13 +143,13 @@ function renderShot(g, w, h, pose){
     renderer.setPixelRatio(1); renderer.setSize(w, h, false); persp.aspect = w/h; persp.updateProjectionMatrix();
     const oh = (ortho.top - ortho.bottom)/2; ortho.left = -oh*w/h; ortho.right = oh*w/h; ortho.updateProjectionMatrix();
     sun.shadow.mapSize.set(4096, 4096); sun.shadow.radius = 4; freshShadows();
-    if (AO && camera === persp){ AO.gtao.setSize(w, h); drawAO(); } else renderer.render(scene, camera);
+    renderer.render(scene, camera);
     g.drawImage(renderer.domElement, 0, 0, w, h); // straight after drawing, while the picture is still there to copy
   } finally {
     keep.handles.forEach(m => { m.visible = true; });
     if (pose){ camera = keep.cam; persp.position.copy(keep.p); persp.quaternion.copy(keep.q); persp.fov = keep.fov; persp.updateProjectionMatrix(); }
     renderer.setPixelRatio(keep.pr); sun.shadow.mapSize.copy(keep.map); sun.shadow.radius = keep.radius; freshShadows();
-    ortho.left = keep.ol; ortho.right = keep.or; ortho.updateProjectionMatrix(); if (AO) AO.off = keep.aoOff; resize(); invalidate(); }
+    ortho.left = keep.ol; ortho.right = keep.or; ortho.updateProjectionMatrix(); resize(); invalidate(); }
 }
 async function stadiumImage(){
   const vw = view.clientWidth || 1200, vh = view.clientHeight || 800, w = Math.max(1600, Math.round(vw*renderer.getPixelRatio())), h = Math.round(w*vh/vw);
