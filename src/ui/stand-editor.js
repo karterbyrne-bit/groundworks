@@ -140,7 +140,7 @@ const pct = v => Math.round(v*100) + "%";
 const lower = k => SIDE_NAMES[k].toLowerCase();
 function cornerSummary(c){
   const P = cornerPlan(c), A = S.stands[c.a], B = S.stands[c.b], bits = [];
-  if (P.to){ const [r, t2] = P.to === "a" ? [c.a, c.b] : [c.b, c.a]; return `The ${lower(r)} runs straight on past the pitch to the back of the ${lower(t2)}, which tucks in against it.`; }
+  if (P.cut) return `Both stands run on past the pitch, with their front corners clipped to fit and ${P.cut === "gap" ? "an emergency way out" : "a barrier"} between them. Set how far under each stand's Length.`;
   if (P.ra > 0) bits.push(`The ${lower(c.a)} runs ${Math.round(P.ra)} m past the pitch into it.`);
   if (P.rb > 0) bits.push(`The ${lower(c.b)} runs ${Math.round(P.rb)} m past the pitch into it.`);
   if (P.wa > 0) bits.push(`The ${lower(c.a)} wraps ${pct(P.wa)} of the way round.`);
@@ -153,15 +153,14 @@ function cornerSummary(c){
 /* The corner controls: what's in each corner (open, filled by the stands meeting, or a corner stand of its own), and
    where the stands meet. They set the two stands' wraps, the same as each stand's Length controls do. */
 const rsrc = c => [S.stands[c.a], S.stands[c.b]].find(x => x.tiers.length && x.roof.shape !== "none"); // the stand a corner stand's roof copies
-function cornerHow(c, P){ return P.to ? "run:" + (P.to === "a" ? c.a : c.b) : P.meet || (!P.gap && (P.wa > 0 || P.wb > 0)) ? "fill" : P.stand || (P.gap && S.corners[c.key].mode === "stand") ? "stand" : P.wa || P.wb || P.ra > 0 || P.rb > 0 ? "part" : "open"; }
+function cornerHow(c, P){ return P.cut ? P.cut : P.meet || (!P.gap && (P.wa > 0 || P.wb > 0)) ? "fill" : P.stand || (P.gap && S.corners[c.key].mode === "stand") ? "stand" : P.wa || P.wb || P.ra > 0 || P.rb > 0 ? "part" : "open"; }
 const meetText = (c, v) => v <= .02 ? "at the " + lower(c.a) : v >= .98 ? "at the " + lower(c.b) : pct(v) + " across";
-/* A copied corner where one stand runs on: the same kind of stand (a side or an end) runs on in the new corner. */
-function runAs(k, d){ if (k) S.corners[d.key].run = [d.a, d.b].find(x => "NS".includes(x) === "NS".includes(k)); }
 function setCorner(c, how){
   const A = S.stands[c.a], B = S.stands[c.b], ta = A.tiers.length > 0, tb = B.tiers.length > 0;
-  A.run1 = Math.min(0, A.run1 || 0); B.run0 = Math.min(0, B.run0 || 0); // nothing pushes straight in any more
-  delete S.corners[c.key].run;
-  if (how.startsWith("run:")){ S.corners[c.key].run = how.slice(4); A.wrap1 = B.wrap0 = 0; return true; } // one runs on to the other's back
+  const run = [A.run1, B.run0], was = cornerPlan(c).cut; A.run1 = Math.min(0, A.run1 || 0); B.run0 = Math.min(0, B.run0 || 0); // nothing pushes straight in any more
+  delete S.corners[c.key].cut;
+  if (CUT_GAP[how]){ const far = k => "NS".includes(k) ? 16 : 8;
+    Object.assign(S.corners[c.key], {cut:how, mode:"open"}); A.wrap1 = B.wrap0 = 0; A.run1 = was && run[0] > 0 ? run[0] : far(c.a); B.run0 = was && run[1] > 0 ? run[1] : far(c.b); return true; }
   if (how === "fill"){ if (!ta && !tb){ flash("<b>There's no stand either side of this corner yet.</b> Give one some tiers first."); return false; }
     A.wrap1 = ta ? (tb ? .5 : 1) : 0; B.wrap0 = tb ? (ta ? .5 : 1) : 0; }
   else { A.wrap1 = 0; B.wrap0 = 0; S.corners[c.key].mode = how === "stand" ? "stand" : "open";
@@ -172,7 +171,7 @@ function setCorner(c, how){
 function endControls(cfg, s, e){
   const ck = SIDE_ENDS[s][e], c = CORNERS.find(x => x.key === ck), other = c.a === s ? c.b : c.a, P = cornerPlan(c), mine = c.a === s ? {w:P.wa, r:P.ra} : {w:P.wb, r:P.rb};
   const want = {w:+cfg["wrap" + e] || 0, r:+cfg["run" + e] || 0}, stands = layoutOf() === "stands";
-  if (P.to) return `<div class="tier-h"><span>Towards the ${lower(other)}</span></div><p class="hint">${(P.to === "a") === (c.a === s) ? `It runs straight on to the back of the ${lower(other)}.` : `The ${lower(other)} runs on past this end, so it tucks in against it.`} Change it under Corners.</p>`;
+  if (P.cut) return `<div class="tier-h"><span>Towards the ${lower(other)}</span></div>${pair("Runs past the pitch", "run" + e, Math.max(0, want.r), 0, 40, 1, "m")}<p class="hint">Its front corner is clipped to pass the ${lower(other)}. Change that under Corners.</p>`;
   let note = "";
   if (want.w > 0.005 && mine.w < 0.005) note = `The ${lower(other)} already has this corner, so this end stops at the pitch.`;
   else if (want.w > mine.w + 0.01) note = `It meets the ${lower(other)}, ${pct(mine.w)} of the way round.`;
@@ -194,9 +193,9 @@ function renderEditor(){
       ${CORNERS.map(c => { const cc = S.corners[c.key], P = cornerPlan(c), how = cornerHow(c, P), both = S.stands[c.a].tiers.length > 0 && S.stands[c.b].tiers.length > 0;
         return `<div class="cornerbox"><div class="tier-h"><span>${c.name}</span></div>
         <div class="row"><label>Corner</label><select data-cmode="${c.key}" aria-label="${c.name}">
-          ${[["open","Open"],["fill","Filled by the stands"],["stand","Its own corner stand"]].concat(both && layoutOf() === "stands" ? [c.a, c.b].map(k => ["run:" + k, `The ${lower(k)} runs on past it`]) : [], how === "part" ? [["part","Part way (set under each stand's Length)"]] : []).map(([v,l]) => `<option value="${v}"${how === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
-        <div class="row"><label>Shape</label><select data-cshape="${c.key}" aria-label="Shape of the ${c.name.toLowerCase()}">${[["", `Same as the rest (${{curved:"curved", angled:"angled", square:"right angle"}[S.cornerShape || "curved"]})`], ["curved","Curved"], ["angled","Angled"], ["square","Right angle"]].map(([v, l]) => `<option value="${v}"${(cc.shape || "") === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
-        ${layoutOf() !== "stands" && (cc.shape || S.cornerShape) !== "square" ? `<div class="row"><label>Curve size</label><output>${cc.r >= 0 ? cc.r : S.corner} m</output>
+          ${[["open","Open"],["fill","Filled by the stands"],["stand","Its own corner stand"]].concat(both && layoutOf() === "stands" ? [["gap","Both run on, gap between"], ["barrier","Both run on, barrier between"]] : [], how === "part" ? [["part","Part way (set under each stand's Length)"]] : []).map(([v,l]) => `<option value="${v}"${how === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+        ${CUT_GAP[how] ? "" : `<div class="row"><label>Shape</label><select data-cshape="${c.key}" aria-label="Shape of the ${c.name.toLowerCase()}">${[["", `Same as the rest (${{curved:"curved", angled:"angled", square:"right angle"}[S.cornerShape || "curved"]})`], ["curved","Curved"], ["angled","Angled"], ["square","Right angle"]].map(([v, l]) => `<option value="${v}"${(cc.shape || "") === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>`}
+        ${!CUT_GAP[how] && layoutOf() !== "stands" && (cc.shape || S.cornerShape) !== "square" ? `<div class="row"><label>Curve size</label><output>${cc.r >= 0 ? cc.r : S.corner} m</output>
           <input type="range" data-cr="${c.key}" min="0" max="40" step="1" value="${cc.r >= 0 ? cc.r : S.corner}" aria-label="Curve size of the ${c.name.toLowerCase()}"></div>` : ""}
         ${how === "fill" && both ? `<div class="row"><label>Where they meet</label><output>${meetText(c, P.wa)}</output>
           <input type="range" data-cmeet="${c.key}" min="0" max="100" step="5" value="${Math.round(P.wa*100)}" aria-label="Where the stands meet in ${c.name}"></div>` : ""}
@@ -393,7 +392,7 @@ $("editor").addEventListener("click", e => {
     S.bowl.removed = gone; renderEditor(); changed(); return; }
   const b = e.target.closest("[data-act]"); if (!b) { if (e.target.id === "allCorners"){ // the first corner's set-up, stand by stand, in all four
       const v = clone(S.corners.NE), N0 = S.stands.N, E0 = S.stands.E, wa = N0.wrap1 || 0, wb = E0.wrap0 || 0, ra = N0.run1 || 0, rb = E0.run0 || 0;
-      for (const c of CORNERS){ S.corners[c.key] = clone(v); runAs(v.run, c); Object.assign(S.stands[c.a], {wrap1:wa, run1:ra}); Object.assign(S.stands[c.b], {wrap0:wb, run0:rb}); }
+      for (const c of CORNERS){ S.corners[c.key] = clone(v); const sw = v.cut && "EW".includes(c.a); Object.assign(S.stands[c.a], {wrap1:wa, run1:sw ? rb : ra}); Object.assign(S.stands[c.b], {wrap0:wb, run0:sw ? ra : rb}); }
       renderEditor(); changed(); } return; }
   const act = b.dataset.act, cfg = cfgForTab(), arr = tiersEditable();
   const say = m => flash(m);
@@ -421,7 +420,7 @@ $("editor").addEventListener("click", e => {
   if (act === "copyCorner"){ const c = CORNERS.find(x => x.key === b.dataset.from), d = CORNERS.find(x => x.key === b.dataset.to), X = [c.a, c.b].find(x => x === d.a || x === d.b);
     const end = (q, k) => k === q.a ? 1 : 0, get = (q, k) => ({w:S.stands[k]["wrap" + end(q, k)] || 0, r:S.stands[k]["run" + end(q, k)] || 0}); // mirrored across the stand they share
     const sh = get(c, X), ot = get(c, X === c.a ? c.b : c.a), put = (k, v) => Object.assign(S.stands[k], {["wrap" + end(d, k)]:v.w, ["run" + end(d, k)]:v.r});
-    S.corners[d.key] = clone(S.corners[c.key]); runAs(S.corners[c.key].run, d); put(X, sh); put(X === d.a ? d.b : d.a, ot); flash(`<b>Copied</b> to the ${d.name.toLowerCase()}.`, UNDO); }
+    S.corners[d.key] = clone(S.corners[c.key]); put(X, sh); put(X === d.a ? d.b : d.a, ot); flash(`<b>Copied</b> to the ${d.name.toLowerCase()}.`, UNDO); }
   if (act === "seeOutside"){ goCam("exterior"); return; }
   if (act === "saveStand"){ const nm = cleanName($("standName").value || "").trim() || "My stand " + (readStands().length + 1), list = readStands();
     const keep = clone(cfg); for (const k of ["dist","run0","run1","wrap0","wrap1","name","share","removed","varyRows"]) delete keep[k];

@@ -3,17 +3,16 @@ let LAST = null, LAST_REGIONS = [], tab = "N";
 /* Who gets a corner. Each stand says how far it wraps round into the corner at each end (0 to 1) and, with separate
    stands, how far its straight runs past the pitch there. Only one stand can push straight into a corner, and a stand can't
    run into another's wrap; two wraps that overlap meet in proportion. Whatever is left between them is the corner's gap:
-   left open, or given a corner stand of its own. Or, set under Corners (to: "a" or "b"), one stand runs straight on past the
-   pitch to the back of the other, which tucks in against its front: a square corner filled the Villa Park way. */
+   left open, or given a corner stand of its own. Or, set under Corners (cut), both stands run on past the pitch, the way
+   Anfield's do, with their front corners clipped to pass each other: a narrow gap between them, or just a barrier (see clippedEnds). */
 function cornerPlan(c){
   const lay = layoutOf(), A = S.stands[c.a], B = S.stands[c.b], on = st => !!(st && st.tiers.length);
   const w = v => Math.max(0, Math.min(1, +v || 0));
   const cc = S.corners[c.key] || {};
-  let wa = on(A) ? w(A.wrap1) : 0, wb = on(B) ? w(B.wrap0) : 0, ra = 0, rb = 0, to = null;
+  let wa = on(A) ? w(A.wrap1) : 0, wb = on(B) ? w(B.wrap0) : 0, ra = 0, rb = 0; const cut = lay === "stands" && on(A) && on(B) && CUT_GAP[cc.cut] ? cc.cut : null;
   if (lay === "stands"){
     ra = on(A) && !wa ? +A.run1 || 0 : 0; rb = on(B) && !wb ? +B.run0 || 0 : 0;
-    // set under Corners: one stand runs straight on to the other's back and the other tucks in against it (the build works out how far)
-    if (on(A) && on(B) && (cc.run === c.a || cc.run === c.b)){ to = cc.run === c.a ? "a" : "b"; wa = wb = 0; ra = to === "a" ? 1 : 0; rb = to === "b" ? 1 : 0; }
+    if (cut) wa = wb = ra = rb = 0;
     if (ra > 0){ wb = 0; rb = Math.min(rb, 0); }          // the first stand runs straight into the corner: the other stops at the pitch
     else if (wa > 0) rb = Math.min(rb, 0);                // it wraps in: the other can wrap to meet it, but not push straight in
     else if (rb > 0) ra = Math.min(ra, 0);
@@ -22,8 +21,23 @@ function cornerPlan(c){
   if (wa + wb > 1){ const t = wa + wb; wa /= t; wb /= t; meet = true; }
   else if (wa + wb > 0.97 && wa > 0 && wb > 0) meet = true;
   const lo = wa, hi = 1 - wb;
-  const gap = !meet && hi - lo > 0.04 && ra <= 0 && rb <= 0 ? [lo, hi] : null;
-  return {wa, wb, ra, rb, meet, gap, to, stand: !!(gap && cc.mode === "stand" && S.cornerCustom.length)};
+  const gap = !cut && !meet && hi - lo > 0.04 && ra <= 0 && rb <= 0 ? [lo, hi] : null;
+  return {wa, wb, ra, rb, meet, gap, cut, stand: !!(gap && cc.mode === "stand" && S.cornerCustom.length)};
+}
+/* The shape of a stand that runs on past the pitch at an end where the next one does too (Anfield's stands, from above): its
+   front corner is clipped on the diagonal so the two pass each other, then it has a square end, and a side stand's back
+   corner is trimmed off. The rows and gangways stay straight, and are simply cut off at that outline.
+   axis: the way the stand runs; lo, hi: its two ends, each {at: where the clip starts at the front row, run: how far past that
+   the square end is, trim} or null for a plain end; front, back: the distances of its first and last rows.
+   Returns the bend each slice is given (see slicePt): clip(d) is its point at distance d, off(d) whether it's been cut off there. */
+const CUT_GAP = {gap:2.1, barrier:.12};
+function clippedEnds(axis, n, lo, hi, front, back){
+  if (!lo && !hi) return null;
+  const lim = (e, d) => e ? Math.min(e.at + Math.min(d - front, e.run), e.at + e.run - Math.max(0, d - (back - e.trim))) : 1e9;
+  const kinks = [front, back, ...[lo, hi].flatMap(e => e ? [front + e.run, back - e.trim] : [])].sort((a, b) => a - b);
+  let i = 0;
+  return (o, v) => { const u = o[0]*axis[0] + o[1]*axis[1], k = i++, L = d => -lim(lo, d) + k*.004, H = d => lim(hi, d) - (n - 1 - k)*.004; // (a hair apart, so cut slices keep their order)
+    return {kinks, clip: d => { const s = Math.max(L(d), Math.min(H(d), u)) - u; return [o[0] + d*v[0] + s*axis[0], o[1] + d*v[1] + s*axis[1]]; }, off: d => u < L(d) + .75 || u > H(d) - .75}; };
 }
 /* How far round a rounded corner of the bowl (as a share of the corner) a stand on top must carry on for its front, d
    out from the play, to reach the end of the pitch: the corner's curve starts r short of the pitch's end, so without
@@ -150,11 +164,11 @@ function ovalBend(o, v, b, A, B){
   return {b, P:[x, z], w:[nx*k, nz*k]};
 }
 // a point d along a slice, bent or not; the slice's direction there; how far along a slice a point sits; where a slice meets a line (hit(o, v))
-const slicePt = (o, v, bd, d) => bd && d > bd.b ? [bd.P[0] + (d - bd.b)*bd.w[0], bd.P[1] + (d - bd.b)*bd.w[1]] : [o[0] + d*v[0], o[1] + d*v[1]];
+const slicePt = (o, v, bd, d) => bd && bd.clip ? bd.clip(d) : bd && d > bd.b ? [bd.P[0] + (d - bd.b)*bd.w[0], bd.P[1] + (d - bd.b)*bd.w[1]] : [o[0] + d*v[0], o[1] + d*v[1]];
 const sliceDir = (v, bd, d) => bd && d > bd.b ? bd.w : v;
 const sliceQ = (o, v, bd, x, z) => { const q = ((x - o[0])*v[0] + (z - o[1])*v[1])/(v[0]*v[0] + v[1]*v[1] || 1);
   return bd && q > bd.b ? bd.b + ((x - bd.P[0])*bd.w[0] + (z - bd.P[1])*bd.w[1])/(bd.w[0]*bd.w[0] + bd.w[1]*bd.w[1] || 1) : q; };
-const sliceHit = (hit, o, v, bd) => { const t = hit(o, v); if (!bd || t == null || t <= bd.b) return t; const u = hit(bd.P, bd.w); return u == null ? t : bd.b + u; };
+const sliceHit = (hit, o, v, bd) => { const t = hit(o, v); if (!bd || bd.clip || t == null || t <= bd.b) return t; const u = hit(bd.P, bd.w); return u == null ? t : bd.b + u; };
 /* The same for a rectangle with softly rounded corners, half-sizes A by B (a squarish superellipse), for a roof like San
    Siro's: how far along v from o (inside it) to its edge. */
 function rectHit(o, v, A, B){

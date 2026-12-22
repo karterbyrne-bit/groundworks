@@ -322,13 +322,23 @@ function bankCrest(pr, lim = Infinity){
    comes down below that top tier, so it doesn't cut across the seats of a tier below, or of a bowl carrying on round the corner. */
 function roofEndScreens(RR, info, V, buf, key){
   const live = []; for (let i=0;i<RR.length;i++) if (RR[i] && info[i]) live.push(i); if (!live.length) return;
-  const g = buf("glassClad"), K = 8;
+  const g = buf("glassClad"), K = CORNERS.some(c => cornerPlan(c).cut) ? 40 : 8;
   for (const [e, i] of [[0, live[0]], [1, live[live.length-1]]]){ if (e === 1 && live.length === 1) break; if (standJoinedAt(key, e)) continue; // where it joins its neighbour, the seats carry on: no screen
     const a = RR[i], x = info[i], tiers = (x.prof || []).filter(p => !p.ghost && nRows(p) >= 1); if (!tiers.length) continue;
     const tt = tiers[tiers.length-1], d0 = Math.max(a.inner, tt.front), sp = a.outer - d0; if (sp < 1) continue;
     const y = d => a.y((d - a.inner)/Math.max(1e-6, a.outer - a.inner)), seat = d => heightAt([tt], Math.min(d, tt.front + nRows(tt)*tt.T - 1e-3));
     const h = d => Math.min(y(d) - .2, seat(d));
     for (let k=0;k<K;k++){ const da = d0 + sp*k/K, db = d0 + sp*(k+1)/K; quad(g, V(i,da,h(da)), V(i,db,h(db)), V(i,db,y(db) - .2), V(i,da,y(da) - .2)); } }
+}
+/* The way out between two stands that both run on past the pitch: a paved path from the pitch, along the gap between their
+   clipped corners and out behind them, with a green emergency gate at the pitch end. q: where the stands' fronts would cross;
+   far: how far the gap runs back. */
+function gapRoute(buf, q, far){
+  const k = Math.SQRT1_2, dir = [Math.sign(q[0])*k, Math.sign(q[1])*k], hw = 1.15, at = (d, w, y) => [q[0] + dir[0]*d - dir[1]*w, y, q[1] + dir[1]*d + dir[0]*w];
+  quad(buf("aisle"), at(-1.2, -hw, .05), at(-1.2, hw, .05), at(far*1.42 + 9, hw, .05), at(far*1.42 + 9, -hw, .05));
+  for (const w of [-hw, hw]) bar(buf("emerg"), at(0, w, 0), at(0, w, 2.3), .14);
+  bar(buf("emerg"), at(0, -hw, 2.3), at(0, hw, 2.3), .14);
+  for (const y of [.35, .75, 1.15]) bar(buf("steel"), at(0, -hw, y), at(0, hw, y), .06);
 }
 /* Whether a side stand's end (0 at the start of its run, 1 at the end) joins up with the next stand: it wraps round the
    corner into it, the next one wraps round to meet it, or a corner stand fills the corner between them. */
