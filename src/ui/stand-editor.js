@@ -32,6 +32,10 @@ function renderTabs(){
   items.push(["C","Corners", CORNERS.filter(c => { const P = cornerPlan(c); return P.wa || P.wb || P.ra > 0 || P.rb > 0 || P.stand; }).length + "/4"]);
   el.innerHTML = items.map(([k,label,n]) => `<button role="tab" aria-selected="${tab===k}" data-tab="${k}">${label}<span class="n">${n}</span></button>`).join("");
 }
+/* A typed number, kept within its box's own limits: a slip like 5000 rows would leave the app grinding away for good. Rows can
+   be typed past their slider, up to the most a share link takes. */
+const typed = el => { const p = el.dataset.p || "", hi = /(^|\.)rows(End)?$/.test(p) ? MAX_ROWS : /endRows$/.test(p) || el.max === "" ? Infinity : +el.max; // (endRows is measured against the tier's rows as they are now)
+  return Math.max(el.min === "" ? -Infinity : +el.min, Math.min(hi, +el.value)); };
 /* A slider paired with an exact number box, both bound to the same setting path. */
 const pair = (label, p, val, min, max, step, unit, note) => `<div class="row pair"><label for="pp-${p.replace(/\./g,"-")}">${label}</label>
   <span class="num"><input type="number" data-p="${p}" value="${+(+val).toFixed(2)}" min="${min}" max="${max}" step="${step}" aria-label="${label}"> ${unit}</span>
@@ -349,7 +353,7 @@ $("editor").addEventListener("input", e => {
   }
   if (el.type === "color"){ if (p.startsWith("gr.")) groundRoofOf()[p.slice(3)] = el.value; else setPath(targetObj(), p, el.value); changed(false, true); return; }
   if (el.type === "text"){ const had = !!getPath(targetObj(), p); setPath(targetObj(), p, el.value.replace(/[<>"'`\\]/g, "").slice(0, 30)); if (had !== !!el.value) renderEditorKeepFocus(el); changed(false, true); return; }
-  const v = +el.value; if (!isFinite(v)) return;
+  const v = typed(el); if (!isFinite(v)) return;
   setPath(targetObj(), p, p.includes(".sideRows.") ? clamp(Math.round(v), 0, 120) : el.type === "number" && p.endsWith("rows") ? Math.max(1, Math.round(v)) : v);
   $("editor").querySelectorAll(`[data-p="${p}"]`).forEach(o => { if (o !== el) o.value = el.value; });
   if ((p.endsWith(".taper") && v > 0 || p.endsWith(".endRows") && v < getPath(targetObj(), p.replace(/endRows$/, "rows"))) && tab !== "B"){ const rf = targetObj().roof; if (rf && rf.level !== false){ rf.level = false; const cb = $("editor").querySelector('[data-p="roof.level"]'); if (cb) cb.checked = false; } } // a stand's tier curving down takes its roof (and back) down with it
@@ -357,7 +361,7 @@ $("editor").addEventListener("input", e => {
   refreshOutputs(); changed(false, el.type === "range");
 });
 $("editor").addEventListener("change", e => {
-  const el = e.target;
+  const el = e.target; if (el.type === "number") el.value = typed(el); // (the box shows what was really used)
   if (el.id === "standPre" && el.value){ const [kind, key] = el.value.split(":"), from = kind === "p" ? STAND_PRESETS[key] && STAND_PRESETS[key].cfg() : (readStands()[+key] || {}).cfg;
     if (from){ applyStandCfg(clone(from)); flash(`<b>${esc(kind === "p" ? STAND_PRESETS[key].label : readStands()[+key].name)}.</b> ${kind === "p" ? esc(STAND_PRESETS[key].note) : ""}`, UNDO); } return; }
   if (el.dataset.wrap){ renderEditor(); return; } // runs and notes depend on how far it wraps
@@ -428,8 +432,8 @@ $("editor").addEventListener("click", e => {
   if (act === "seeOutside"){ goCam("exterior"); return; }
   if (act === "saveStand"){ const nm = cleanName($("standName").value || "").trim() || "My stand " + (readStands().length + 1), list = readStands();
     const keep = clone(cfg); for (const k of ["dist","run0","run1","wrap0","wrap1","name","share","removed","varyRows"]) delete keep[k];
-    list.unshift({name:nm, cfg:keep}); writeStands(list.slice(0, 40)); flash(`<b>Saved “${esc(nm)}”</b> to your stands. Pick it from <b>Start this stand from</b> on any stand, in any design.`); renderEditor(); return; }
-  if (act === "delStand"){ const list = readStands(), gone = list.splice(+b.dataset.i, 1)[0]; writeStands(list);
+    list.unshift({name:nm, cfg:keep}); if (!writeStands(list.slice(0, 40))) return; flash(`<b>Saved “${esc(nm)}”</b> to your stands. Pick it from <b>Start this stand from</b> on any stand, in any design.`); renderEditor(); return; }
+  if (act === "delStand"){ const list = readStands(), gone = list.splice(+b.dataset.i, 1)[0]; if (!writeStands(list)) return;
     flash(`<b>Deleted “${esc(gone ? gone.name : "")}”.</b>`, {label:"Undo", run:() => { const l2 = readStands(); l2.splice(+b.dataset.i, 0, gone); writeStands(l2); renderEditor(); }}); renderEditor(); return; }
   if (act === "copy"){ clipboard = clone(cfg); say("<b>Copied.</b> Pick another stand and paste."); renderEditor(); return; }
   if (act === "paste" && clipboard){ const c2 = withoutPlace(clipboard); if (isHybrid() && tab === "B") c2.tiers = c2.tiers.slice(0,1); Object.assign(cfg, c2); }
@@ -468,11 +472,11 @@ $("groundRoof").addEventListener("input", e => { const el = e.target, p = el.dat
   const key = p.slice(3), gr = groundRoofOf();
   if (el.type === "checkbox"){ gr[key] = el.checked; changed(); return; }
   if (el.type === "color"){ gr[key] = el.value; changed(false, true); return; }
-  const v = +el.value; if (!isFinite(v)) return;
+  const v = typed(el); if (!isFinite(v)) return;
   gr[key] = key === "curve" || key === "opening" ? v/100 : v;
   $("groundRoof").querySelectorAll(`[data-p="${p}"]`).forEach(o => { if (o !== el) o.value = el.value; });
   changed(false, el.type === "range"); });
-$("groundRoof").addEventListener("change", e => { const el = e.target; if (el.tagName !== "SELECT" || !el.dataset.p) return;
+$("groundRoof").addEventListener("change", e => { const el = e.target; if (el.type === "number") el.value = typed(el); if (el.tagName !== "SELECT" || !el.dataset.p) return;
   const key = el.dataset.p.slice(3); if (key === "famous"){ applyFamousRoof(el.value); return; }
   groundRoofOf()[key] = el.value; renderGroundRoof(); changed(); });
 

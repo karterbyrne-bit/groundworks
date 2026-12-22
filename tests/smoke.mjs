@@ -713,6 +713,93 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     await ctx.close(); }
 }
 
+// keeping people's work safe: nothing is called saved unless it was stored, a shared link never costs you your own design,
+// silly sizes can't freeze the app, nothing typed is counted, and Compare brings older designs up to date first
+{
+  console.log("\nkeeping work safe");
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 700 } });
+  // (window.__full: the browser refuses to store saved designs and stands, as when its storage is full)
+  await ctx.addInitScript(() => { localStorage.setItem("groundworks-welcomed", "1"); const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(k, v){ if (window.__full && /designs|stands/.test(k)) throw new DOMException("full", "QuotaExceededError"); return set.call(this, k, v); }; });
+  const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(60000); page.on("pageerror", e => errors.push(e.message));
+  const ready = async p => { await p.waitForFunction(() => document.documentElement.classList.contains("ready") && !window.__gw.busy()); await p.waitForTimeout(200); };
+  const settle = async () => { await page.waitForTimeout(100); await page.waitForFunction(() => !window.__gw.busy()); await page.waitForTimeout(100); };
+  const state = () => page.evaluate(() => window.__gw.state()), saves = () => page.evaluate(() => JSON.parse(localStorage.getItem("groundworks-designs") || "[]"));
+  const full = on => page.evaluate(on => { window.__full = on; document.getElementById("toasts").innerHTML = ""; }, on), said = () => page.locator("#toasts").innerText();
+  const preset = async k => { await page.click('#panes [data-pane="start"]'); await page.click(`#presets [data-p="${k}"]`); await settle(); };
+  await page.goto(base); await ready(page);
+  const designs = {}; for (const k of ["bowl", "wall", "leitch", "mixed", "ot"]){ await preset(k); designs[k] = await state(); }
+  const cap = () => page.evaluate(() => window.__gw.last().total);
+
+  // 1. "Saved" only when it was
+  await full(true); await page.fill("#saveName", "Mine"); await page.click("#saveBtn"); await page.waitForTimeout(200);
+  const t1 = await said(), n1 = (await saves()).length, typedName = await page.inputValue("#saveName");
+  check(/Couldn.t save/.test(t1) && !/Saved “/.test(t1) && n1 === 0 && typedName === "Mine", "Save says it couldn't, and not that it did, when the browser refuses to store the design");
+  await full(false); await page.click("#saveBtn"); await page.waitForTimeout(200); const t2 = await said(), s2 = await saves();
+  await full(true); await page.locator("#saveList li.open [data-upd]").click(); await page.waitForTimeout(200); const t3 = await said();
+  check(/Saved “Mine”/.test(t2) && s2.length === 1 && /Couldn.t save/.test(t3) && !/Saved your changes/.test(t3), "Save still works when it can, and Save changes is just as honest when it can't");
+  await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]'); await settle();
+  { const d = page.locator("details[data-standlib]"); if (!(await d.evaluate(x => x.open))) await d.locator("summary").click(); }
+  await full(true); await page.fill("#standName", "Home end"); await page.click('[data-act="saveStand"]'); await page.waitForTimeout(200); const t4 = await said();
+  check(/Couldn.t save/.test(t4) && !/Saved “/.test(t4), "Save to my stands doesn't say saved when it wasn't");
+  await full(false);
+
+  // 2. a shared link keeps the visitor's own design first
+  const link = async st => { await page.evaluate(() => { document.getElementById("toasts").innerHTML = ""; }); await page.evaluate(c => { location.hash = "#d=j" + c; }, Buffer.from(JSON.stringify(st)).toString("base64url"));
+    await page.waitForFunction(() => /shared stadium|didn't contain/.test(document.getElementById("toasts").innerText)); await settle(); return said(); };
+  const kept = async () => (await saves()).filter(d => d.name === "Before opening a link");
+  await preset("wall"); await page.click('#panes [data-pane="stands"]'); await page.locator('[data-act="addTier"]').first().click(); await settle(); const mine = await state();
+  const say = await link(designs.bowl), k1 = await kept();
+  check(k1.length === 1 && JSON.stringify(k1[0].state) === JSON.stringify(mine) && /Before opening a link/.test(say) && (await state()).layout === "bowl", "opening a shared link keeps the visitor's own design in Saved designs first");
+  await page.reload(); await ready(page); await link(designs.leitch); const k2 = await kept();
+  check(k2.length === 1 && JSON.stringify(k2[0].state) === JSON.stringify(mine), "a second link opened straight after doesn't push it out");
+  await page.click('#panes [data-pane="stands"]'); await page.locator('[data-act="addTier"]').first().click(); await settle(); const mine2 = await state(); await link(designs.bowl); const k3 = await kept();
+  check(k3.length === 1 && JSON.stringify(k3[0].state) === JSON.stringify(mine2), "there's only ever one of these: the next design kept replaces it");
+  await preset("mixed"); await page.click('#panes [data-pane="start"]'); await page.fill("#saveName", "Safe already"); await page.click("#saveBtn"); await page.waitForTimeout(200); await page.reload(); await ready(page); await link(designs.bowl); const k4 = await kept();
+  await preset("blank"); await link(designs.leitch); const k5 = await kept();
+  check([k4, k5].every(k => k.length === 1 && JSON.stringify(k[0].state) === JSON.stringify(mine2)), "a design that's already saved, or a bare pitch, isn't kept again");
+  await preset("wall"); await full(true); const say6 = await link(designs.bowl); await full(false);
+  check(/Couldn.t save/.test(say6) && (await state()).layout === "bowl", "if the visitor's own design can't be kept, it says so");
+
+  // 3. silly sizes, typed or already saved
+  await preset("mixed"); await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]'); await settle();
+  await page.fill('#editor input[type=number][data-p="tiers.0.rows"]', "600"); await page.press('#editor input[type=number][data-p="tiers.0.rows"]', "Tab"); await settle();
+  const rows = (await state()).stands.N.tiers[0].rows, box = await page.inputValue('#editor input[type=number][data-p="tiers.0.rows"]');
+  await page.fill('#editor input[type=number][data-p="roof.lift"]', "5000"); await page.press('#editor input[type=number][data-p="roof.lift"]', "Tab"); await settle(); const lift = (await state()).stands.N.roof.lift;
+  await page.click('#panes [data-pane="ground"]'); await page.evaluate(() => { document.getElementById("groundMore").open = true; document.querySelector('[data-site="road"]').click(); }); await settle();
+  await page.evaluate(() => { const el = document.querySelector('input[type=number][data-sf2="length"]'); el.value = "9000"; el.dispatchEvent(new Event("input", {bubbles:true})); }); await settle(); const long = (await state()).site[0].length;
+  await page.evaluate(() => { const on = document.getElementById("plotOn"), w = document.getElementById("plotW"); on.checked = true; on.dispatchEvent(new Event("change")); w.value = "5000"; w.dispatchEvent(new Event("change")); }); await settle();
+  const xs = (await state()).plot.pts.map(p => p[0]), wide = Math.max(...xs) - Math.min(...xs);
+  check(rows === 200 && box === "200" && lift === 40 && long === 1000 && Math.abs(wide - 1000) <= 1, `typed sizes stop at their limits (${rows} rows, roof ${lift} m up, a ${long} m road, a ${wide} m plot)`);
+  { const huge = await ctx.newPage(); await huge.goto(base); await ready(huge); await huge.evaluate(st => { st.stands.N.tiers[0].rows = 1e7; localStorage.setItem("groundworks-v6", JSON.stringify(st)); }, designs.mixed);
+    await huge.reload({waitUntil: "commit"}); const ok = await huge.waitForFunction(() => document.documentElement.classList.contains("ready") && window.__gw.state().stands.N.tiers[0].rows === 200 && window.__gw.last().total > 0, null, {timeout: 30000}).then(() => true, () => false);
+    check(ok, "a design already kept with ten million rows opens, with 200"); await Promise.race([huge.close(), new Promise(r => setTimeout(r, 5000))]); }
+
+  // 4. hand-made links: too many or too big surroundings, sizes that would never finish, and choices that don't exist
+  const bad = JSON.parse(JSON.stringify(designs.ot)); Object.assign(bad, {layout:"pyramid", cornerShape:"wavy", setback:1e7, site:Array.from({length:500}, (_, i) => ({kind:i % 2 ? "houses" : "road", x:0, z:-200, angle:0, length:1e7, width:1e7, height:1e7}))}); bad.corners.NE.shape = "wavy"; bad.stands.N.style = "castle";
+  const t7 = await link(bad), b = await state();
+  check(/shared stadium/.test(t7) && b.layout === "stands" && b.cornerShape === "curved" && !b.corners.NE.shape && b.stands.N.style === "modern" && b.site.length <= 100 && b.site.every(f => f.length <= 2000 && f.width <= 200 && (f.height || 0) <= 200) && b.setback <= 200, `a hand-made link is brought back to sensible sizes and real choices (${b.site.length} surroundings kept)`);
+  const same = []; for (const k in designs){ await link(designs[k]); same.push(JSON.stringify(await state()) === JSON.stringify(designs[k])); }
+  check(same.every(Boolean), "links to ordinary designs open exactly as they were");
+
+  // 5. nothing anyone typed is counted
+  const ring = JSON.parse(JSON.stringify(designs.leitch)); ring.layout = "ring"; ring.ring.stands.forEach((r, i) => { Object.assign(r, JSON.parse(JSON.stringify(designs.leitch.stands.N)), {name:"Zebedee" + i}); });
+  await link(ring); await page.click('#panes [data-pane="results"]'); await page.evaluate(() => { document.querySelector("#breakdown details.obs").open = true; }); await page.evaluate(() => document.querySelector("[data-obs]").click()); await settle();
+  const names = await page.evaluate(() => window.__gw.counted());
+  check(names.some(n => /^obs\/[a-z]+$/.test(n)) && !names.some(n => /zebedee/i.test(n)), "Show me on a restricted view is counted without the stand's name");
+
+  // 6. Compare brings older designs up to date, just as opening them does
+  const old = JSON.parse(JSON.stringify(designs.leitch)); delete old.cornersV; for (const c in old.corners) old.corners[c] = {mode:"blend", tiers:"all", roof:true}; for (const k in old.stands) for (const f of ["run0", "run1", "wrap0", "wrap1"]) delete old.stands[k][f];
+  const cricket = JSON.parse(JSON.stringify(old)); cricket.sport = "cricket";
+  await page.evaluate(l => localStorage.setItem("groundworks-designs", JSON.stringify(l)), [{name:"Old", at:1, cap:1, state:old}, {name:"Older", at:2, cap:1, state:cricket}]); await preset("bowl"); await page.reload(); await ready(page);
+  await page.click('#panes [data-pane="results"]'); await page.evaluate(() => { document.getElementById("toasts").innerHTML = ""; document.getElementById("cmpA").value = "0"; document.getElementById("cmpB").value = "1"; document.getElementById("cmpBtn").click(); }); await settle();
+  const got = await page.$$eval("#cmpOut tbody tr", ts => ts.length ? [...ts[0].querySelectorAll("td")].map(t => +t.textContent.replace(/,/g, "")) : []), quiet = !/cricket/i.test(await said());
+  const opened = []; await page.click('#panes [data-pane="start"]'); for (const i of [0, 1]){ await page.locator(`#saveList [data-load="${i}"]`).click(); await settle(); opened.push(await cap()); }
+  check(got.length === 2 && got.join() === opened.join() && quiet, `Compare gives older saved designs the same figures as opening them (${got.join(" and ") || "nothing"}; opened, ${opened.join(" and ")})`);
+  check(errors.length === 0, "no errors while keeping work safe" + (errors.length ? `: ${errors.join("; ")}` : ""));
+  await ctx.close();
+}
+
 // a broken saved design shows the recovery card, not a blank page
 {
   const ctx = await browser.newContext();
@@ -728,6 +815,51 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
   check((await page.evaluate(() => window.__gw.last().total)) === 0 && !(await page.evaluate(() => window.__gw.state().stands.N.tiers.length)), "Start with a fresh design recovers, on a bare pitch");
   await ctx.close();
+}
+
+// a returning visitor never gets stuck on an old version, whatever follows the "?" in the address they arrive by
+{
+  console.log("\nkept copies and new versions");
+  // a small website of our own, which can publish a new version, or drop off the internet, and counts nothing as cached
+  let version = "one", down = false;
+  const app = readFileSync(new URL("index.html", root), "utf8"), small = what => `<!doctype html><title>${what}</title><body data-v="${what} ${version}">`;
+  const site = createServer((req, res) => {
+    if (down) return void req.socket.destroy();
+    const path = req.url.split("?")[0], html = path === "/" || path === "/index.html" ? app.replace("<body", `<body data-v="main ${version}"`) : /^\/(grounds|s)\/./.test(path) ? small(path) : null;
+    if (html){ res.writeHead(200, { "content-type": "text/html", "cache-control": "no-cache" }); return void res.end(html); }
+    try { const body = readFileSync(new URL("." + path, root)); res.writeHead(200, { "content-type": types[path.split(".").pop()] || "application/octet-stream", "cache-control": "no-cache" }); res.end(body); } catch { res.writeHead(404); res.end(); }
+  }).listen(0);
+  const at = `http://localhost:${site.address().port}/`, ctx = await browser.newContext({ viewport: { width: 420, height: 480 } }), page = await ctx.newPage(); page.setDefaultTimeout(60000);
+  await ctx.addInitScript(() => { try { localStorage.setItem("groundworks-welcomed", "1"); } catch(e) {} });
+  const shows = () => page.evaluate(() => document.body.dataset.v), go = async to => { await page.goto(at + to); return shows(); }, told = () => page.evaluate(() => /new version/i.test(document.getElementById("toasts").innerText));
+  const ready = () => page.waitForFunction(() => document.documentElement.classList.contains("ready"));
+  const copies = () => page.evaluate(async () => { const out = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()){ const u = new URL(r.url); if (/^\/(index\.html)?$/.test(u.pathname)) out.push(u.pathname + u.search); } return out; });
+  // a device that already has extra copies from before, then the first visit that keeps the app
+  await page.goto(at + "grounds/carrow-road/"); // (a page that doesn't set anything up by itself here)
+  await page.evaluate(async () => { const c = await caches.open("groundworks-2"); for (const u of ["/", "/index.html", "/?fbclid=old", "/?utm_source=x"]) await c.put(u, new Response("<body data-v='main ancient'>", { headers: { "content-type": "text/html" } })); });
+  await page.evaluate(async () => { await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise(r => { navigator.serviceWorker.addEventListener("controllerchange", r); setTimeout(r, 10000); }); });
+  const tidy = await copies();
+  check(tidy.length === 1 && tidy[0] === "/", `extra copies of the main page already on a device are cleared out (${tidy.join(", ")})`);
+  await page.evaluate(async () => { for (const k of await caches.keys()) for (const u of ["/?fbclid=old", "/?utm_source=x"]) await (await caches.open(k)).delete(u); }); // (so what follows starts clean either way)
+  const v1 = await go(""); await ready(); await page.waitForTimeout(1000);
+  version = "two"; const v2 = await go("?fbclid=abc"); await ready();
+  const offered = await page.waitForFunction(() => /new version/i.test(document.getElementById("toasts").innerText), null, { timeout: 15000 }).then(() => true, () => false);
+  await page.reload(); const v3 = await shows(); await ready(); await page.waitForTimeout(3000); const nagged = await told();
+  const v4 = await go("?utm_source=mail"); await ready(); await page.waitForTimeout(3000); const nagged2 = await told(), one = await copies();
+  check(v1 === "main one" && v2 === "main one" && offered && v3 === "main two" && v4 === "main two", `arriving with a "?" address opens at once on the kept copy, offers the new version, and has it after one reload (${[v1, v2, v3, v4].join(", ")})`);
+  check(!nagged && !nagged2 && one.length === 1, `the "new version" message doesn't come back once it's been taken, and one copy is kept (${one.join(", ")})`);
+  // other pages are never mixed up with the main one, and ?wrestleball and #d= links still reach the app
+  const g1 = await go("grounds/carrow-road/?fbclid=abc"), s1 = await go("s/abcd1234"), s2 = await go("s/wxyz5678?fbclid=abc"), home = await go("?wrestleball"); await ready();
+  const wrestle = await page.locator('[data-p="wrestle"]').count();
+  await page.click('#presets [data-p="bowl"]'); await page.waitForFunction(() => !window.__gw.busy()); const code = Buffer.from(JSON.stringify(await page.evaluate(() => window.__gw.state()))).toString("base64url");
+  await page.click('#presets [data-p="blank"]'); await page.waitForFunction(() => !window.__gw.busy()); await go("?fbclid=abc#d=j" + code); await ready();
+  const linked = await page.waitForFunction(() => window.__gw.state().layout === "bowl" && window.__gw.last().total > 0, null, { timeout: 20000 }).then(() => true, () => false);
+  check(g1 === "/grounds/carrow-road/ two" && s1 === "/s/abcd1234 two" && s2 === "/s/wxyz5678 two" && home === "main two" && wrestle > 0 && linked, "ground pages, short links, ?wrestleball and shared designs each still open what they should");
+  // and with no connection
+  down = true; const off = [await go(""), await go("?fbclid=another"), await go("index.html"), await go("grounds/carrow-road/?x=1")]; await go("?offline"); await ready();
+  const lost = await page.goto(at + "s/never123").then(() => shows(), () => "nothing");
+  check(off.join() === "main two,main two,main two,/grounds/carrow-road/ two" && lost === "nothing", "it all still opens with no connection, and a short link never opened before doesn't turn into the main page");
+  await ctx.close(); site.closeAllConnections(); site.close();
 }
 
 // if the 3D engine doesn't arrive (a page cut off on a patchy connection), say so instead of showing a blank screen

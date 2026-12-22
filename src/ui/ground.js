@@ -73,10 +73,10 @@ $("siteAdd").addEventListener("click", e => { const b = e.target.closest("[data-
   if (f.kind === "houses" || f.kind === "building"){ f.length = K.length; f.x = spot.angle ? spot.x : bd[0] + K.length/2; f.z = spot.angle ? bd[2] + K.length/2 : spot.z; }
   f.x = Math.round(f.x); f.z = Math.round(f.z); list.push(f); siteDrawn = null; changed(true);
   toast(`<b>${K.label} added</b> beside the ground. Drag its yellow posts in the 3D view, or type where it goes.`, UNDO); });
-$("siteList").addEventListener("input", e => { const el = e.target; if (!el.dataset.sf2) return; const v = +el.value; if (!isFinite(v)) return;
+$("siteList").addEventListener("input", e => { const el = e.target; if (!el.dataset.sf2) return; const v = typed(el); if (!isFinite(v)) return;
   const f = siteOf()[+el.dataset.i]; f[el.dataset.sf2] = v; if (["x", "z", "angle"].includes(el.dataset.sf2)) delete f.snap; // typed where it goes: free of the plot's edge
   el.closest(".row").querySelectorAll("input").forEach(o => { if (o !== el) o.value = el.value; }); changed(false, true); });
-$("siteList").addEventListener("change", e => { const el = e.target; if (el.dataset.sfover == null) return; siteOf()[+el.dataset.sfover].over = el.checked; changed(); });
+$("siteList").addEventListener("change", e => { const el = e.target; if (el.type === "number") el.value = typed(el); if (el.dataset.sfover == null) return; siteOf()[+el.dataset.sfover].over = el.checked; changed(); });
 $("siteList").addEventListener("click", e => { const b = e.target.closest("[data-sdel]"); if (!b) return; siteOf().splice(+b.dataset.sdel, 1); siteDrawn = null; renderSite(); changed(); });
 function siteHandleNear(p){
   if (!p || look || picking || !Array.isArray(S.site)) return null;
@@ -103,10 +103,10 @@ function renderPlot(){
     <button class="mini" data-pdel="${i}"${pts.length <= 3 ? " disabled" : ""} aria-label="Remove corner ${i+1}">Remove</button></div>`).join("");
 }
 for (const [id, axis] of [["plotW", 0], ["plotD", 1]]) $(id).addEventListener("change", e => { // stretch the plot about its middle
-  const v = +e.target.value, pts = S.plot.pts; if (!pts || !(v >= 20)) return;
+  const v = Math.min(+e.target.value, +e.target.max), pts = S.plot.pts; if (!pts || !(v >= 20)) return;
   const b = plotBox2(pts), lo = axis ? b.z0 : b.x0, hi = axis ? b.z1 : b.x1, mid = (lo + hi)/2, k = v/Math.max(1, hi - lo);
   S.plot.pts = pts.map(p => { const q = p.slice(); q[axis] = Math.round(mid + (p[axis] - mid)*k); return q; }); changed(true); });
-$("plotPts").addEventListener("change", e => { const el = e.target; if (el.dataset.pi == null) return; const v = +el.value; if (!isFinite(v)) return;
+$("plotPts").addEventListener("change", e => { const el = e.target; if (el.dataset.pi == null) return; const v = clamp(+el.value, -SIZE_CAPS.pts, SIZE_CAPS.pts); if (!isFinite(v)) return;
   const pts = clone(S.plot.pts); pts[+el.dataset.pi][+el.dataset.pa] = Math.round(v); S.plot.pts = pts; changed(); });
 $("plotPts").addEventListener("click", e => { const b = e.target.closest("[data-pdel]"); if (!b || S.plot.pts.length <= 3) return;
   const pts = clone(S.plot.pts); pts.splice(+b.dataset.pdel, 1); S.plot.pts = pts; cornerRemoved(+b.dataset.pdel); plotDrawn = null; changed(); });
