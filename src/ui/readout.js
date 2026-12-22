@@ -105,15 +105,15 @@ function renderStats(){
 /* Restricted views, stand by stand and by what's in the way, each with a "Show me" that turns the colours on and looks at them. */
 function obstructedBreakdown(D){
   const O = D.obstructed; if (!O || !D.restricted) return "";
-  const rows = Object.entries(O.stands).sort((a, b) => b[1].seats - a[1].seats).map(([name, st]) => {
+  const rows = Object.entries(O.stands).sort((a, b) => b[1].seats - a[1].seats).map(([id, st]) => {
     const causes = Object.entries(st.causes).sort((a, b) => b[1] - a[1]).map(([c, n]) =>
-      `<li><span>${fmt(Math.round(n))} ${VIEW_CAUSES[c]}</span><button class="ghost" data-obs="${esc(name)}|${c}">Show me</button></li>`).join("");
-    return `<div class="obs-st"><b>${esc(name)}</b> <span>${fmt(st.seats)} seats${st.bad ? `, ${fmt(st.bad)} badly` : ""}</span><ul>${causes}</ul></div>`; }).join("");
+      `<li><span>${fmt(Math.round(n))} ${VIEW_CAUSES[c]}</span><button class="ghost" data-obs="${id}|${c}">Show me</button></li>`).join("");
+    return `<div class="obs-st"><b>${esc(st.name)}</b> <span>${fmt(st.seats)} seats${st.bad ? `, ${fmt(st.bad)} badly` : ""}</span><ul>${causes}</ul></div>`; }).join("");
   return `<details class="bd obs"${openBd.has("obs") ? " open" : ""} data-bd="obs"><summary><span>Restricted views</span><span>${fmt(D.restricted)}</span><small>Seats where something hides part of the play, by stand and by what's in the way</small></summary>${rows}</details>`;
 }
 document.getElementById("breakdown").addEventListener("click", e => {
   const b = e.target.closest("[data-obs]"); if (!b || !LAST || !LAST.obstructed) return;
-  const [name, cause] = b.dataset.obs.split("|"), st = LAST.obstructed.stands[name], at = st && st.spots[cause]; if (!at) return;
+  const [id, cause] = b.dataset.obs.split("|"), st = LAST.obstructed.stands[id], at = st && st.spots[cause]; if (!at) return;
   if (!S.showObstructed){ S.showObstructed = true; changed(); }
   showObstructedAt(at);
 });

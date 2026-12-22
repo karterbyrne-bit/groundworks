@@ -63,6 +63,55 @@ const quick = process.argv.includes("--quick");
   }
 }
 
+// The checks and one-tap fixes themselves: pieces of seating that share a name, gangways cut short, floodlights in the seats, fixes that do nothing
+{
+  console.log("\nthe checks and their one-tap fixes");
+  const ctx = await browser.newContext({ viewport: { width: 420, height: 480 } });
+  const page = await ctx.newPage(), errors = []; page.setDefaultTimeout(60000);
+  page.on("pageerror", e => errors.push(e.message));
+  const idle = () => page.waitForFunction(() => document.documentElement.classList.contains("ready") && !window.__gw.busy() && window.__gw.last());
+  await page.goto(base); await idle();
+  await page.evaluate(() => { const w = document.getElementById("welcome"); if (w.open) w.close(); });
+  const start = await page.evaluate(() => window.__gw.state()), SIDES = ["N", "S", "E", "W"];
+  let n = 0; const open = async change => { const s = JSON.parse(JSON.stringify(start)); change(s); // the default ground with a few changes, opened from a link
+    await page.goto(`${base}?t=${++n}#d=j${Buffer.from(JSON.stringify(s)).toString("base64url")}`); await idle(); };
+  const tier = (rows, rake, more) => ({type:"seated", rows, rake, auto:true, over:0, gap:3, pillars:false, ...more});
+  const fixes = key => page.evaluate(k => { const is = window.__gw.last().issues.find(i => i.key === k); return is ? [is.fix, ...(is.alts || [])].filter(Boolean).map(f => f.label) : null; }, key);
+  const press = async (key, label) => { await page.evaluate(([k, l]) => { const L = window.__gw.last().issues, i = L.findIndex(x => x.key === k), j = L[i].alts ? L[i].alts.findIndex(a => a.label === l) : -1; document.querySelector(`#safety [data-fix="${i}"]${j < 0 ? ":not([data-alt])" : `[data-alt="${j}"]`}`).click(); }, [key, label]); await page.waitForTimeout(80); await idle(); };
+
+  // the same ring of stands, with a name each and then all called the same
+  const views = async names => { await open(s => { s.layout = "ring"; s.ring.stands.forEach((r, i) => { r.name = names[i % names.length]; r.tiers = [tier(24, 24), tier(16, 32, {over:6, pillars: i % 2 === 0})]; r.roof.shape = "none"; }); });
+    return page.evaluate(() => { const O = window.__gw.last().obstructed; return {seats: O.seats, stands: Object.keys(O.stands).length, rows: document.querySelectorAll(".obs-st").length}; }); };
+  const apart = await views(["One", "Two", "Three", "Four", "Five", "Six"]), same = await views(["The End"]);
+  check(apart.seats > 0 && same.seats === apart.seats && same.stands === apart.stands && same.rows === apart.rows, `stands with the same name have their restricted views counted separately (${apart.seats} seats in ${apart.stands} stands, and ${same.seats} in ${same.stands} once they share a name)`);
+
+  // how many gangways an emergency counts on: worked out from how much quicker it is with gates at the front than without
+  const gangways = async run => { const t = []; for (const gates of [true, false]){ await open(s => { for (const k of SIDES) s.stands[k].tiers = [tier(k === "N" ? 30 : 6, 24)]; s.design.pitchGates = gates;
+      if (run){ for (const k of SIDES) Object.assign(s.stands[k], {run0:run, run1:run}); for (const k in s.corners) s.corners[k].cut = "gap"; } }); t.push(await page.evaluate(() => { const D = window.__gw.last(), S = window.__gw.state(); return {total: D.total, per: 1/(D.slowestEm*S.limits.flow*S.design.gangWidth), N: D.slowestEm}; })); }
+    return t; };
+  const seatsN = async run => { await open(s => { for (const k of SIDES) s.stands[k].tiers = [tier(k === "N" ? 30 : 6, 24)]; if (run){ for (const k of SIDES) Object.assign(s.stands[k], {run0:run, run1:run}); for (const k in s.corners) s.corners[k].cut = "gap"; } }); return page.evaluate(() => +[...document.querySelectorAll("#breakdown .bd summary")].find(e => /Main stand/.test(e.textContent)).children[1].textContent.match(/[\d,]+/)[0].replace(/,/g, "")); };
+  const count = async run => { const [on, off] = await gangways(run); return (on.per - off.per)*await seatsN(run); }, plain = await count(0), clipped = await count(30);
+  check(plain > 3 && clipped <= plain + 1.1, `a stand whose ends are cut off at the corners only counts the gangways that reach the front as ways out (${plain.toFixed(1)} on a plain stand, ${clipped.toFixed(1)} on one that runs on 30 m each way)`);
+
+  const inSeats = []; for (const d of [{N:[50,0,18], S:[34,0,35], W:[32,0,17]}, {N:[39,26,9], S:[52,0,17], E:[45,0,8]}]){
+    await open(s => { s.floodlights = "masts"; for (const k of SIDES){ s.stands[k].tiers = d[k] ? [tier(d[k][0], 24)] : []; if (d[k]) Object.assign(s.stands[k], {run0:d[k][1], run1:d[k][2]}); } });
+    inSeats.push(await page.evaluate(() => window.__gw.last().obstructed.blocks.filter(b => b.cause === "mast").length)); }
+  check(inSeats.every(b => !b), `corner floodlights stand clear of stands that run on past the pitch (parts of a stand with one in the way: ${inSeats.join(", ")})`);
+
+  await open(s => { for (const k of SIDES){ s.stands[k].tiers = [tier(26, 24), tier(20, 32, {over:8, pillars:true})]; s.stands[k].roof.support = "columns"; } s.groundRoof = Object.assign({}, s.groundRoof, {on:true}); });
+  const offered = await fixes("obstructed:N"), before = await page.evaluate(() => window.__gw.last().restricted); await press("obstructed:N"); const after = await page.evaluate(() => window.__gw.last().restricted);
+  check(offered && !offered.includes("Cantilever the roof") && after < before, `under one roof over the whole ground, the fix for pillars does something (${offered}: ${before} restricted seats, then ${after})`);
+
+  // a corner stand too shallow to see from: tucking it lower isn't enough, but fewer rows are, so the stand should still be there
+  await open(s => { s.setback = 3; s.keepClose = false; s.standard = "custom"; s.limits.seatRake = 45; s.limits.minC = 60; s.stands.N.tiers = [tier(10, 24)]; s.stands.E.tiers = [tier(10, 24)];
+    s.cornerCustom = [tier(20, 20), tier(25, 30, {over:16, gap:9})]; for (const k in s.corners) s.corners[k].mode = k === "NE" ? "stand" : "open"; });
+  const key = await page.evaluate(() => (window.__gw.last().issues.find(i => i.key.startsWith("C:") && i.key.includes("corner")) || {}).key), ways = key && await fixes(key); if (key) await press(key, "Tuck it lower");
+  const left = await page.evaluate(k => ({mode: window.__gw.state().corners.NE.mode, total: window.__gw.last().total, still: window.__gw.last().issues.some(i => i.key === k)}), key);
+  check(key && ways.includes("Tuck it lower") && !left.still && left.mode === "stand", `a one-tap fix goes on to the next option when the first isn't enough (Tuck it lower: ${left.total} places, corner ${left.mode === "stand" ? "kept" : "taken away"})`);
+  check(errors.length === 0, "no errors" + (errors.length ? `:\n        ${errors.join("\n        ")}` : ""));
+  await ctx.close();
+}
+
 for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["phone", { width: 390, height: 844 }]].filter(([n]) => !quick || n === "phone")) {
   console.log(`\n${name} (${viewport.width}×${viewport.height})`);
   const ctx = await browser.newContext({ viewport, hasTouch: name === "phone" });

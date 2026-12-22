@@ -5,14 +5,22 @@ const FLOODS = {none:"No floodlights", masts:"Corner masts", pylons:"Lattice pyl
    built up; round a round ground, a third of the way round from each end, just behind the stands. As [x, z, sx, sz, h]:
    sx and sz say which corner, and h is how tall they all are: high enough that the lamps are 25 degrees up from the centre
    spot (the usual rule for lighting a match) and well clear of the stands' roofs (top). */
-function floodMastSpots(F, sext, outline, top){
+function floodMastSpots(F, sext, outline, top, anchors){
   const roundish = F.r >= Math.min(F.W, F.H)/2 - 1, a = Math.PI/6, out = [], off = S.arch && S.arch.ramps ? 30 : 8; // (beyond the spiral ramp at that corner, when there is one)
   for (const sx of [-1,1]) for (const sz of [-1,1]){
     const th = roundish ? Math.atan2(sz*Math.sin(a), sx*Math.cos(a)) : Math.atan2(sz*F.H, sx*F.W), r0 = roundish ? 0 : Math.hypot(F.W, F.H)/2 + 12;
     let rb = 0; for (const p of outline){ let da = Math.abs(Math.atan2(p[1], p[0]) - th); if (da > Math.PI) da = 2*Math.PI - da; if (da < (roundish ? .06 : .2)) rb = Math.max(rb, Math.hypot(p[0], p[1])); }
-    const r = rb ? Math.max(r0, rb + off) : r0 || Math.hypot(sext[0], sext[1]) + off; out.push([Math.cos(th)*r, Math.sin(th)*r, sx, sz]); }
+    let r = rb ? Math.max(r0, rb + off) : r0 || Math.hypot(sext[0], sext[1]) + off; const room = floodMode() === "pylons" ? 6 : 3; // clear of the stand by this much
+    while (r < 400 && inAStand(anchors, Math.cos(th)*r, Math.sin(th)*r, room)) r++; // a stand running on past the pitch can reach this far round: further out, until it's clear
+    out.push([Math.cos(th)*r, Math.sin(th)*r, sx, sz]); }
   const h = Math.max(30, (top || 0) + 12, ...out.map(p => .47*Math.hypot(p[0], p[1]))); out.forEach(p => p.push(h));
   return out;
+}
+/* Whether a spot on the ground is in, or within `room` metres of, any stand: slice by slice, from its front row to its back wall. */
+function inAStand(anchors, x, z, room){
+  const near = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0])*dx + (z - a[1])*dz)/(dx*dx + dz*dz || 1))); return Math.hypot(a[0] + dx*t - x, a[1] + dz*t - z) < room; };
+  return anchors.some(g => g.info.some((p, i) => { const j = (i + 1) % g.m, q = g.info[j]; if (!p || !q || (!j && !g.closed)) return false;
+    const c = [g.pt(i, p.front), g.pt(j, q.front), g.pt(j, q.back), g.pt(i, p.back)]; return inPoly([x, z], c) || c.some((a, k) => near(a, c[(k + 1) % 4])); }));
 }
 function floodMode(){ if (S.floodlights) return S.floodlights; if (!S.lights) return "none"; return S.arch && S.arch.pylons ? "pylons" : "masts"; }
 const SCREEN_AT = {N:"Main stand", S:"Opposite stand", E:"East end", W:"West end", NE:"Main / East corner", SE:"East / Opposite corner", SW:"Opposite / West corner", NW:"West / Main corner", centre:"Hanging over the centre"};
