@@ -845,12 +845,12 @@ function build(){
       const ra = RRout && RRout[i], rb = RRout && RRout[j1], roofed = roofOn && ra && rb;
       const d0 = roofed ? ra.outer : x0.back, d1 = roofed ? rb.outer : x1.back, y0 = roofed ? ra.y(1) : x0.top, y1 = roofed ? rb.y(1) : x1.top;
       const va = sliceDir(v[i], bend[i], d0), vb = sliceDir(v[j1], bend[j1], d1), nv = [va[0] + vb[0], va[1] + vb[1]], nl = Math.hypot(nv[0], nv[1]) || 1;
-      const lift = Math.max(base(i, d0), base(j1, d1)); if (probe === "piece") return {at:wAt[i], w:wAt[i+1] - wAt[i], y0, y1, lift};
+      const lift = Math.max(base(i, d0), base(j1, d1)); if (probe === "piece") return {at:wAt[i], w:wAt[i+1] - wAt[i], y0, y1, lift, a:pt(i, d0), b:pt(j1, d1), n:[nv[0]/nl, nv[1]/nl]};
       dressWall(buf, look, wallKey, pt(i, d0), pt(j1, d1), y0, y1, [nv[0]/nl, nv[1]/nl], Object.assign({na:va, nb:vb, along: wAt[i], span: wAt[i+1] - wAt[i], total: wAt[wAt.length-1], lift, probe}, wallOpt));
-    }, wallOut = (at, half, y0, y1) => { const z = {d0:wAt[at] - half, d1:wAt[at] + half, y0, y1, out:0}; for (let i=0;i<segs;i++) wallAt(i, z); return z.out; }; // how far the wall's dressing stands out over a patch of it
+    }, wallOut = (s, half, y0, y1) => { const z = {d0:s - half, d1:s + half, y0, y1, out:0}; for (let i=0;i<segs;i++) wallAt(i, z); return z.out; }; // how far the wall's dressing stands out over a patch of it
     if (!DRY){ wallOpt.pieces = Array.from({length:segs}, (_, i) => wallAt(i, "piece")).filter(Boolean); wallOpt.gaps = roadGaps(wallOpt.pieces); for (let i=0;i<segs;i++) wallAt(i); } // (the behind-the-scenes rebuilds for fixes only need the numbers)
-    if (fac.mainEntrance && info[midI] && !DRY && !(base(midI, backAt(midI)) > 0)) mainEntrance(buf, (d, w, y) => { const q = pt(midI, backAt(midI) + d), tg = tangent(midI); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; }, wallKey, roofOn && RRout && RRout[midI] ? RRout[midI].y(1) : info[midI].top, Math.min(20, lenTotal*.16), fac.sign || sponsorsOf().title || "", (w, y0, y1) => wallOut(midI, w, y0, y1));
-    if (fac.clock === "wall" && info[midI] && !DRY){ const R3 = roofOn && RRout ? RRout[midI] : null; wallClock(d => pt(midI, (R3 ? R3.outer : info[midI].back) + d), R3 ? R3.y(1) : info[midI].top, (w, y0, y1) => wallOut(midI, w, y0, y1)); }
+    let nameAt = wAt[midI], nameHalf = 0; // the name on the outside wall, if there is one: how far along, and half its width (a clock there goes beside it)
+    if (fac.mainEntrance && info[midI] && !DRY && !(base(midI, backAt(midI)) > 0)) nameHalf = mainEntrance(buf, (d, w, y) => { const q = pt(midI, backAt(midI) + d), tg = tangent(midI); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; }, wallKey, roofOn && RRout && RRout[midI] ? RRout[midI].y(1) : info[midI].top, Math.min(20, lenTotal*.16), fac.sign || sponsorsOf().title || "", (w, y0, y1) => wallOut(wAt[midI], w, y0, y1)) || 0;
     if (vehOut && !DRY) vehicleWayOut(buf, vehOut, info, RRout, roofOn, profs, sty.under, cum); // and on out through the back of the stand
     // the stadium's name (naming rights) goes along the main stand's roof front, unless that stand has lettering of its own
     const SP = sponsorsOf(), named = !fac.sign && SP.title && SP.onStand !== false && st.key === (lay === "bowl" ? "B" : lay === "ring" ? "R0" : "N");
@@ -866,10 +866,11 @@ function build(){
         const vl = Math.hypot(v[si][0], v[si][1]) || 1, nOut = [v[si][0]/vl, v[si][1]/vl], tg = tangent(si);
         const top = onRoof ? R2.y(0) : roofOn && R2 ? R2.y(1) : x.top;
         // big raised letters, as clubs mount their names: about a sixth of the wall's height, never wider than most of the stand
-        let h = onRoof ? Math.max(1.4, Math.min(5, top*0.11)) : Math.max(2, Math.min(7, top*0.17)); if (h*mat.aspect > lenTotal*0.7) h = lenTotal*0.7/mat.aspect;
+        let h = onRoof ? Math.max(1.4, Math.min(5, top*0.11)) : Math.max(2, Math.min(7, top*0.17)); const most = lenTotal*0.7, wMax = !onRoof && fac.clock === "wall" ? Math.max(lenTotal*.3, Math.min(most, lenTotal - 4*clockSize(top)*1.13 - 6)) : most; if (h*mat.aspect > wMax) h = wMax/mat.aspect; // (leaving room for a clock beside it)
         /* The lettering follows the line of the roof front (or the wall) round the stand, so on a curved bowl the ends of a
            name don't disappear into the roof or the wall. It reads left to right for whoever's looking at it. */
-        const w = h*mat.aspect, clk = fac.clock === "wall", ycWall = look === "sheet" && top > 10 ? top - 4.1 - h*.55 : top - h*1.05, wallOff = onRoof ? 0 : Math.max(.7, clk ? wallOut(si, Math.max(4.6, w/2), Math.min(top - 10.1, ycWall - h/2), top) + .6 : wallOut(si, w/2, ycWall - h/2, ycWall + h/2) + .4); // on the wall, just in front of whatever stands out furthest behind it (and of a clock there)
+        const w = h*mat.aspect, ycWall = look === "sheet" && top > 10 ? top - 4.1 - h*.55 : top - h*1.05, wallOff = onRoof ? 0 : Math.max(.7, wallOut(wAt[si], w/2, ycWall - h/2, ycWall + h/2) + .4); // on the wall, just in front of whatever stands out furthest behind it
+        if (!onRoof){ nameAt = wAt[si]; nameHalf = w/2; }
         const dOf = (i, extra) => onRoof ? (RRout[i] || R2).inner - .3 - extra : ((roofOn && RRout[i] ? RRout[i].outer : (info[i] || x).back) + wallOff - extra);
         const seg = s2 => { let xx = closed ? ((s2 % lenTotal) + lenTotal) % lenTotal : Math.max(0, Math.min(cum[m-1], s2)), i = 0;
           while (i < m - 1 && cum[i+1] <= xx) i++; if (!closed && i >= m - 1) i = m - 2; const j = nx(i), sl = (j === 0 ? lenTotal : cum[j]) - cum[i];
@@ -893,6 +894,7 @@ function build(){
         if (!onRoof) for (let l=1;l<=6;l++) strip(mat.edge, l*0.06); // stacked behind the face, so the letters stand off the wall
       }
     }
+    if (fac.clock === "wall" && info[midI] && !DRY) wallClock(wallOpt.pieces, wAt[midI], closed, nameAt, nameHalf, wallOut); // beside the name, if there is one
     if (st.sel && st.key in S.stands && lay === "stands" && info[midI]){ const q = pt(midI, info[midI].front);
       handles.push({kind:"dist", x:q[0], y:0.6, z:q[1], o:o[midI], v:v[midI], cfg}); }
     for (const r of segRecs){ r.stand = st.key; allRecs.push(r); }
