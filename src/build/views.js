@@ -19,9 +19,9 @@ function viewTargets(F){
    Fills in r.obs (0 clear, 1 slightly, 2 badly), r.obsCause and r.blocker on each row of seats, and returns the totals. */
 function obstructedViews(recs, F, posts, walls, boards){
   const targets = viewTargets(F), wTot = targets.reduce((a, t) => a + t.w, 0), out = {seats:0, slight:0, bad:0, stands:{}, blocks:[]};
-  const groups = new Map(); // a block: the same stand and tier, a few slices along and a few rows deep
+  const groups = new Map(), pieces = new Map(), idOf = an => { if (!pieces.has(an)) pieces.set(an, pieces.size); return pieces.get(an); }; // a block: the same piece of seating and tier, a few slices along and a few rows deep (told apart by the piece itself: two can share a name)
   for (const r of recs){ r.obs = 0; r.obsCause = null; if (r.floor || !(r.seats > 0) || !r.an) continue;
-    const key = r.an.name + "|" + r.k + "|" + Math.floor(r.i/3) + "|" + Math.floor(r.j/3); let g = groups.get(key); if (!g) groups.set(key, g = []); g.push(r); }
+    const key = idOf(r.an) + "|" + r.k + "|" + Math.floor(r.i/3) + "|" + Math.floor(r.j/3); let g = groups.get(key); if (!g) groups.set(key, g = []); g.push(r); }
   const cross2 = (ax, az, bx, bz) => ax*bz - az*bx;
   for (const g of groups.values()){
     const r = g[Math.floor(g.length/2)], an = r.an, i = r.i, prof = an.profs[i] || []; if (!prof[r.k]) continue;
@@ -53,7 +53,7 @@ function obstructedViews(recs, F, posts, walls, boards){
     const frac = wLost/wTot, sev = frac >= .25 || goal >= 1 && frac >= .15 ? 2 : frac >= .05 ? 1 : 0; if (!sev) continue;
     const cause = Object.keys(lost).sort((a, b) => lost[b] - lost[a])[0], seats = g.reduce((a, x) => a + x.seats, 0);
     for (const x of g){ x.obs = sev; x.obsCause = cause; }
-    const st = out.stands[an.name] = out.stands[an.name] || {key: r.stand, seats: 0, slight: 0, bad: 0, causes: {}, spots: {}};
+    const st = out.stands[an.key] = out.stands[an.key] || {key: r.stand, name: an.name, seats: 0, slight: 0, bad: 0, causes: {}, spots: {}};
     st.seats += seats; st[sev === 2 ? "bad" : "slight"] += seats; st.causes[cause] = (st.causes[cause] || 0) + seats;
     const sp = st.spots[cause] = st.spots[cause] || [0, 0, 0, 0]; sp[0] += r.x*seats; sp[1] += (r.h0 + 1)*seats; sp[2] += r.z*seats; sp[3] += seats;
     out.seats += seats; out[sev === 2 ? "bad" : "slight"] += seats;
@@ -72,7 +72,7 @@ function drawObstructed(recs, bf){
 function viewFix(key, cause){
   const cfg = key === "B" ? S.bowl : key === "C" ? null : /^R\d+$/.test(key) ? (S.ring && S.ring.stands[+key.slice(1)]) : S.stands[key];
   if (cause === "pillar" && cfg){
-    if (cfg.roof && cfg.roof.support === "columns") return {label:"Cantilever the roof", run:() => { cfg.roof.support = "none"; return true; }};
+    if (!underGroundRoof(key) && cfg.roof && cfg.roof.support === "columns") return {label:"Cantilever the roof", run:() => { cfg.roof.support = "none"; return true; }}; // (under the one roof over the ground, the stand's own roof isn't there to change)
     if (cfg.tiers.some(t => t.pillars)) return {label:"Take the pillars out from under the tier above", run:() => { cfg.tiers.forEach(t => { t.pillars = false; }); return true; }}; }
   if (cause === "overhang" && cfg && cfg.tiers.some((t, k) => k && (t.over || 0) > 0)) return {label:"Cut the overhang back", run:() => { cfg.tiers.forEach((t, k) => { if (k) t.over = Math.min(t.over || 0, 0); }); return true; }};
   if (cause === "roof" && cfg && cfg.roof) return {label:"Raise the roof", run:() => { cfg.roof.lift = (cfg.roof.lift || 0) + 3; return true; }};

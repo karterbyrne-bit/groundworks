@@ -350,7 +350,7 @@ function build(){
           if (ref) moves.push(() => searchFix(v2 => setRows(ref, v2), rowsDown(ref), key));
           for (const f of cornerFixes) moves.push(f.run);
           const rest = S.keepClose === false ? moves.concat(keeps) : keeps.concat(moves);
-          const thorough = run => () => { const snap = JSON.stringify(S); if (run()) return true; for (const f of rest){ if (f()) return true; } S = JSON.parse(snap); return false; };
+          const thorough = run => () => { const snap = JSON.stringify(S); if (run()) return true; for (const f of rest){ if (f()) return true; } putBack(snap); return false; };
           const all = (fix ? [fix] : []).concat(alts, cornerFixes).map(f => Object.assign({}, f, {run:thorough(f.run)}));
           issue(text, key, "view", Object.assign({fix:all[0] || null, alts:all.slice(1)}, where)); } }
       // creative geometry notes for stacked tiers
@@ -656,7 +656,7 @@ function build(){
         /* Emergency-only exits add to the normal ones: gates in the pitch-side wall (the front tier goes down its gangways and
            out onto the play), if asked for, extra doors along the back of every tier, and for the front tier the way out along the
            gap at a corner where both stands run on, half its width each (st.gapOut). */
-        const gates = S.design.pitchGates !== false && !best.stacked, forward = gates ? (aisleAt.size || 1)*S.design.gangWidth : 0;
+        const gates = S.design.pitchGates !== false && !best.stacked, forward = gates ? (aisleAt.size ? [...aisleAt].filter(s => !cutOff(s, (pk(s) || best).front)).length : 1)*S.design.gangWidth : 0; // (only the gangways that reach the front: a clipped corner cuts some short)
         const extra = S.design.emergEvery > 0 ? Math.max(1, Math.round(frontLen / S.design.emergEvery))*S.design.exitWidth : 0;
         const em = seats / ((exits*S.design.exitWidth + forward + extra + (best.stacked ? 0 : st.gapOut || 0)) * L.flow);
         tr0.emerg = em; tr0.risk = risk; slowestEm = Math.max(slowestEm, em);
@@ -1158,8 +1158,8 @@ function build(){
         if (f2.ref){ const now = Math.round(rowsOf(f2.ref)); if (now <= 2) break; setRows(f2.ref, Math.max(2, now - Math.max(1, Math.round(now*0.12)))); }
         else if (f2.ck) S.corners[f2.ck].mode = "open";
         else break; }
-      if (!dryIssues().some(i => i.key === "far")) return true; S = JSON.parse(snap); return false; };
-    const farFixes = (fixes.length ? fixes : [{label:"Trim the furthest seats", run:() => false}]).map(f => Object.assign({}, f, {run:() => { const snap = JSON.stringify(S); if (f.run() || fixFar()) return true; S = JSON.parse(snap); return false; }}));
+      if (!dryIssues().some(i => i.key === "far")) return true; putBack(snap); return false; };
+    const farFixes = (fixes.length ? fixes : [{label:"Trim the furthest seats", run:() => false}]).map(f => Object.assign({}, f, {run:() => { const snap = JSON.stringify(S); if (f.run() || fixFar()) return true; putBack(snap); return false; }}));
     issue(`The furthest fan${farRef ? " (back of the " + farRef.name.toLowerCase() + ")" : ""} is ${Math.round(far)} m from the ${farName}. The limit is ${L.maxView} m.`, "far", "view",
       {fix: farFixes[0], alts: farFixes.slice(1)});
   }
@@ -1188,12 +1188,12 @@ function build(){
   /* ---------- obstructed views ---------- */
   { const A = S.arch || {}, H = Math.max(8, outerTop), fm = floodMode();
     if (fm === "masts" || fm === "pylons"){
-      for (const [x, z, , , mh] of floodMastSpots(F, sext, outline, outerTop)) viewPosts.push({x, z, r: fm === "pylons" ? 4 : 1, y0:0, y1:mh + 4, cause:"mast"}); }
+      for (const [x, z, , , mh] of floodMastSpots(F, sext, outline, outerTop, anchors)) viewPosts.push({x, z, r: fm === "pylons" ? 4 : 1, y0:0, y1:mh + 4, cause:"mast"}); }
     for (const sp of archSpans(A, F, set, sext, H, standInfo)) for (const u of [.02, .98]){ const c = sp.C(u), c2 = sp.C(u < .5 ? .07 : .93); viewPosts.push({x:c.x, z:c.z, r:sp.r0*1.5, y0:0, y1:c2.y, cause:"arch"}); }
     for (const p of screenPlans) if (p.kind === "board"){ const px = -p.n[1]*p.w/2, pz = p.n[0]*p.w/2; viewWalls.push({a:[p.x - px, p.z - pz], b:[p.x + px, p.z + pz], y0:p.y - p.h/2, y1:p.y + p.h/2, cause:"screen"}); }
     const OV = obstructedViews(allRecs, F, viewPosts, viewWalls, boardsOn ? {hx: FP.W/2 + offX, hz: FP.H/2 + offZ, h: bH} : null);
     result.restricted = OV.slight + OV.bad; result.obstructed = OV;
-    for (const [name, st] of Object.entries(OV.stands)){ const seats = (standInfo[st.key] || {}).seats || 0; if (!seats || st.seats < .05*seats) continue;
+    for (const st of Object.values(OV.stands)){ const name = st.name, seats = (standInfo[st.key] || {}).seats || 0; if (!seats || st.seats < .05*seats) continue;
       const cause = Object.keys(st.causes).sort((a, b) => st.causes[b] - st.causes[a])[0], fix = viewFix(st.key, cause);
       issue(`${fmt(st.seats)} seats in the ${name.toLowerCase()} (${Math.round(100*st.seats/seats)}%) have a restricted view, mostly ${VIEW_CAUSES[cause]}${st.bad ? `; ${fmt(st.bad)} of them badly` : ""}.`, `obstructed:${st.key}`, "view", {tab:st.key, fix}); } }
   if (DRY) return result;
@@ -1256,7 +1256,7 @@ function build(){
   drawScreens(screenPlans, buf2, anchors);
   if (fm === "roof") roofLights(anchors, buf2, F);
   if (fm === "masts" || fm === "pylons"){
-    const spots = floodMastSpots(F, sext, outline, outerTop), mh = spots[0][4];
+    const spots = floodMastSpots(F, sext, outline, outerTop, anchors), mh = spots[0][4];
     for (const [x, z, sx, sz] of spots){ // in the open corners, or just behind the stands (see floodMastSpots)
       if (fm === "pylons") pylon(buf2, x, z, mh);
       else { const mm = new THREE.Mesh(new THREE.CylinderGeometry(.6,1.1,mh,10), M.mast); mm.position.set(x,mh/2,z); mm.castShadow = true; group.add(mm); }
@@ -1292,5 +1292,11 @@ function dryIssues(){ return dryRun().issues; }
 function searchFix(apply, values, key){
   const snap = JSON.stringify(S);
   for (const v of values){ apply(v); if (!dryIssues().some(i => i.key === key)) return true; }
-  S = JSON.parse(snap); return false;
+  putBack(snap); return false;
+}
+/* Puts the design back as it was in a snapshot, inside the same objects rather than fresh copies: the fixes still to be tried hold on to the tier or stand they change. */
+function putBack(snap){
+  const into = (to, from) => { if (Array.isArray(to)) to.length = from.length; else for (const k in to) if (!(k in from)) delete to[k];
+    for (const k in from){ const a = to[k], b = from[k]; if (a && b && typeof a === "object" && typeof b === "object" && Array.isArray(a) === Array.isArray(b)) into(a, b); else to[k] = b; } };
+  into(S, JSON.parse(snap));
 }
