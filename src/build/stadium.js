@@ -11,7 +11,7 @@ function build(){
   const hard = hardStop(), set = Math.max(S.setback, floorNeed, hard);
   const standSet = cfg => Math.max(floorNeed, hard, cfg && cfg.dist != null ? cfg.dist : S.setback);
   const radius = F.pitch ? F.r : (F.custom || F.noStands) ? (F.r > 0 ? F.r : S.corner) : S.corner; // a shaped field sets its own curve
-  const own = k => (F.pitch ? null : S.corners[k]) || {}, shapeOf = k => own(k).shape || shape, radOf = k => F.pitch || ((F.custom || F.noStands) && F.r > 0) || !(own(k).r >= 0) ? radius : own(k).r, shapes = GROUP_KEY.map(shapeOf); // each corner can have its own shape and curve, or follow the rest
+  const own = k => (F.pitch || lay === "bowl" || lay === "ring" ? null : S.corners[k]) || {}, shapeOf = k => own(k).shape || shape, radOf = k => F.pitch || ((F.custom || F.noStands) && F.r > 0) || !(own(k).r >= 0) ? radius : own(k).r, shapes = GROUP_KEY.map(shapeOf); // each corner can have its own shape and curve, or follow the rest (always, in a layout with no Corners tab to set them in)
   const poly = S.plot.on && S.plot.pts ? S.plot.pts : null;
   const site = (Array.isArray(S.site) ? S.site : []).filter(f => SITE_KINDS[f.kind] && f.length > 0 && f.width > 0);
   /* Stands keep a metre clear of roads, water and buildings, except a road a stand is built over (like Villa Park's
@@ -237,10 +237,10 @@ function build(){
       return (b[0] - a[0])*(-a[1]) - (b[1] - a[1])*(-a[0]) >= 0 ? 1 : -1; }; // +1 when going along the stand is to the right, seen from the play
     const wrapS = d => closed ? d - Math.round(d/lenTotal)*lenTotal : d;
     const blocks = [], TN = tunnelOf(), DG = dugoutsOf(), pitchy = hasDugouts();
-    if (pitchy && TN.on){ const si = sideHere(TN.at); if (si >= 0) blocks.push({kind:"tunnel", si, c: cum[si] + rightAt(si)*TN.pos, hw: TN.width/2}); }
-    if (pitchy && DG.on){ const si = sideHere(DG.at); if (si >= 0)
+    if (pitchy && TN.on){ const si = sideHere(standFor(TN.at)); if (si >= 0) blocks.push({kind:"tunnel", si, c: cum[si] + rightAt(si)*TN.pos, hw: TN.width/2}); }
+    if (pitchy && DG.on){ const si = sideHere(standFor(DG.at)); if (si >= 0)
       for (const e2 of [-1, 1]) blocks.push({kind: DG.style === "seats" ? "padded" : DG.style === "sunk" ? "dugout" : "bubble", si, c: cum[si] + e2*(DG.gap + DG.length/2), hw: DG.length/2}); }
-    const VH = vehicleOf(); if (VH.on){ const si = sideHere(VH.at); if (si >= 0) blocks.push({kind:"vehicle", si, c: cum[si] + rightAt(si)*VH.pos, hw: VH.width/2 + .3}); }
+    const VH = vehicleOf(); if (VH.on){ const si = sideHere(standFor(VH.at)); if (si >= 0) blocks.push({kind:"vehicle", si, c: cum[si] + rightAt(si)*VH.pos, hw: VH.width/2 + .3}); }
     const AC = standAccessOf(cfg), acPer = AC.per;
     if (AC.on && acPer > 0){ // along the stand's seated length (each side of a closed bowl in turn), spread out or grouped as asked
       let iL = -1, iR = -1; for (let i=0;i<m;i++) if (profs[i].some((p, k) => k >= st.drawFrom && p && !p.ghost && nRows(p) >= 1)){ if (iL < 0) iL = i; iR = i; }
@@ -817,10 +817,7 @@ function build(){
       topAll = Math.max(topAll, yT + 1.5);
     }
     // façade extras: stair towers, entrance gates and window mullions on the back wall
-    const backAt = i => info[i] ? info[i].back + (roofOn ? 1.5 : 0) : null; if (st.sel && !DRY) outlineStand(buf, m, info, pt, closed); if (fac.mainEntrance && info[midI] && !DRY && !(base(midI, backAt(midI)) > 0)) mainEntrance(buf, (d, w, y) => { const q = pt(midI, backAt(midI) + d), tg = tangent(midI); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; }, wallKey, roofOn && RRout && RRout[midI] ? RRout[midI].y(1) : info[midI].top, Math.min(20, lenTotal*.16), fac.sign || sponsorsOf().title || ""); // the stand being edited, picked out; and its grand main entrance
-    if (fac.clock === "wall" && info[midI] && !DRY){ // a stand clock high on the back wall, facing the street
-      const R3 = roofOn && RRout ? RRout[midI] : null, d = (R3 ? R3.outer : info[midI].back) + .4, top = R3 ? R3.y(1) : info[midI].top, r = Math.max(1.8, Math.min(4, top*0.12));
-      if (top > 2*r + 4) addClock(pt(midI, d), top - r - 1.5, pt(midI, d + 60), r); }
+    const backAt = i => info[i] ? info[i].back + (roofOn ? 1.5 : 0) : null; if (st.sel && !DRY) outlineStand(buf, m, info, pt, closed); // the stand being edited, picked out
     if (fac.towers){ const ts = closed ? [...marks(60)] : [0, m-1].filter(endOpen);
       for (const i of ts){ const b = backAt(i); if (b == null) continue; const tg = tangent(i), side = closed ? 0 : (i ? 4 : -4), q = pt(i, b + 3.5);
         post(buf("tower"), q[0] + tg[0]*side, q[1] + tg[1]*side, 0, info[i].top, 6); grow(q[0], q[1]); } } // level with the back of the stand, so it doesn't poke up behind the fans
@@ -843,13 +840,18 @@ function build(){
     /* The outside wall, dressed in the stand's look: windows, pilasters, bands, fins or glass. It runs along the roof's back
        edge where there is a roof, otherwise along the back of the top tier. */
     const wallOpt = {windows:fac.windows, winSize:fac.winSize, street:fac.street != null ? fac.street : fac.concourse ? "glass" : "", accent:fac.accent, colour:fac.colour, hi:Math.max(...info.map((q, i) => q ? RRout && RRout[i] ? RRout[i].y(1) : q.top : 0))}, wAt = DRY ? [] : wallRun(info.map((q, i) => q && pt(i, roofOn && RRout && RRout[i] ? RRout[i].outer : q.back)), closed);
-    if (!DRY) for (let i=0;i<segs;i++){ // (the behind-the-scenes rebuilds for fixes only need the numbers)
-      const j1 = nx(i), x0 = info[i], x1 = info[j1]; if (!x0 || !x1) continue;
+    const wallAt = (i, probe) => { // one piece of it, drawn (or, with a probe, measured: see dressWall)
+      const j1 = nx(i), x0 = info[i], x1 = info[j1]; if (!x0 || !x1) return null;
       const ra = RRout && RRout[i], rb = RRout && RRout[j1], roofed = roofOn && ra && rb;
       const d0 = roofed ? ra.outer : x0.back, d1 = roofed ? rb.outer : x1.back, y0 = roofed ? ra.y(1) : x0.top, y1 = roofed ? rb.y(1) : x1.top;
       const va = sliceDir(v[i], bend[i], d0), vb = sliceDir(v[j1], bend[j1], d1), nv = [va[0] + vb[0], va[1] + vb[1]], nl = Math.hypot(nv[0], nv[1]) || 1;
-      dressWall(buf, look, wallKey, pt(i, d0), pt(j1, d1), y0, y1, [nv[0]/nl, nv[1]/nl], Object.assign({na:va, nb:vb, along: wAt[i], span: wAt[i+1] - wAt[i], total: wAt[wAt.length-1], lift: Math.max(base(i, d0), base(j1, d1))}, wallOpt));
-    } if (vehOut && !DRY) vehicleWayOut(buf, vehOut, info, RRout, roofOn, profs, sty.under, cum); // and on out through the back of the stand
+      const lift = Math.max(base(i, d0), base(j1, d1)); if (probe === "piece") return {at:wAt[i], w:wAt[i+1] - wAt[i], y0, y1, lift};
+      dressWall(buf, look, wallKey, pt(i, d0), pt(j1, d1), y0, y1, [nv[0]/nl, nv[1]/nl], Object.assign({na:va, nb:vb, along: wAt[i], span: wAt[i+1] - wAt[i], total: wAt[wAt.length-1], lift, probe}, wallOpt));
+    }, wallOut = (at, half, y0, y1) => { const z = {d0:wAt[at] - half, d1:wAt[at] + half, y0, y1, out:0}; for (let i=0;i<segs;i++) wallAt(i, z); return z.out; }; // how far the wall's dressing stands out over a patch of it
+    if (!DRY){ wallOpt.pieces = Array.from({length:segs}, (_, i) => wallAt(i, "piece")).filter(Boolean); wallOpt.gaps = roadGaps(wallOpt.pieces); for (let i=0;i<segs;i++) wallAt(i); } // (the behind-the-scenes rebuilds for fixes only need the numbers)
+    if (fac.mainEntrance && info[midI] && !DRY && !(base(midI, backAt(midI)) > 0)) mainEntrance(buf, (d, w, y) => { const q = pt(midI, backAt(midI) + d), tg = tangent(midI); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; }, wallKey, roofOn && RRout && RRout[midI] ? RRout[midI].y(1) : info[midI].top, Math.min(20, lenTotal*.16), fac.sign || sponsorsOf().title || "", (w, y0, y1) => wallOut(midI, w, y0, y1));
+    if (fac.clock === "wall" && info[midI] && !DRY){ const R3 = roofOn && RRout ? RRout[midI] : null; wallClock(d => pt(midI, (R3 ? R3.outer : info[midI].back) + d), R3 ? R3.y(1) : info[midI].top, (w, y0, y1) => wallOut(midI, w, y0, y1)); }
+    if (vehOut && !DRY) vehicleWayOut(buf, vehOut, info, RRout, roofOn, profs, sty.under, cum); // and on out through the back of the stand
     // the stadium's name (naming rights) goes along the main stand's roof front, unless that stand has lettering of its own
     const SP = sponsorsOf(), named = !fac.sign && SP.title && SP.onStand !== false && st.key === (lay === "bowl" ? "B" : lay === "ring" ? "R0" : "N");
     const HEn = homeEndOf(), homeNamed = !fac.sign && !named && HEn.name && (HEn.at === st.key || HEn.at === st.ck); // the home end's name, like the Kop's
@@ -867,7 +869,7 @@ function build(){
         let h = onRoof ? Math.max(1.4, Math.min(5, top*0.11)) : Math.max(2, Math.min(7, top*0.17)); if (h*mat.aspect > lenTotal*0.7) h = lenTotal*0.7/mat.aspect;
         /* The lettering follows the line of the roof front (or the wall) round the stand, so on a curved bowl the ends of a
            name don't disappear into the roof or the wall. It reads left to right for whoever's looking at it. */
-        const w = h*mat.aspect, wallOff = look === "fins" ? 1.9 : look === "exposed" ? 3.6 : look === "concrete" ? 1.3 : look === "glass" ? .9 : .7;
+        const w = h*mat.aspect, clk = fac.clock === "wall", ycWall = look === "sheet" && top > 10 ? top - 4.1 - h*.55 : top - h*1.05, wallOff = onRoof ? 0 : Math.max(.7, clk ? wallOut(si, Math.max(4.6, w/2), Math.min(top - 10.1, ycWall - h/2), top) + .6 : wallOut(si, w/2, ycWall - h/2, ycWall + h/2) + .4); // on the wall, just in front of whatever stands out furthest behind it (and of a clock there)
         const dOf = (i, extra) => onRoof ? (RRout[i] || R2).inner - .3 - extra : ((roofOn && RRout[i] ? RRout[i].outer : (info[i] || x).back) + wallOff - extra);
         const seg = s2 => { let xx = closed ? ((s2 % lenTotal) + lenTotal) % lenTotal : Math.max(0, Math.min(cum[m-1], s2)), i = 0;
           while (i < m - 1 && cum[i+1] <= xx) i++; if (!closed && i >= m - 1) i = m - 2; const j = nx(i), sl = (j === 0 ? lenTotal : cum[j]) - cum[i];
@@ -875,7 +877,7 @@ function build(){
         const P = (s2, extra) => { const [i, j, f] = seg(s2), a = pt(i, dOf(i, extra)), b = pt(j, dOf(j, extra)); return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; };
         const yRoof = s2 => { const [i, j, f] = seg(s2); return lerp((RRout[i] || R2).y(0), (RRout[j] || R2).y(0), f); };
         const c0 = cum[si], q0 = P(c0 - 1, 0), q1 = P(c0 + 1, 0), stretch = Math.max(.3, Math.hypot(q1[0]-q0[0], q1[1]-q0[1])/2), span = w/stretch; // metres along the stand's own line
-        const right = rightAt(si)*(onRoof ? 1 : -1), N = Math.max(8, Math.ceil(w/0.6)), ycWall = look === "sheet" && top > 10 ? top - 4.1 - h*.55 : top - h*1.05;
+        const right = rightAt(si)*(onRoof ? 1 : -1), N = Math.max(8, Math.ceil(w/0.6));
         const yc = s2 => onRoof ? yRoof(s2) - .3 - h/2 : ycWall;
         const strip = (material, extra) => { const pos = [], uv = [];
           for (let q=0;q<N;q++){ const sa = c0 - span/2 + span*q/N, sb = c0 - span/2 + span*(q+1)/N, A = P(sa, extra), B = P(sb, extra), ua = right > 0 ? q/N : 1 - q/N, ub = right > 0 ? (q+1)/N : 1 - (q+1)/N;

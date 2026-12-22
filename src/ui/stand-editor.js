@@ -5,6 +5,10 @@ const cfgForTab = () => isRing() ? ringOf().stands[Math.max(0, ringIdx())] : isB
 const tabName = key => /^R\d+$/.test(key) ? ((ringOf().stands[+key.slice(1)] || {}).name || "Stand " + (+key.slice(1) + 1)) : key === "B" ? (isHybrid() ? "Lower bowl" : "Bowl") : SIDE_NAMES[key] || "Corners";
 const tiersEditable = () => (!isBowl() && tab === "C") ? S.cornerCustom : cfgForTab().tiers;
 let clipboard = null;
+/* What stays a stand's own when another's settings are copied onto it: its distance from the pitch, length, corners and name. */
+const OWN_PLACE = ["dist","run0","run1","wrap0","wrap1","name","share"], withoutPlace = cfg => { const c = clone(cfg); for (const k of OWN_PLACE) delete c[k]; return c; };
+/* A stand's tiers when it's built on a lower bowl: the bowl stands in for the lowest tier, but a stand with only one keeps it. */
+const overBowl = tiers => tiers.length > 1 ? tiers.slice(1) : tiers;
 function fixTab(){
   if (isRing()){ if (!ringOf().stands.length) S.ring.stands.push(ringStand(0)); if (ringIdx() < 0 || ringIdx() >= S.ring.stands.length) tab = "R0"; return; }
   if (/^R\d+$/.test(tab)) tab = "N";
@@ -28,6 +32,10 @@ function renderTabs(){
   items.push(["C","Corners", CORNERS.filter(c => { const P = cornerPlan(c); return P.wa || P.wb || P.ra > 0 || P.rb > 0 || P.stand; }).length + "/4"]);
   el.innerHTML = items.map(([k,label,n]) => `<button role="tab" aria-selected="${tab===k}" data-tab="${k}">${label}<span class="n">${n}</span></button>`).join("");
 }
+/* A typed number, kept within its box's own limits: a slip like 5000 rows would leave the app grinding away for good. Rows can
+   be typed past their slider, up to the most a share link takes. */
+const typed = el => { const p = el.dataset.p || "", hi = /(^|\.)rows(End)?$/.test(p) ? MAX_ROWS : /endRows$/.test(p) || el.max === "" ? Infinity : +el.max; // (endRows is measured against the tier's rows as they are now)
+  return Math.max(el.min === "" ? -Infinity : +el.min, Math.min(hi, +el.value)); };
 /* A slider paired with an exact number box, both bound to the same setting path. */
 const pair = (label, p, val, min, max, step, unit, note) => `<div class="row pair"><label for="pp-${p.replace(/\./g,"-")}">${label}</label>
   <span class="num"><input type="number" data-p="${p}" value="${+(+val).toFixed(2)}" min="${min}" max="${max}" step="${step}" aria-label="${label}"> ${unit}</span>
@@ -345,7 +353,7 @@ $("editor").addEventListener("input", e => {
   }
   if (el.type === "color"){ if (p.startsWith("gr.")) groundRoofOf()[p.slice(3)] = el.value; else setPath(targetObj(), p, el.value); changed(false, true); return; }
   if (el.type === "text"){ const had = !!getPath(targetObj(), p); setPath(targetObj(), p, el.value.replace(/[<>"'`\\]/g, "").slice(0, 30)); if (had !== !!el.value) renderEditorKeepFocus(el); changed(false, true); return; }
-  const v = +el.value; if (!isFinite(v)) return;
+  const v = typed(el); if (!isFinite(v)) return;
   setPath(targetObj(), p, p.includes(".sideRows.") ? clamp(Math.round(v), 0, 120) : el.type === "number" && p.endsWith("rows") ? Math.max(1, Math.round(v)) : v);
   $("editor").querySelectorAll(`[data-p="${p}"]`).forEach(o => { if (o !== el) o.value = el.value; });
   if ((p.endsWith(".taper") && v > 0 || p.endsWith(".endRows") && v < getPath(targetObj(), p.replace(/endRows$/, "rows"))) && tab !== "B"){ const rf = targetObj().roof; if (rf && rf.level !== false){ rf.level = false; const cb = $("editor").querySelector('[data-p="roof.level"]'); if (cb) cb.checked = false; } } // a stand's tier curving down takes its roof (and back) down with it
@@ -353,7 +361,7 @@ $("editor").addEventListener("input", e => {
   refreshOutputs(); changed(false, el.type === "range");
 });
 $("editor").addEventListener("change", e => {
-  const el = e.target;
+  const el = e.target; if (el.type === "number") el.value = typed(el); // (the box shows what was really used)
   if (el.id === "standPre" && el.value){ const [kind, key] = el.value.split(":"), from = kind === "p" ? STAND_PRESETS[key] && STAND_PRESETS[key].cfg() : (readStands()[+key] || {}).cfg;
     if (from){ applyStandCfg(clone(from)); flash(`<b>${esc(kind === "p" ? STAND_PRESETS[key].label : readStands()[+key].name)}.</b> ${kind === "p" ? esc(STAND_PRESETS[key].note) : ""}`, UNDO); } return; }
   if (el.dataset.wrap){ renderEditor(); return; } // runs and notes depend on how far it wraps
@@ -414,8 +422,8 @@ $("editor").addEventListener("click", e => {
   if (act === "toCorners"){ if (!cfg.tiers.length) return say("<b>This stand has no tiers to copy.</b>"); S.cornerCustom = clone(cfg.tiers); // corner stands take their style from the stands either side
     for (const c of CORNERS) S.corners[c.key].roof = cfg.roof.shape !== "none";
     flash(CORNERS.some(c => cornerPlan(c).stand) ? "<b>Copied</b> to the corner stands." : "<b>Copied.</b> Set a corner to <b>Its own corner stand</b> under Corners to see it.", UNDO); }
-  if (act === "copyNext"){ const k = b.dataset.to, keep = {}; for (const f of ["dist","run0","run1","wrap0","wrap1","name"]) if (f in S.stands[k]) keep[f] = S.stands[k][f];
-    const c2 = clone(cfg); for (const f of ["dist","run0","run1","wrap0","wrap1","name"]) delete c2[f]; S.stands[k] = Object.assign(c2, keep); // its own length and corners stay
+  if (act === "copyNext"){ const k = b.dataset.to, keep = {}; for (const f of OWN_PLACE) if (f in S.stands[k]) keep[f] = S.stands[k][f];
+    S.stands[k] = Object.assign(withoutPlace(cfg), keep); // its own length and corners stay
     flash(`<b>Copied</b> to the ${SIDE_NAMES[k].toLowerCase()}.`, UNDO); }
   if (act === "copyCorner"){ const c = CORNERS.find(x => x.key === b.dataset.from), d = CORNERS.find(x => x.key === b.dataset.to), X = [c.a, c.b].find(x => x === d.a || x === d.b);
     const end = (q, k) => k === q.a ? 1 : 0, get = (q, k) => ({w:S.stands[k]["wrap" + end(q, k)] || 0, r:S.stands[k]["run" + end(q, k)] || 0}); // mirrored across the stand they share
@@ -424,13 +432,13 @@ $("editor").addEventListener("click", e => {
   if (act === "seeOutside"){ goCam("exterior"); return; }
   if (act === "saveStand"){ const nm = cleanName($("standName").value || "").trim() || "My stand " + (readStands().length + 1), list = readStands();
     const keep = clone(cfg); for (const k of ["dist","run0","run1","wrap0","wrap1","name","share","removed","varyRows"]) delete keep[k];
-    list.unshift({name:nm, cfg:keep}); writeStands(list.slice(0, 40)); flash(`<b>Saved “${esc(nm)}”</b> to your stands. Pick it from <b>Start this stand from</b> on any stand, in any design.`); renderEditor(); return; }
-  if (act === "delStand"){ const list = readStands(), gone = list.splice(+b.dataset.i, 1)[0]; writeStands(list);
+    list.unshift({name:nm, cfg:keep}); if (!writeStands(list.slice(0, 40))) return; flash(`<b>Saved “${esc(nm)}”</b> to your stands. Pick it from <b>Start this stand from</b> on any stand, in any design.`); renderEditor(); return; }
+  if (act === "delStand"){ const list = readStands(), gone = list.splice(+b.dataset.i, 1)[0]; if (!writeStands(list)) return;
     flash(`<b>Deleted “${esc(gone ? gone.name : "")}”.</b>`, {label:"Undo", run:() => { const l2 = readStands(); l2.splice(+b.dataset.i, 0, gone); writeStands(l2); renderEditor(); }}); renderEditor(); return; }
   if (act === "copy"){ clipboard = clone(cfg); say("<b>Copied.</b> Pick another stand and paste."); renderEditor(); return; }
-  if (act === "paste" && clipboard){ const c2 = clone(clipboard); if (isHybrid() && tab === "B") c2.tiers = c2.tiers.slice(0,1); Object.assign(cfg, c2); }
-  if (act === "reset"){ const fresh = mk(cfg.style); if (isHybrid()) fresh.tiers = tab === "B" ? fresh.tiers.slice(0,1) : fresh.tiers.slice(1); Object.assign(cfg, fresh); }
-  if (act === "scale"){ const sc = SCALES[b.dataset.scale]; cfg.tiers = sc.tiers(); if (isHybrid()) cfg.tiers = cfg.tiers.slice(1); if (cfg.roof.shape !== "none") Object.assign(cfg.roof, sc.roof); }
+  if (act === "paste" && clipboard){ const c2 = withoutPlace(clipboard); if (isHybrid() && tab === "B") c2.tiers = c2.tiers.slice(0,1); Object.assign(cfg, c2); }
+  if (act === "reset"){ const fresh = mk(cfg.style); if (isHybrid()) fresh.tiers = tab === "B" ? fresh.tiers.slice(0,1) : overBowl(fresh.tiers); Object.assign(cfg, fresh); }
+  if (act === "scale"){ const sc = SCALES[b.dataset.scale]; cfg.tiers = sc.tiers(); if (isHybrid()) cfg.tiers = overBowl(cfg.tiers); if (cfg.roof.shape !== "none") Object.assign(cfg.roof, sc.roof); }
   if (act === "altRoof"){ const rnd = a => a[Math.floor(Math.random()*a.length)];
     cfg.roof = R(rnd(["slope","slope","gable"]), {mat:rnd(Object.keys(ROOF_MATS)), support:rnd(Object.keys(ROOF_SUPPORTS)), reach:r05(-6 + Math.random()*12), lift:r05(3 + Math.random()*7), tilt:Math.round(-4 + Math.random()*14), curve:Math.random() < .4 ? +(Math.random()*.8).toFixed(2) : 0});
     if (isBowl() && cfg.roof.shape === "gable") cfg.roof.shape = "slope"; }
@@ -464,11 +472,11 @@ $("groundRoof").addEventListener("input", e => { const el = e.target, p = el.dat
   const key = p.slice(3), gr = groundRoofOf();
   if (el.type === "checkbox"){ gr[key] = el.checked; changed(); return; }
   if (el.type === "color"){ gr[key] = el.value; changed(false, true); return; }
-  const v = +el.value; if (!isFinite(v)) return;
+  const v = typed(el); if (!isFinite(v)) return;
   gr[key] = key === "curve" || key === "opening" ? v/100 : v;
   $("groundRoof").querySelectorAll(`[data-p="${p}"]`).forEach(o => { if (o !== el) o.value = el.value; });
   changed(false, el.type === "range"); });
-$("groundRoof").addEventListener("change", e => { const el = e.target; if (el.tagName !== "SELECT" || !el.dataset.p) return;
+$("groundRoof").addEventListener("change", e => { const el = e.target; if (el.type === "number") el.value = typed(el); if (el.tagName !== "SELECT" || !el.dataset.p) return;
   const key = el.dataset.p.slice(3); if (key === "famous"){ applyFamousRoof(el.value); return; }
   groundRoofOf()[key] = el.value; renderGroundRoof(); changed(); });
 
