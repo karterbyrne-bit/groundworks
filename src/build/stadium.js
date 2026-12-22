@@ -11,7 +11,7 @@ function build(){
   const hard = hardStop(), set = Math.max(S.setback, floorNeed, hard);
   const standSet = cfg => Math.max(floorNeed, hard, cfg && cfg.dist != null ? cfg.dist : S.setback);
   const radius = F.pitch ? F.r : (F.custom || F.noStands) ? (F.r > 0 ? F.r : S.corner) : S.corner; // a shaped field sets its own curve
-  const own = k => (F.pitch ? null : S.corners[k]) || {}, shapeOf = k => own(k).shape || shape, radOf = k => F.pitch || ((F.custom || F.noStands) && F.r > 0) || !(own(k).r >= 0) ? radius : own(k).r, shapes = GROUP_KEY.map(shapeOf); // each corner can have its own shape and curve, or follow the rest
+  const own = k => (F.pitch || lay === "bowl" || lay === "ring" ? null : S.corners[k]) || {}, shapeOf = k => own(k).shape || shape, radOf = k => F.pitch || ((F.custom || F.noStands) && F.r > 0) || !(own(k).r >= 0) ? radius : own(k).r, shapes = GROUP_KEY.map(shapeOf); // each corner can have its own shape and curve, or follow the rest (always, in a layout with no Corners tab to set them in)
   const poly = S.plot.on && S.plot.pts ? S.plot.pts : null;
   const site = (Array.isArray(S.site) ? S.site : []).filter(f => SITE_KINDS[f.kind] && f.length > 0 && f.width > 0);
   /* Stands keep a metre clear of roads, water and buildings, except a road a stand is built over (like Villa Park's
@@ -237,10 +237,10 @@ function build(){
       return (b[0] - a[0])*(-a[1]) - (b[1] - a[1])*(-a[0]) >= 0 ? 1 : -1; }; // +1 when going along the stand is to the right, seen from the play
     const wrapS = d => closed ? d - Math.round(d/lenTotal)*lenTotal : d;
     const blocks = [], TN = tunnelOf(), DG = dugoutsOf(), pitchy = hasDugouts();
-    if (pitchy && TN.on){ const si = sideHere(TN.at); if (si >= 0) blocks.push({kind:"tunnel", si, c: cum[si] + rightAt(si)*TN.pos, hw: TN.width/2}); }
-    if (pitchy && DG.on){ const si = sideHere(DG.at); if (si >= 0)
+    if (pitchy && TN.on){ const si = sideHere(standFor(TN.at)); if (si >= 0) blocks.push({kind:"tunnel", si, c: cum[si] + rightAt(si)*TN.pos, hw: TN.width/2}); }
+    if (pitchy && DG.on){ const si = sideHere(standFor(DG.at)); if (si >= 0)
       for (const e2 of [-1, 1]) blocks.push({kind: DG.style === "seats" ? "padded" : DG.style === "sunk" ? "dugout" : "bubble", si, c: cum[si] + e2*(DG.gap + DG.length/2), hw: DG.length/2}); }
-    const VH = vehicleOf(); if (VH.on){ const si = sideHere(VH.at); if (si >= 0) blocks.push({kind:"vehicle", si, c: cum[si] + rightAt(si)*VH.pos, hw: VH.width/2 + .3}); }
+    const VH = vehicleOf(); if (VH.on){ const si = sideHere(standFor(VH.at)); if (si >= 0) blocks.push({kind:"vehicle", si, c: cum[si] + rightAt(si)*VH.pos, hw: VH.width/2 + .3}); }
     const AC = standAccessOf(cfg), acPer = AC.per;
     if (AC.on && acPer > 0){ // along the stand's seated length (each side of a closed bowl in turn), spread out or grouped as asked
       let iL = -1, iR = -1; for (let i=0;i<m;i++) if (profs[i].some((p, k) => k >= st.drawFrom && p && !p.ghost && nRows(p) >= 1)){ if (iL < 0) iL = i; iR = i; }

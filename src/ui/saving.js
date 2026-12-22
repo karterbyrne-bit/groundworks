@@ -2,9 +2,12 @@
 /* My stands: single stands saved to reuse in any design, kept in this browser like saved designs. */
 const STANDS_KEY = "groundworks-stands";
 function readStands(){ try { const l = JSON.parse(localStorage.getItem(STANDS_KEY)); return Array.isArray(l) ? l.filter(x => x && x.cfg && Array.isArray(x.cfg.tiers)) : []; } catch(e) { return []; } }
-function writeStands(list){ try { localStorage.setItem(STANDS_KEY, JSON.stringify(list)); } catch(e) { flash("<b>Couldn't save:</b> this browser isn't allowing storage here."); } }
+/* Both of these say whether the list was really stored, so nothing is called saved when the browser refused (its storage is full or switched off). */
+const store = (key, list) => { try { localStorage.setItem(key, JSON.stringify(list)); return true; } catch(e) { return false; } };
+const cantSave = () => { toast("<b>Couldn't save:</b> this browser isn't allowing storage here, or its storage is full.", null, 10000); return false; };
+const writeStands = list => store(STANDS_KEY, list) || cantSave();
 /* Bring a stand's tiers, roof and walls onto the stand being edited, keeping its place, length and name. */
-function applyStandCfg(from){
+function applyStandCfg(from){ capSizes(from);
   const cfg = cfgForTab(), keep = {}; for (const k of ["dist","run0","run1","wrap0","wrap1","name","share","removed","varyRows"]) if (cfg[k] !== undefined) keep[k] = cfg[k];
   for (const k of Object.keys(cfg)) delete cfg[k]; Object.assign(cfg, from, keep);
   if (isHybrid() && tab === "B") cfg.tiers = cfg.tiers.slice(0, 1);
@@ -13,7 +16,7 @@ function applyStandCfg(from){
   renderEditor(); changed(true);
 }
 function readSaves(){ try { return JSON.parse(localStorage.getItem(SAVES_KEY)) || []; } catch(e) { return []; } }
-function writeSaves(list){ try { localStorage.setItem(SAVES_KEY, JSON.stringify(list)); } catch(e) { flash("<b>Couldn't save:</b> this browser isn't allowing storage here."); } }
+const writeSaves = list => store(SAVES_KEY, list) || cantSave();
 /* Saved designs can be kept in groups (a league, a city, anything): each group is listed under its own heading, with how
    many stadiums it holds and their capacity added up; designs in no group come first. */
 function renderSaves(){
@@ -31,22 +34,24 @@ function renderSaves(){
 }
 $("saveBtn").addEventListener("click", () => {
   const name = ($("saveName").value || "").trim() || `Design ${readSaves().length + 1}`;
-  const list = readSaves(), group = ($("saveGroup").value || "").trim().slice(0, 40); const at = Date.now(); list.unshift({name, at, cap:LAST ? LAST.total : 0, state:S, group}); writeSaves(list); setOpenSave(at); $("saveName").value = ""; renderSaves(); flash(`<b>Saved “${esc(name)}”${group ? ` in ${esc(group)}` : ""}.</b>`); // (the group box keeps its name, ready for the next stadium in the same group)
+  const list = readSaves(), group = ($("saveGroup").value || "").trim().slice(0, 40); const at = Date.now(); list.unshift({name, at, cap:LAST ? LAST.total : 0, state:S, group}); if (!writeSaves(list)) return; setOpenSave(at); $("saveName").value = ""; renderSaves(); flash(`<b>Saved “${esc(name)}”${group ? ` in ${esc(group)}` : ""}.</b>`); // (the group box keeps its name, ready for the next stadium in the same group)
 });
 $("saveList").addEventListener("click", e => {
   const list = readSaves(), l = e.target.closest("[data-load]"), d = e.target.closest("[data-dup]"), x = e.target.closest("[data-del]");
   if (l){ openState(clone(list[+l.dataset.load].state), null, null, list[+l.dataset.load].at); renderSaves(); flash(`<b>Opened “${esc(list[+l.dataset.load].name)}”.</b> Change it, then press Save changes to keep them.`, UNDO); }
   const u = e.target.closest("[data-upd]");
   if (u){ const i = +u.dataset.upd, was = list[i], now = Object.assign({}, was, {state:clone(S), cap:LAST ? LAST.total : 0, edited:Date.now()}); // (it keeps its "at": that's how it's known)
-    list[i] = now; writeSaves(list); renderSaves();
+    list[i] = now; if (!writeSaves(list)) return; renderSaves();
     toast(`<b>Saved your changes to “${esc(was.name)}”.</b>`, {label:"Undo", run:() => { const l2 = readSaves(), j = l2.findIndex(x => x.at === was.at); if (j >= 0){ l2[j] = was; writeSaves(l2); renderSaves(); } }}); }
   const g = e.target.closest("[data-grp]");
   if (g){ const it = list[+g.dataset.grp], to = prompt(`Group for “${it.name}” (leave empty for none)`, it.group || ""); if (to != null){ it.group = to.trim().slice(0, 40); writeSaves(list); renderSaves(); } }
-  if (d){ const c = clone(list[+d.dataset.dup]); c.name += " (copy)"; c.at = Date.now(); delete c.edited; list.unshift(c); writeSaves(list); renderSaves(); }
-  if (x){ const i = +x.dataset.del, [gone] = list.splice(i, 1); writeSaves(list); renderSaves();
+  if (d){ const c = clone(list[+d.dataset.dup]); c.name += " (copy)"; c.at = Date.now(); delete c.edited; delete c.beforeLink; list.unshift(c); writeSaves(list); renderSaves(); }
+  if (x){ const i = +x.dataset.del, [gone] = list.splice(i, 1); if (!writeSaves(list)) return; renderSaves();
     toast(`<b>Deleted “${esc(gone.name)}”.</b>`, {label:"Undo", run:() => { const l2 = readSaves(); l2.splice(Math.min(i, l2.length), 0, gone); writeSaves(l2); renderSaves(); }}); }
 });
-function statsOf(state){ const keep = S; S = clone(state); let r; try { r = dryRun(); } finally { S = keep; } return r; }
+/* A copy of a design brought up to date the way opening it does (without the note about a sport that's gone: that's for opening it). */
+const upToDate = st => { const note = swappedSport, c = upgradeCorners(clone(st)); swappedSport = note; return c; };
+function statsOf(state){ const keep = S; S = upToDate(state); let r; try { r = dryRun(); } finally { S = keep; } return r; }
 $("cmpBtn").addEventListener("click", () => {
   const list = readSaves(), get = v => v === "cur" ? {name:"This design", state:S} : list[+v];
   const A = get($("cmpA").value), B = get($("cmpB").value); if (!A || !B) return;
@@ -72,15 +77,28 @@ function safeState(st){
     else if (v && typeof v === "object") for (const k in v){ if (/[<>"'`]/.test(k)) { ok = false; return; } walk(v[k], depth + 1); } })(st, 0);
   return ok;
 }
+/* Choices this app doesn't have (an unknown layout, corner shape or style) become the usual one, rather than something half
+   drawn. (Unknown wall looks, materials and the like already fall back by themselves.) */
+function realChoices(st){
+  const fix = (o, k, opts, usual) => { if (o && typeof o === "object" && o[k] != null && !opts.includes(o[k])) o[k] = usual; }, shapes = ["curved", "angled", "square"];
+  fix(st, "layout", ["stands", "bowl", "hybrid", "ring"], BASE.layout); fix(st, "cornerShape", shapes, BASE.cornerShape);
+  for (const k in st.corners || {}) fix(st.corners[k], "shape", ["", ...shapes], "");
+  fix(st.outer, "shape", ["follow", "oval", "circle"], "follow"); fix(st.outer, "fit", ["ring", "fill", "low"], "ring");
+  fix(st.groundRoof, "shape", Object.keys(GROUND_ROOF_SHAPES), "follow"); fix(st.groundRoof, "support", Object.keys(GROUND_ROOF_SUPPORTS), "columns"); fix(st.custom, "kind", Object.keys(KINDS), "plain");
+  const rs = st.ring && st.ring.stands; if (Array.isArray(rs) && rs.length > 16) rs.length = 16; // (the most the app allows)
+  for (const c of [st.bowl, ...Object.values(st.stands), ...(Array.isArray(rs) ? rs : [])]){ fix(c, "style", Object.keys(STYLES), "modern");
+    if (c) fix(c.roof, "shape", Object.keys(ROOF_SHAPES), "none"); }
+}
 /* A shared link can arrive damaged: cut off when it was pasted, or edited by hand. Before opening one, fill in
    anything a newer version added, check every stand has proper tiers, then try building it out of sight. If any of that
    fails it's refused, rather than half-loading and freezing the 3D view. */
 function soundState(st){
   dropRemovedSports(st); curlApostrophes(st, 0); if (!safeState(st)) return false;
+  capSizes(st); realChoices(st);
   const num = v => typeof v === "number" && isFinite(v);
-  const tiersOk = a => Array.isArray(a) && a.length <= 40 && a.every(x => x && typeof x === "object" && TYPES[x.type] && num(x.rows) && x.rows >= 0 && x.rows <= 200 && num(x.rake));
+  const tiersOk = a => Array.isArray(a) && a.length <= 40 && a.every(x => x && typeof x === "object" && TYPES[x.type] && num(x.rows) && x.rows >= 0 && x.rows <= MAX_ROWS && num(x.rake));
   const standOk = c => !!c && typeof c === "object" && tiersOk(c.tiers) && !!c.roof && typeof c.roof === "object" && typeof c.roof.shape === "string";
-  const trial = x => { try { const r = statsOf(upgradeCorners(clone(x))); return !!r && num(r.total) && num(r.maxH); } catch(e) { return false; } };
+  const trial = x => { try { const r = statsOf(x); return !!r && num(r.total) && num(r.maxH); } catch(e) { return false; } };
   if (!trial(st)){ for (const k in BASE) if (st[k] === undefined) st[k] = clone(BASE[k]); } // an older design missing something newer
   if (!standOk(st.bowl) || !SIDES.every(k => standOk(st.stands[k]))) return false;
   if (!st.ring || !Array.isArray(st.ring.stands) || !st.ring.stands.every(standOk)) return false;
@@ -214,10 +232,24 @@ document.querySelectorAll("[data-poster]").forEach(b => b.addEventListener("clic
   if (LAST && !sponsorsOf().title){ const name = cleanName(prompt("What's your stadium called? It goes on the poster.") || "");
     if (name){ $("spTitle").value = name; $("spTitle").dispatchEvent(new Event("input")); while (pending || drafted) await new Promise(r => setTimeout(r, 100)); } }
   saveImage(b, stadiumPoster, "-poster"); }));
+/* Opening a shared link replaces the design on screen, so the visitor's own is kept first, in Saved designs. There's only ever
+   one of these: the next link opened replaces it. Nothing is kept for a bare pitch, for a design that's already saved just as
+   it is, or for a shared design that hasn't been changed since it was opened (so a second link can't push out their own).
+   Says what happened: "kept", "failed", or "" when there was nothing to keep. */
+const KEPT_NAME = "Before opening a link", asOpened = st => hashSeed(JSON.stringify(upToDate(st)));
+function keepBeforeLink(next){
+  const list = readSaves(), old = list.findIndex(d => d.beforeLink), now = asOpened(S);
+  if (!hasPlaces() || now === asOpened(next) || old >= 0 && list[old].linked === now || list.some(d => { try { return asOpened(d.state) === now; } catch(e) { return false; } })) return "";
+  if (old >= 0) list.splice(old, 1);
+  list.unshift({name:KEPT_NAME, at:Date.now(), cap:LAST.total, state:S, group:"", beforeLink:true}); return store(SAVES_KEY, list) ? "kept" : "failed";
+}
+/* Remembers, on the design that was kept, which shared one is open now. */
+function markLinked(){ const list = readSaves(), d = list.find(x => x.beforeLink); if (d){ d.linked = asOpened(S); store(SAVES_KEY, list); } }
 async function openFromLink(){
   const m = location.hash.match(/^#d=([zj][A-Za-z0-9_-]+)$/); if (!m) return false;
   history.replaceState(null, "", location.pathname + location.search);
-  try { const st = await readShareCode(m[1]); if (!soundState(st)) throw 0; openState(st); toast("<b>Opened a shared stadium.</b> Your own design is one Undo away.", UNDO); return true; }
+  try { const st = await readShareCode(m[1]); if (!soundState(st)) throw 0; const kept = keepBeforeLink(st); openState(st); markLinked();
+    toast("<b>Opened a shared stadium.</b> " + (kept === "kept" ? `Your own design is in Saved designs, as “${KEPT_NAME}”.` : kept ? "<b>Couldn't save</b> a copy of your own design first: this browser isn't allowing storage here, or its storage is full. Undo brings it back until you close this page." : "Undo takes you back."), UNDO, kept ? 15000 : 0); return true; }
   catch(e) { toast("<b>That link didn't contain a design we could open.</b> It may have been cut short when it was copied."); return false; }
 }
 function randomStadium(){

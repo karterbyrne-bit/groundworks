@@ -340,8 +340,21 @@ function dropRemovedSports(s){
 }
 const noteSwappedSport = () => { if (!swappedSport) return;
   toast(swappedSport === "tennis" ? "<b>Converting to tennis is switched off.</b> Stadio no longer has tennis." : `<b>Switched to football.</b> This design used ${swappedSport}, which Stadio no longer has.`); swappedSport = null; };
+/* The biggest a size can be, whatever a design says (one typed in before the boxes had limits, or a damaged or hand-made
+   link): far past anything you'd build, but short of what would leave the app grinding away for good. Changes nothing in an
+   ordinary design. The rest of a design's numbers stop at 1,000 either way (seat and gangway sizes, angles and so on are far
+   smaller), and no list runs past 100. */
+const MAX_ROWS = 200, SIZE_CAPS = {rows:MAX_ROWS, rowsEnd:MAX_ROWS, setback:200, dist:200, runoff:200, gap:200, lift:200, margin:200, floor:100, per:50, row:10, width:200, height:200, x:2000, z:2000, length:2000, pts:2000, count:1e5};
+function capSizes(o, key, depth){
+  if (!o || typeof o !== "object" || depth > 12) return;
+  if (Array.isArray(o) && o.length > 100) o.length = 100;
+  for (const k in o){ const v = o[k]; if (k === "views") continue; // (saved camera positions)
+    if (typeof v === "number"){ const cap = SIZE_CAPS[Array.isArray(o) ? key : k] || 1000; if (Math.abs(v) > cap) o[k] = Math.sign(v)*cap; }
+    else capSizes(v, Array.isArray(o) ? key : k, (depth || 0) + 1); }
+  if (key === "custom") for (const [k, lo, hi] of [["W", 4, 400], ["H", 4, 300], ["r", 0, 150]]) if (o[k] != null) o[k] = Math.max(lo, Math.min(hi, o[k])); // the same limits as their boxes
+}
 function upgradeCorners(s){
-  dropRemovedSports(s);
+  dropRemovedSports(s); capSizes(s);
   if (s && s.limits) for (const k in STANDARDS.minimum) if (s.limits[k] == null) s.limits[k] = STANDARDS[s.standard === "recommended" ? "recommended" : "minimum"][k]; // rules added since it was saved
   if (!s || !s.stands || !s.corners || s.cornersV === 2) return s;
   for (const k of SIDES){ const st = s.stands[k]; if (!st) continue;
