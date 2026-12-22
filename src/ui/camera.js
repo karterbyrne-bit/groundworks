@@ -111,13 +111,13 @@ let zoomHit = null, zoomPast = null, wheelAt = 0, wheelXY = [0, 0], multiAt = 0,
 const pts = new Map();
 function zoomSpot(x, y){
   const r = renderer.domElement.getBoundingClientRect(), all = group.children.filter(m => m.userData.stadium || m.userData.seat);
-  const cast = (dx, dy, list) => { ndc.set(((x + dx - r.left)/r.width)*2 - 1, -((y + dy - r.top)/r.height)*2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObjects(list, false).find(h => h.distance >= 4); }; // (a surface right up against the camera is never the spot: being close to a wall must not stop you zooming on towards what's beyond it)
+  const cast = (dx, dy, list, from = 4) => { ndc.set(((x + dx - r.left)/r.width)*2 - 1, -((y + dy - r.top)/r.height)*2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObjects(list, false).find(h => h.distance >= from); }; // (a surface right up against the camera is never the spot: being close to a wall must not stop you zooming on towards what's beyond it)
   let best = null; for (const [dx, dy] of [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]]){ const h = cast(dx, dy, all); if (h && (!best || h.distance < best.distance)) best = h; } // (the nearest of five, so a gap at the edge of a stand doesn't send it far behind)
   if (best){ const m = [].concat(best.object.material)[0], key = Object.keys(M).find(k => M[k] === m) || "";
     if (/^roof/.test(key)){ const seat = cast(0, 0, all.filter(q => q.userData.seat)); if (seat && seat.distance - best.distance < 80) best = seat; } } // a roof isn't what's being aimed at when seats lie under it
   zoomPast = null;
   if (best){ // and what lies behind it, for when the camera is already up against it and still closing in (back in through a wall)
-    const far = cast(0, 0, all.filter(q => q !== best.object)); zoomPast = far && far.distance > best.distance + 2 ? far.point.clone() : null;
+    const far = cast(0, 0, all.filter(q => q !== best.object), best.distance + 5); zoomPast = far ? far.point.clone() : null; // (past the wall's own layers: its frames, glass and ledges)
     return best.point.clone(); }
   /* Nothing in view there (the sky, or the far side of a wall that can only be seen from the front): aim at the middle of the
      stadium, along the line you're pointing, so a zoom always carries you back in and never off into the distance. */
@@ -411,7 +411,6 @@ function constrain(){
 function resize(){ const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); persp.aspect = w/h;
   // in a seat on a tall phone screen, widen the view so it takes in as much from side to side as a wide screen would
   persp.fov = look && w < h*1.4 ? Math.min(95, 2*Math.atan(Math.tan(21*Math.PI/180)*1.4*h/w)*180/Math.PI) : 42; persp.updateProjectionMatrix(); invalidate();
-  if (AO){ const pr = LIGHT ? 1 : renderer.getPixelRatio(); AO.gtao.setSize(Math.round(w*pr), Math.round(h*pr)); }
   if (camera === ortho){ const hh = (ortho.top - ortho.bottom)/2; ortho.left = -hh*w/h; ortho.right = hh*w/h; ortho.updateProjectionMatrix(); } }
 new ResizeObserver(resize).observe(view);
 /* Phones draw moving frames at a lower sharpness to stay smooth, then redraw the still frame at the screen's own
@@ -420,19 +419,23 @@ const FAST_PR = renderer.getPixelRatio(), SHARP_PR = LIGHT ? Math.min(2.5, windo
 const sharpen = on => { const pr = on ? SHARP_PR : FAST_PR; if (renderer.getPixelRatio() !== pr) renderer.setPixelRatio(pr); };
 /* The frame loop stops altogether once nothing has moved for half a second, so a stadium left on screen uses no power.
    Anything that changes the view (a touch, a key, a camera move or a rebuild) wakes it again. */
-var awake = false, idle = 0, aoTimer = 0;
+var awake = false, idle = 0, settleTimer = 0;
 /* Where the camera was last drawn from: the controls can report a "change" every frame while held at a distance limit
    (as in the pitchside view) without the view moving at all, so only a real shift counts as a move. */
 const lastCamP = new THREE.Vector3(), lastCamT = new THREE.Vector3();
-/* A moment after the last ordinary frame, if nothing has moved since, draw it once more with ambient occlusion
-   (perspective views only). A timer rather than counting frames, since some browsers stop sending frames once the
+/* A moment after the last ordinary frame, if nothing has moved since, draw it once more at the
+   screen's full sharpness. A timer rather than counting frames, since some browsers stop sending frames once the
    picture stops changing. */
 /* Finish any camera glide at once (for automated checks and screenshots, where frames come slowly). */
 function settleNow(){
   if (anim){ camera.position.copy(anim.p); controls.target.copy(anim.t); anim = null; applyLimits(); }
   const d = controls.enableDamping; controls.enableDamping = false; controls.update(); controls.enableDamping = d; redraw();
 }
-function settleAO(){ clearTimeout(aoTimer); aoTimer = setTimeout(() => { const ao = AO && !AO.off && camera === persp; if ((ao || SHARP_PR !== FAST_PR) && !anim && !fly && !controls.autoRotate) requestAnimationFrame(() => { if (!anim && !dirty){ sharpen(true); if (ao) drawAO(); else renderer.render(scene, camera); idle = 31; } }); }, 300); } // the still frame is the last: sleep straight after it
+function settleSharp(){ clearTimeout(settleTimer); settleTimer = setTimeout(() => { if (SHARP_PR !== FAST_PR && !anim && !fly && !controls.autoRotate) requestAnimationFrame(() => { if (!anim && !dirty){ sharpen(true); renderer.render(scene, camera); idle = 31; } }); }, 300); } // the still frame is the last: sleep straight after it
+/* The nearest thing the camera draws. From well outside the ground it can be metres off, which leaves the 3D view far better at
+   telling close surfaces apart a long way away (a window from the wall it's in), so walls don't come out in specks and stripes. */
+scene.onBeforeRender = (r, s, c) => { if (c !== persp || !LAST) return; const p = c.position, b = LAST.bounds, out = Math.max(b[0] - p.x, p.x - b[1], b[2] - p.z, p.z - b[3], p.y - LAST.maxH);
+  const n = Math.max(.2, Math.min(4, out*.08, (p.y - 12)*.3)); if (Math.abs(n - c.near) > c.near*.1){ c.near = n; c.updateProjectionMatrix(); } };
 /* Things that move on their own for a while (a Mexican wave). Each is called every frame until it returns false. */
 var TICKERS = new Set(); // var: invalidate() can call wake() before this line has run
 function wake(){ idle = 0; if (!awake){ awake = true; requestAnimationFrame(loop); } if (SPECTACLE && !SPECTACLE.ticking) spectacleWake(); }
@@ -448,7 +451,7 @@ function loop(now){
   const moved = controls.update() && (camera.position.distanceToSquared(lastCamP) > 1e-6 || controls.target.distanceToSquared(lastCamT) > 1e-6); constrain();
   lastCamP.copy(camera.position); lastCamT.copy(controls.target);
   let ticked = false; for (const f of TICKERS){ ticked = true; if (!f(now)) TICKERS.delete(f); }
-  if (moved || anim || ticked || dirty > 0){ sharpen(false); renderer.render(scene, camera); recFrame(); sideHints(); plotDots(); if (dirty > 0) dirty--; idle = 0; settleAO(); }
+  if (moved || anim || ticked || dirty > 0){ sharpen(false); renderer.render(scene, camera); recFrame(); sideHints(); plotDots(); if (dirty > 0) dirty--; idle = 0; settleSharp(); }
   else idle++;
   if (idle > 30 && !controls.autoRotate && !document.hidden){ awake = false; return; }
   requestAnimationFrame(loop);

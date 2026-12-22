@@ -241,7 +241,7 @@ function applyMood(){
   updateClocks();
   M.lamp.emissiveIntensity = night ? 2.2 : 0.9; M.band.emissive.set(night ? 0xffc46b : 0x000000); M.band.emissiveIntensity = night ? 0.55 : 0;
   M.board.emissiveIntensity = night ? 1.6 : 0.8; M.screen.emissiveIntensity = night ? 1.4 : 0.7;
-  M.window.emissive.set(night ? 0xffc77a : 0x000000); M.window.emissiveIntensity = night ? 0.6 : 0;
+  for (const m of [M.window, M.glaze]){ m.emissive.set(night ? 0xffc77a : 0x000000); m.emissiveIntensity = night ? 0.6 : 0; }
   if (night && S.scenery !== "model") realScenery(true);
   else if (night){ plainScenery(); scene.background = new THREE.Color(0x0a1220); groundMat.color.set(0x1d2420); plazaMat.color.set(0x262c28); }
   else if (typeof applyTheme === "function") applyTheme(true);
@@ -279,9 +279,9 @@ function addFlares(recs){
   for (let i=0;i<N;i++){ const f = pos[i % nF], age = (i/N); seed.push([f, age, Math.random()*6.3]); arr.set([f[0], f[1] + age*14, f[2]], i*3); }
   geo.setAttribute("position", new THREE.BufferAttribute(arr, 3));
   const smoke = new THREE.Points(geo, new THREE.PointsMaterial({map: softDot(), color: S.night ? 0xc8b8bc : 0xd8d2d4, size: 7, transparent: true, opacity: .42, depthWrite: false}));
-  smoke.userData.stadium = smoke.userData.noAO = true; group.add(smoke);
+  smoke.userData.stadium = true; group.add(smoke);
   const glowMat = new THREE.SpriteMaterial({map: softDot(), color: 0xffa04a, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false});
-  const glow = pos.map(p => { const g = new THREE.Sprite(glowMat); g.position.set(p[0], p[1], p[2]); g.scale.setScalar(5); g.userData.stadium = g.userData.noAO = true; group.add(g); return g; }); // the red glow round each flare
+  const glow = pos.map(p => { const g = new THREE.Sprite(glowMat); g.position.set(p[0], p[1], p[2]); g.scale.setScalar(5); g.userData.stadium = true; group.add(g); return g; }); // the red glow round each flare
   SPECTACLE = {smoke, seed, glow, ticking: false};
   spectacleWake();
 }
@@ -306,7 +306,7 @@ function startFireworks(){
     for (let k=0;k<per;k++){ const u = Math.random()*2 - 1, th = Math.random()*6.283, r = Math.sqrt(1 - u*u); parts.push({c, v:[r*Math.cos(th)*sp, u*sp, r*Math.sin(th)*sp], t0: b*.85, col: cc}); } }
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
   const pts = new THREE.Points(geo, new THREE.PointsMaterial({map: softDot(), size: 7, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false}));
-  pts.frustumCulled = false; pts.userData.noAO = true; scene.add(pts); const start = performance.now();
+  pts.frustumCulled = false; scene.add(pts); const start = performance.now();
   TICKERS.add(now => { const t = (now - start)/1000;
     parts.forEach((p, i) => { const s = t - p.t0, live = s > 0 && s < 2.4, k = live ? Math.max(0, 1 - s/2.4) : 0;
       pos[i*3] = p.c[0] + p.v[0]*Math.max(0, s); pos[i*3+1] = p.c[1] + p.v[1]*Math.max(0, s) - 4.5*Math.max(0, s)*Math.max(0, s); pos[i*3+2] = p.c[2] + p.v[2]*Math.max(0, s);

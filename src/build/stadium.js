@@ -11,6 +11,7 @@ function build(){
   const hard = hardStop(), set = Math.max(S.setback, floorNeed, hard);
   const standSet = cfg => Math.max(floorNeed, hard, cfg && cfg.dist != null ? cfg.dist : S.setback);
   const radius = F.pitch ? F.r : (F.custom || F.noStands) ? (F.r > 0 ? F.r : S.corner) : S.corner; // a shaped field sets its own curve
+  const own = k => (F.pitch ? null : S.corners[k]) || {}, shapeOf = k => own(k).shape || shape, radOf = k => F.pitch || ((F.custom || F.noStands) && F.r > 0) || !(own(k).r >= 0) ? radius : own(k).r, shapes = GROUP_KEY.map(shapeOf); // each corner can have its own shape and curve, or follow the rest
   const poly = S.plot.on && S.plot.pts ? S.plot.pts : null;
   const site = (Array.isArray(S.site) ? S.site : []).filter(f => SITE_KINDS[f.kind] && f.length > 0 && f.width > 0);
   /* Stands keep a metre clear of roads, water and buildings, except a road a stand is built over (like Villa Park's
@@ -99,6 +100,7 @@ function build(){
     if (m < 2) return null;
     const cfg = st.cfg, sty = STYLES[cfg.style] || STYLES.modern, rf = Object.assign(R("none"), cfg.roof || {});
     const fac = skinnedFacade(cfg.facade || sty.facade || {}), look = FACADE_LOOKS[fac.look] ? fac.look : sty.look || "plain"; // (under a skin round the ground, a stand's own walls are plain: see skinnedFacade)
+    const cutOff = (i, d) => !!(bend[i] && bend[i].off && bend[i].off(d)), kinksOf = (i, d0, d1) => [d0, ...(bend[i] && bend[i].kinks || []).filter(d => d > d0 + .05 && d < d1 - .05), d1]; // (ends clipped at a corner: see clippedEnds)
     const setAt = i => st.setFor ? st.setFor(i) : st.set;
     const bend = o.map((o2, i) => st.bend ? st.bend(o2, v[i]) : null), pt = (i,d) => slicePt(o[i], v[i], bend[i], d); // (bent on an oval outline: see ovalBend)
     const V = (i,d,y) => { const p = pt(i,d); return [p[0], y, p[1]]; };
@@ -115,7 +117,7 @@ function build(){
     let overflow = 0;
     const s0 = setAt(Math.floor(m/2));
     // distances along the stand are measured a few rows back, where a stand wrapping round a corner still has some length
-    const sc = closed ? s0 : s0 + 8;
+    const sc = st.full ? Math.max(st.full, s0 + 8) : closed ? s0 : s0 + 8;
     const cum = [0]; for (let i=1;i<m;i++){ const a = pt(i-1,sc), b = pt(i,sc); cum.push(cum[i-1] + Math.hypot(b[0]-a[0], b[1]-a[1])); }
     const lenTotal = cum[m-1] + (closed ? Math.hypot(pt(0,sc)[0]-pt(m-1,sc)[0], pt(0,sc)[1]-pt(m-1,sc)[1]) : 0);
     const endOpen = s => !closed && ((s === 0 && !(st.joined && st.joined[0])) || (s === m-1 && !(st.joined && st.joined[1]))); // an end that isn't joined to the next stand
@@ -213,7 +215,7 @@ function build(){
     const realCount = Math.max(0, ...profs.map(p => p.filter((x,k) => k >= st.drawFrom && !x.ghost).length));
     let vehOut = null, standWc = 0, standSeats = 0, standEvac = 0, standTop = 0, standBack = 0; const kinds = new Set(), segRecs = [], tierRecs = [], towerReqs = [];
     const wallBase = sty.wall === "concrete" ? "concrete" : sty.wall === "glassClad" ? "glassClad" : "clad_" + cfg.style;
-    const wallKey = textured(tint(wallBase, fac.colour), wallBase === "glassClad" ? null : LOOK_TEX[look]); // the wall's colour and real material
+    const wallKey = LOOK_OWN[look] && !fac.colour && look !== sty.look ? textured(LOOK_OWN[look], look === "timber" && look) : textured(tint(wallBase, fac.colour), wallBase === "glassClad" ? null : LOOK_TEX[look]); // the wall's colour and real material
     const pillarAt = marks(12), midI = (() => { let best = Math.floor(m/2), bd = Infinity; for (let i=0;i<m;i++){ const d = Math.abs(cum[i] - lenTotal/2); if (d < bd && profs[i].some(p => nRows(p) >= 1 && !p.ghost)){ bd = d; best = i; } } return best; })();
     /* Seat lettering on this stand: where the text is centred along the stand, and which way the reader's right is. */
     const ST = S.seatText || {}, lettered = !!(ST.text && ST.at === st.key);
@@ -272,7 +274,7 @@ function build(){
       for (let j=from;j<to;j++){ const a = p.front + j*T, b = a + T, h = p.hs[j] + up; quad(cb, V(s,a,yb(a)), V(s,b,yb(b)), V(s,b,h), V(s,a,h));
         if (j > from && p.hs[j] > p.hs[j-1]) quad(cb, V(s,a,p.hs[j-1] + up), V(s,a,p.hs[j] + up), V(s,a,p.hs[j] + up), V(s,a,p.hs[j-1] + up)); }
       if (rail === false) return; // where it meets the next stand, the wall only closes any step between them
-      bar(buf("steel"), V(s, d1 + .1, p.hs[from] + up + .05), V(s, d2 - .1, p.hs[to-1] + up + .05), .06);
+      const hr = d => lerp(p.hs[from], p.hs[to-1], (d - d1 - .1)/Math.max(.1, d2 - d1 - .2)) + up + .05; kinksOf(s, d1 + .1, d2 - .1).forEach((d, q, D) => { if (q) bar(buf("steel"), V(s, D[q-1], hr(D[q-1])), V(s, d, hr(d)), .06); });
     };
     let kDrawn = 0;
     /* Each tier position is drawn once per kind of seating found there: a corner can have boxes coming in from one stand
@@ -385,7 +387,7 @@ function build(){
       const aisleAt = tierType === "terrace" ? marks(24) : gangMarks(pk, S.design.gangEvery*S.types[tierType].width + S.design.gangWidth, gangEndOf()*S.types[tierType].width + S.design.gangWidth/2);
       const entry = ENTRY[tc.entry] && tc.entry !== "auto" ? tc.entry : !best.stacked && nRows(best) >= 10 ? "middle" : "back";
       const entryEvery = tc.entryEvery > 0 ? tc.entryEvery : S.design.exitEvery;
-      const vomAt = entry === "middle" && nRows(best) >= 6 ? marks(entryEvery) : new Set();
+      const vomAt = entry === "middle" && nRows(best) >= 6 ? marks(entryEvery) : new Set(); for (const s2 of vomAt) if (cutOff(s2, best.front + Math.floor(nRows(best)*(tc.entryAt || .42))*T)) vomAt.delete(s2);
       /* Where fans come in, a level walkway runs the length of the tier (about 1.2 m wide): along the back, along the front,
          or across the tier just in front of the exit tunnels. The entrances sit at the heads (or feet) of the gangways, so
          everyone walks along the walkway to their gangway and on to their row. */
@@ -445,7 +447,7 @@ function build(){
                   else if (tierType !== "bench"){ const bh = md === "padded" ? .62 : tierType === "exec" ? .55 : .42;
                     sq(md === "padded" ? padKey : tierType === "exec" ? "exec" : on || (alt && !LG) ? "seatAltBack" : backKey, b0,h0,b1,h1, b0,h0+bh,b1,h1+bh); } }
                 const share = (fb - fa)/Math.max(1e-6, f1 - f0), c0 = lerp2(m0, m1, fa), c1 = lerp2(m0, m1, fb); used += use*share;
-                recs.push({j, len:use*share, d:(a0+a1)/2, x:(c0[0]+c1[0])/2, z:(c0[1]+c1[1])/2, i, m0:c0, m1:c1, h0:lerp(h0,h1,fa), h1:lerp(h0,h1,fb), type:tierType, lt: lt.length ? lt : null}); }
+                if (!st.full || use*share > .3) recs.push({j, len:use*share, d:(a0+a1)/2, x:(c0[0]+c1[0])/2, z:(c0[1]+c1[1])/2, i, m0:c0, m1:c1, h0:lerp(h0,h1,fa), h1:lerp(h0,h1,fb), type:tierType, lt: lt.length ? lt : null}); }
               rowLen[j] = (rowLen[j]||0) + used; if (j === 0) frontLen += len;
               continue; }
             strip(alt ? "seatAlt" : seatKey, a0,h0,a1,h1, a0+T,h0,a1+T,h1);
@@ -455,7 +457,7 @@ function build(){
             else if (tierType !== "bench"){ const bh = tierType === "exec" ? .55 : .42; strip(tierType === "exec" ? "exec" : alt ? "seatAltBack" : backKey, b0,h0,b1,h1, b0,h0+bh,b1,h1+bh); }
             rowLen[j] = (rowLen[j]||0) + use; if (j === 0) frontLen += len;
             const c0 = lerp2(m0, m1, f0), c1 = lerp2(m0, m1, f1);
-            recs.push({j, len:use, d:(a0+a1)/2, x:(m0[0]+m1[0])/2, z:(m0[1]+m1[1])/2, i, m0:c0, m1:c1, h0:lerp(h0,h1,f0), h1:lerp(h0,h1,f1), type:tierType});
+            if (!st.full || use > .3) recs.push({j, len:use, d:(a0+a1)/2, x:(m0[0]+m1[0])/2, z:(m0[1]+m1[1])/2, i, m0:c0, m1:c1, h0:lerp(h0,h1,f0), h1:lerp(h0,h1,f1), type:tierType});
           }
           const y00 = p0.stacked ? p0.hF-1.5 : 0, y10 = p1.stacked ? p1.hF-1.5 : 0;
           const FP = piecesOf(i, j1, 0, 0, 1, Math.hypot(pt(j1,p1.front)[0]-pt(i,p0.front)[0], pt(j1,p1.front)[1]-pt(i,p0.front)[1]) || 1);
@@ -504,10 +506,10 @@ function build(){
           cap(s, p, 0, n, endOpen(s)); if (sty.under === "bank" && !p.stacked && endOpen(s)){ const tg0 = tangent(s), o = s === 0 ? [-tg0[0], -tg0[1]] : tg0; bankEnd(buf, (d, y, w) => { const q = pt(s, d); return [q[0] + o[0]*w, y, q[1] + o[1]*w]; }, p, !profs[s].slice(k+1).some(q => q && !q.ghost && nRows(q) >= 1), (bankCrest(profs[s]) || {}).crest); } // the bank slopes off at an open end
           if (p.stacked){ const bk = p.front + n*T, top = p.hs[n-1], lb = Math.min(p.lowerBack, bk);
             const soff = d => lerp(p.hF - 1.5, top - 1.5, (d - p.front)/Math.max(.1, bk - p.front));
-            if (bk > lb + .1){ quad(buf(wallKey), V(s,lb,base(s,lb)), V(s,bk,base(s,bk)), V(s,bk,top-1.5), V(s,lb,soff(lb)));
+            if (bk > lb + .1) kinksOf(s, lb, bk).forEach((d1, q, D) => { if (!q) return; const d0 = D[q-1]; const e0 = pt(s,d0), e1 = pt(s,d1); quad(buf(wallKey), V(s,d0,base(s,d0)), V(s,d1,base(s,d1)), V(s,d1,soff(d1)), V(s,d0,soff(d0)));
               // the end of the stand under the tier is part of the building, so it wears the same façade as the back
-              const tg0 = tangent(s), out = s === 0 ? [-tg0[0], -tg0[1]] : tg0;
-              if (look !== "plain" && !DRY && endOpen(s)) dressWall(buf, look, wallKey, pt(s,lb), pt(s,bk), soff(lb), top - 1.5, out, {windows:fac.windows, winSize:fac.winSize, accent:fac.accent}); }
+              const tg0 = tangent(s), sg = s === 0 ? -1 : 1, nx0 = e1[1] - e0[1], nz0 = e0[0] - e1[0], nl0 = (Math.hypot(nx0, nz0) || 1)*Math.sign((nx0*tg0[0] + nz0*tg0[1])*sg || 1), out = [nx0/nl0, nz0/nl0];
+              if (look !== "plain" && !DRY && endOpen(s)) dressWall(buf, look, wallKey, pt(s,d0), pt(s,d1), soff(d0), soff(d1), out, {end:true, windows:fac.windows, winSize:fac.winSize, accent:fac.accent}); });
             if (!p.lowerGhost && lb > p.front + .1){ const low = heightAt(profs[s].slice(0,k), p.front);
               quad(buf(wallKey), V(s,p.front,low + 1), V(s,lb,p.lowerBackH + 1.2), V(s,lb,soff(lb)), V(s,p.front,p.hF - 1.5)); }
           }
@@ -518,30 +520,30 @@ function build(){
           const gw = S.design.gangWidth/2, at = (d, y, side) => across(gw, d, y, side), seats = tierType !== "terrace";
           const tread = (d0, d1, y) => { quad(buf("aisle"), at(d0,y,-1), at(d0,y,1), at(d1,y,1), at(d1,y,-1)); quad(buf("barrier"), at(d0,y+.01,-1), at(d0,y+.01,1), at(d0+.07,y+.01,1), at(d0+.07,y+.01,-1)); };
           const riser = (d, y0, y1) => { if (y1 > y0 + .01) quad(buf("riser"), at(d,y0,-1), at(d,y0,1), at(d,y1,1), at(d,y1,-1)); };
-          for (let j=0;j<n;j++){ if (CT && cutAt(cum[s], j, CT)) continue; const a = p.front + j*T, h = p.hs[j] + .02, prev = j ? p.hs[j-1] + .02 : h, rise = h - prev; // only the rows a platform sits on are left to it
+          for (let j=0;j<n;j++){ if ((CT && cutAt(cum[s], j, CT)) || cutOff(s, p.front + j*T)) continue; const a = p.front + j*T, h = p.hs[j] + .02, prev = j ? p.hs[j-1] + .02 : h, rise = h - prev; // only the rows a platform sits on are left to it
             if (seats && rise > .3){ const mid = h - rise/2; riser(a, prev, mid); tread(a, a + T/2, mid); riser(a + T/2, mid, h); tread(a + T/2, a + T, h); }
             else { riser(a, prev, h); tread(a, a + T, h); } }
-          if (seats && n >= 4 && p.steep > 25 && !(CT && inCut(cum[s], CT))) for (let j=0;j<n-1;j++){ const q0 = pt(s, p.front + (j+.5)*T), q1 = pt(s, p.front + (j+1.5)*T);
+          if (seats && n >= 4 && p.steep > 25 && !(CT && inCut(cum[s], CT))) for (let j=0;j<n-1;j++){ if (cutOff(s, p.front + j*T)) continue; const q0 = pt(s, p.front + (j+.5)*T), q1 = pt(s, p.front + (j+1.5)*T);
             bar(buf("steel"), [q0[0], p.hs[j]+.95, q0[1]], [q1[0], p.hs[j+1]+.95, q1[1]], .06);
             if (j % 3 === 0) bar(buf("steel"), [q0[0], p.hs[j], q0[1]], [q0[0], p.hs[j]+.95, q0[1]], .05); }
         }
-        if (aisleAt.has(s) && !p.stacked && S.design.pitchGates !== false && !(CT && inCut(cum[s], CT)) && p.hF > .5){ // an emergency gate in the front wall below the gangway
+        if (aisleAt.has(s) && !cutOff(s, p.front) && !p.stacked && S.design.pitchGates !== false && !(CT && inCut(cum[s], CT)) && p.hF > .5){ // an emergency gate in the front wall below the gangway
           const gw = S.design.gangWidth/2 + .1, at = (d, y, side) => across(gw, d, y, side), gh = Math.min(p.hF, 1.25), df = p.front - .03;
           quad(buf("dark"), at(df, 0, -1), at(df, 0, 1), at(df, gh, 1), at(df, gh, -1));
           for (const side of [-1, 1]) bar(buf("emerg"), at(df - .02, 0, side), at(df - .02, gh, side), .07);
           bar(buf("emerg"), at(df - .02, gh, -1), at(df - .02, gh, 1), .07); }
-        if (emergAt.has(s) && n >= 3){ // an emergency-only exit at the back of the tier: a door through the back wall, a lit sign over it
+        if (emergAt.has(s) && n >= 3 && !cutOff(s, p.front + n*T)){ // an emergency-only exit at the back of the tier: a door through the back wall, a lit sign over it
           const ew = S.design.exitWidth/2, at = (d, y, side) => across(ew, d, y, side), bk = p.front + n*T - .02, y0 = p.hs[n-1] + .02;
           quad(buf("void"), at(bk, y0, -1), at(bk, y0, 1), at(bk, y0 + 1.15, 1), at(bk, y0 + 1.15, -1));
           const c = pt(s, bk - .08); post(buf("emerg"), c[0], c[1], y0 + 1.25, y0 + 1.55, .55); }
-        if (sty.under === "bank" && !p.stacked && entry === "back" && marks(entryEvery).has(s)) bankWay(buf, across, p.front + n*T, p.hs[n-1], "steps", (poly || obstacles.length ? roomAt(o[s], v[s], 0) - .5 : Infinity), profs[s]); if (backAt.has(s) && n >= 2){ // an entrance at the back, at the head of a gangway: a doorway from the concourse onto the walkway
+        if (sty.under === "bank" && !p.stacked && entry === "back" && marks(entryEvery).has(s)) bankWay(buf, across, p.front + n*T, p.hs[n-1], "steps", (poly || obstacles.length ? roomAt(o[s], v[s], 0) - .5 : Infinity), profs[s]); if (backAt.has(s) && n >= 2 && !cutOff(s, p.front + n*T)){ // an entrance at the back, at the head of a gangway: a doorway from the concourse onto the walkway
           const ew = S.design.exitWidth/2, WR = walkRows(n), y0 = (WR ? p.hs[WR[0]] : p.hs[n-1]) + .02, bk = p.front + n*T - .02, cb = buf("concrete");
           const at = (d, y, side, w) => across(w, d, y, side);
           quad(buf("void"), at(bk, y0, -1, ew), at(bk, y0, 1, ew), at(bk, y0 + 2.1, 1, ew), at(bk, y0 + 2.1, -1, ew));
           for (const side of [-1, 1]) quad(cb, at(bk - .05, y0, side, ew), at(bk - .05, y0, side, ew + .35), at(bk - .05, y0 + 2.5, side, ew + .35), at(bk - .05, y0 + 2.5, side, ew));
           quad(cb, at(bk - .05, y0 + 2.1, -1, ew), at(bk - .05, y0 + 2.1, 1, ew), at(bk - .05, y0 + 2.5, 1, ew), at(bk - .05, y0 + 2.5, -1, ew));
           const c = pt(s, bk - .12); post(buf("access"), c[0], c[1], y0 + 2.15, y0 + 2.4, .5); } // a sign with the entrance number
-        if (frontAt.has(s) && !p.stacked){ // an entrance at the front: a gap in the front wall from a walkway along the play
+        if (frontAt.has(s) && !p.stacked && !cutOff(s, p.front)){ // an entrance at the front: a gap in the front wall from a walkway along the play
           const ew = S.design.exitWidth/2 + .1, at = (d, y, side) => across(ew, d, y, side), df = p.front - .03, gh = Math.min(p.hF, 2.1);
           quad(buf("void"), at(df, 0, -1), at(df, 0, 1), at(df, gh, 1), at(df, gh, -1)); }
         if (vomAt.has(s) && n >= 6){ // an exit tunnel: a pit in the tier with walls, a railing, and the dark tunnel mouth at its back
@@ -652,10 +654,11 @@ function build(){
            front can also go forward, down its gangways and out onto the play. */
         const risk = fireRiskOf(cfg), lim = L["evac" + cap1(risk)] != null ? L["evac" + cap1(risk)] : {low:8, medium:6, high:2.5}[risk];
         /* Emergency-only exits add to the normal ones: gates in the pitch-side wall (the front tier goes down its gangways and
-           out onto the play) and, if asked for, extra doors along the back of every tier. */
+           out onto the play), if asked for, extra doors along the back of every tier, and for the front tier the way out along the
+           gap at a corner where both stands run on, half its width each (st.gapOut). */
         const gates = S.design.pitchGates !== false && !best.stacked, forward = gates ? (aisleAt.size || 1)*S.design.gangWidth : 0;
         const extra = S.design.emergEvery > 0 ? Math.max(1, Math.round(frontLen / S.design.emergEvery))*S.design.exitWidth : 0;
-        const em = seats / ((exits*S.design.exitWidth + forward + extra) * L.flow);
+        const em = seats / ((exits*S.design.exitWidth + forward + extra + (best.stacked ? 0 : st.gapOut || 0)) * L.flow);
         tr0.emerg = em; tr0.risk = risk; slowestEm = Math.max(slowestEm, em);
         if (em > lim + 1e-9 && mins <= L.maxEvac + 1e-9){ const key = `emerg:${st.name}:${kk}`;
           const spacing = []; for (let x = S.design.exitEvery - 1; x >= 8; x--) spacing.push(x);
@@ -708,7 +711,8 @@ function build(){
       for (let i=0;i<segs;i++){
         const j1 = nx(i), a = RR[i], b = RR[j1]; if (!a || !b) continue;
         const uA = cum[i], uB = j1 === 0 && closed ? lenTotal : cum[j1], span = Math.max(1, (a.outer - a.inner + b.outer - b.inner)/2);
-        for (let c=0;c<cuts.length-1;c++){ const f0 = cuts[c], f1 = cuts[c+1], key = f1 <= edge + 1e-6 ? "roofGlass" : mkey;
+        const cs = bend[i] && bend[i].clip && (cutOff(i, a.inner) || cutOff(j1, a.inner) || cutOff(i, a.outer) || cutOff(j1, a.outer)) ? [...new Set([...cuts, ...Array.from({length:49}, (_, q) => q/48)])].sort((x, y) => x - y) : cuts; // (finely, where the roof is clipped)
+        for (let c=0;c<cs.length-1;c++){ const f0 = cs[c], f1 = cs[c+1], key = f1 <= edge + 1e-6 ? "roofGlass" : mkey;
           const P0 = V(i,at(a,f0),a.y(f0)), P1 = V(j1,at(b,f0),b.y(f0)), P2 = V(j1,at(b,f1),b.y(f1)), P3 = V(i,at(a,f1),a.y(f1));
           sheet(key, P0, P1, P2, P3, uA, uB, f0*span, f1*span);
           if (opaque && key === mkey) quad(buf("soffit"), [P0[0],P0[1]-.3,P0[2]], [P1[0],P1[1]-.3,P1[2]], [P2[0],P2[1]-.3,P2[2]], [P3[0],P3[1]-.3,P3[2]]); }
@@ -721,7 +725,7 @@ function build(){
         roofQuads.push([pt(i,a.inner), pt(j1,b.inner), pt(j1,b.outer), pt(i,a.outer)]);
       }
       const ribAt = marks(12), colAt = marks(rf.colEvery || 14), mastAt = marks(32), rafterAt = !mkey.startsWith("roofConcrete") ? marks(7) : new Set(); if (!closed && rf.endScreens !== false) roofEndScreens(RR, info, V, buf, st.key);
-      for (const i of rafterAt){ const a = RR[i]; if (!a) continue; // steel rafters under the sheets, deeper towards the back
+      for (const i of rafterAt){ const a = RR[i]; if (!a || cutOff(i, a.inner)) continue; // steel rafters under the sheets, deeper towards the back
         const f0 = Math.max(.02, edge), steps = Math.max(2, nS*2);
         for (let q=0;q<steps;q++){ const fa = lerp(f0, .98, q/steps), fb = lerp(f0, .98, (q+1)/steps), da = .35 + 1.7*fa, db = .35 + 1.7*fb;
           quad(buf("column"), V(i,at(a,fa),a.y(fa)-.3), V(i,at(a,fb),a.y(fb)-.3), V(i,at(a,fb),a.y(fb)-.3-db), V(i,at(a,fa),a.y(fa)-.3-da)); } }
@@ -838,13 +842,13 @@ function build(){
         const g = pt(i, b + D + 1.4); grow(g[0], g[1]); } }
     /* The outside wall, dressed in the stand's look: windows, pilasters, bands, fins or glass. It runs along the roof's back
        edge where there is a roof, otherwise along the back of the top tier. */
-    const wallOpt = {windows:fac.windows, winSize:fac.winSize, street:fac.street != null ? fac.street : fac.concourse ? "glass" : "", accent:fac.accent};
+    const wallOpt = {windows:fac.windows, winSize:fac.winSize, street:fac.street != null ? fac.street : fac.concourse ? "glass" : "", accent:fac.accent, colour:fac.colour, hi:Math.max(...info.map((q, i) => q ? RRout && RRout[i] ? RRout[i].y(1) : q.top : 0))}, wAt = DRY ? [] : wallRun(info.map((q, i) => q && pt(i, roofOn && RRout && RRout[i] ? RRout[i].outer : q.back)), closed);
     if (!DRY) for (let i=0;i<segs;i++){ // (the behind-the-scenes rebuilds for fixes only need the numbers)
       const j1 = nx(i), x0 = info[i], x1 = info[j1]; if (!x0 || !x1) continue;
       const ra = RRout && RRout[i], rb = RRout && RRout[j1], roofed = roofOn && ra && rb;
       const d0 = roofed ? ra.outer : x0.back, d1 = roofed ? rb.outer : x1.back, y0 = roofed ? ra.y(1) : x0.top, y1 = roofed ? rb.y(1) : x1.top;
       const va = sliceDir(v[i], bend[i], d0), vb = sliceDir(v[j1], bend[j1], d1), nv = [va[0] + vb[0], va[1] + vb[1]], nl = Math.hypot(nv[0], nv[1]) || 1;
-      dressWall(buf, look, wallKey, pt(i, d0), pt(j1, d1), y0, y1, [nv[0]/nl, nv[1]/nl], Object.assign({along: cum[i], total: lenTotal, lift: Math.max(base(i, d0), base(j1, d1))}, wallOpt));
+      dressWall(buf, look, wallKey, pt(i, d0), pt(j1, d1), y0, y1, [nv[0]/nl, nv[1]/nl], Object.assign({na:va, nb:vb, along: wAt[i], span: wAt[i+1] - wAt[i], total: wAt[wAt.length-1], lift: Math.max(base(i, d0), base(j1, d1))}, wallOpt));
     } if (vehOut && !DRY) vehicleWayOut(buf, vehOut, info, RRout, roofOn, profs, sty.under, cum); // and on out through the back of the stand
     // the stadium's name (naming rights) goes along the main stand's roof front, unless that stand has lettering of its own
     const SP = sponsorsOf(), named = !fac.sign && SP.title && SP.onStand !== false && st.key === (lay === "bowl" ? "B" : lay === "ring" ? "R0" : "N");
@@ -925,8 +929,8 @@ function build(){
 
   /* ---------- assemble the layout ---------- */
   let closedAt = null;
-  const nc = NC(shape);
-  const ringGeo = () => densify(linearize(d => closedPathS(F, radius, d, shape), true), 4, set + 6);
+  const nc = shapes.includes("curved") ? NC("curved") : NC(shape);
+  const ringGeo = () => densify(linearize(d => closedPathS(F, GROUP_KEY.map(radOf), d, shapes, nc), true), 4, set + 6);
   const cornerCfg = (sa, sb, cc) => { const src = [sa, sb].find(x => x.tiers.length && x.roof.shape !== "none");
     return {style:(sa.tiers.length ? sa : sb).style, roof: cc.roof && src ? Object.assign({}, src.roof, {lift: cc.lift > 0 ? cc.lift : src.roof.lift, match: cc.match != null ? cc.match : SIDES.find(k => S.stands[k] === src), chosen: cc.match != null, tilt:0, shape: src.roof.shape === "closed" ? "slope" : src.roof.shape, support: src.roof.support === "truss" || src.roof.support === "toptruss" ? "none" : src.roof.support}) : R("none"),
       facade:Object.assign({}, (sa.tiers.length ? sa : sb).facade, {towers:false, gates:false, sign:""})}; }; // corners wear their stand's walls
@@ -1005,23 +1009,34 @@ function build(){
     /* Each stand is one building: it can wrap round into the corner at its start, run straight along its side (past the
        pitch if it likes), and wrap round into the corner at its end. Corners are what's left between stands. */
     const plans = {}; for (const c of CORNERS) plans[c.key] = cornerPlan(c);
-    const fanOf = (c, f0, f1) => { const uA = SIDE_DIR[c.a], uB = SIDE_DIR[c.b];
-      return fanGeo([(uA[0]||uB[0])*(F.W/2+set), (uA[1]||uB[1])*(F.H/2+set)], uA, uB, shape, set, f0, f1); };
-    const CK = k => CORNERS.find(c => c.key === k);
+    const CK = k => CORNERS.find(c => c.key === k), setOf = k => standSet(S.stands[k]), backOf = k => lastBack(profile(S.stands[k].tiers, setOf(k))) || setOf(k);
+    /* A corner turns about the point where its two stands' fronts cross, wherever each stands, so their rows meet on one line
+       with none folded over another. (r: the front row's own curve, where both stand further back than the ground's usual distance.) */
+    const turnOf = c => { const on = k => S.stands[k].tiers.length > 0, sa = setOf(on(c.a) ? c.a : c.b), sb = setOf(on(c.b) ? c.b : c.a); return {sa, sb, r:Math.max(0, Math.min(sa, sb) - set)}; };
+    const fanOf = (c, f0, f1, own) => { const uA = SIDE_DIR[c.a], uB = SIDE_DIR[c.b], {sa, sb, r} = turnOf(c), [sx, sz] = uA[0] ? [sa, sb] : [sb, sa];
+      const g = fanGeo([(uA[0]||uB[0])*(F.W/2 + sx - r), (uA[1]||uB[1])*(F.H/2 + sz - r)], uA, uB, shapeOf(c.key), 0, f0, f1);
+      g.o = g.o.map((q, i) => { const d = own(g.frac[i]) - r; return [q[0] - d*g.v[i][0], q[1] - d*g.v[i][1]]; }); return g; };
+    /* How far one end of a stand ("a" or "b" in its corner) reaches past the corner of the pitch's stand line. Two that both run on
+       (cut) go on as far as each says, past a clip that starts just short of where their fronts cross; one with the other running in stops at that one's front. */
+    const pastOf = (k, e) => Math.max(0, +S.stands[k]["run" + e] || 0), endCut = (k, e, c, P, base) => P.cut ? {at:base + reach(c, P, e ? "a" : "b") - pastOf(k, e), run:pastOf(k, e), trim:"NS".includes(k) ? Math.min(9, pastOf(k, e)*.6) : 0} : null;
+    const reach = (c, P, me) => { const [mine, it, them] = me === "a" ? [P.ra, c.b, P.rb] : [P.rb, c.a, P.ra];
+      return P.cut ? setOf(it) - set - CUT_GAP[P.cut] + pastOf(me === "a" ? c.a : c.b, me === "a" ? 1 : 0) : them > 0 ? setOf(it) - set + Math.min(0, mine) : P.wa || P.wb || P.stand ? (t => (me === "a" ? t.sb : t.sa) - t.r - set)(turnOf(c)) + Math.min(0, mine) : mine; };
+    const tucked = (c, P, me) => (me === "a" ? P.rb : P.ra) > 0 && reach(c, P, me === "a" ? "b" : "a") + set >= backOf(me === "a" ? c.a : c.b) - 1; // the other covers this end: no end wall inside its seats
     for (const s of SIDES){
       const cfg = S.stands[s]; if (!cfg.tiers.length) continue;
       const [k0, k1] = SIDE_ENDS[s], P0 = plans[k0], P1 = plans[k1], base = (s === "N" || s === "S") ? F.W/2 + set : F.H/2 + set;
-      const straight = densify(linearize(d => sidePath(F, s, d, Math.max(2, base + P0.rb), Math.max(2, base + P1.ra)), false), 4, standSet(cfg) + 6);
-      const O = [], Vs = [];
-      if (P0.wb > 0.005){ const g = fanOf(CK(k0), 1 - P0.wb, 1); O.push(...g.o.slice(0, -1)); Vs.push(...g.v.slice(0, -1)); } // this stand is the second at its start corner
+      const straight = densify(linearize(d => sidePath(F, s, d, Math.max(2, base + reach(CK(k0), P0, "b")), Math.max(2, base + reach(CK(k1), P1, "a"))), false), 4, standSet(cfg) + 6);
+      const clip = clippedEnds(SIDE_DIR[CK(k1).b], straight.o.length, endCut(s, 0, CK(k0), P0, base), endCut(s, 1, CK(k1), P1, base), standSet(cfg), backOf(s) + 1.5);
+      const O = [], Vs = [], own = () => standSet(cfg);
+      if (P0.wb > 0.005){ const g = fanOf(CK(k0), 1 - P0.wb, 1, own); O.push(...g.o.slice(0, -1)); Vs.push(...g.v.slice(0, -1)); } // this stand is the second at its start corner
       O.push(...straight.o); Vs.push(...straight.v);
-      if (P1.wa > 0.005){ const g = fanOf(CK(k1), 0, P1.wa); O.push(...g.o.slice(1)); Vs.push(...g.v.slice(1)); }            // and the first at its end corner
-      buildSliced({name:SIDE_NAMES[s], key:s, cfg, set: standSet(cfg), tiersFor:() => cfg.tiers, tierRef:k => cfg.tiers[k], drawFrom:0, sel: tab === s,
-        geo:{o:O, v:Vs, closed:false, tag:O.map((_, i) => i)}, joined:[P0.meet, P1.meet]});
+      if (P1.wa > 0.005){ const g = fanOf(CK(k1), 0, P1.wa, own); O.push(...g.o.slice(1)); Vs.push(...g.v.slice(1)); } // and the first at its end corner
+      buildSliced({name:SIDE_NAMES[s], key:s, cfg, set:standSet(cfg), tiersFor:() => cfg.tiers, tierRef:k => cfg.tiers[k], drawFrom:0, sel: tab === s, gapOut:[P0, P1].filter(P => P.cut === "gap").length*GAP_WAY/2, bend:clip, full: clip && standSet(cfg) + Math.max(pastOf(s, 0), pastOf(s, 1)),
+        geo:{o:O, v:Vs, closed:false, tag:O.map((_, i) => i)}, joined:[P0.meet || tucked(CK(k0), P0, "b"), P1.meet || tucked(CK(k1), P1, "a")]});
     }
     for (const c of CORNERS){
-      const P = plans[c.key]; if (!P.stand) continue;
-      const sa = S.stands[c.a], sb = S.stands[c.b], geo = fanOf(c, P.gap[0], P.gap[1]), sA = standSet(sa), sB = standSet(sb), lv = (r => ({hf:r.map(q => q.hF), hb:r.map(q => q.hB)}))(profile(S.cornerCustom, Math.min(sA, sB))); // one height all round (see levelTiers)
+      const P = plans[c.key]; if (P.cut === "gap" && !DRY) gapRoute(buf, [(SIDE_DIR[c.a][0] || SIDE_DIR[c.b][0])*(F.W/2 + setOf("NS".includes(c.a) ? c.b : c.a)), (SIDE_DIR[c.a][1] || SIDE_DIR[c.b][1])*(F.H/2 + setOf("NS".includes(c.a) ? c.a : c.b))], Math.min(pastOf(c.a, 1), pastOf(c.b, 0))); if (!P.stand) continue;
+      const sa = S.stands[c.a], sb = S.stands[c.b], sA = turnOf(c).sa, sB = turnOf(c).sb, geo = fanOf(c, P.gap[0], P.gap[1], f => lerp(sA, sB, f)), lv = (r => ({hf:r.map(q => q.hF), hb:r.map(q => q.hB)}))(profile(S.cornerCustom, Math.min(sA, sB))); // one height all round (see levelTiers)
       buildSliced({name:c.name, key:"C", ck:c.key, geo, cfg:cornerCfg(sa, sb, S.corners[c.key]), setFor:i => lerp(sA, sB, geo.frac[i]), set,
         tiersFor:i => levelTiers(S.cornerCustom, 0, lerp(sA, sB, geo.frac[i]), lv), tierRef:k => S.cornerCustom[k], drawFrom:0, sel: tab === "C", styleLabel:false});
     }
@@ -1033,13 +1048,13 @@ function build(){
     const plans = {}; for (const c of CORNERS) plans[c.key] = cornerPlan(c);
     for (const s of SIDES){
       const cfg = S.stands[s]; if (!cfg.tiers.length && cfg.roof.shape === "none") continue;
-      const [gb, ga] = SIDE_GROUPS[s], P0 = plans[GROUP_KEY[gb]], P1 = plans[GROUP_KEY[ga]], past = bowlGone(s) ? 0 : cornerReach(radius, lastBack(profile(S.bowl.tiers, set)) || set, shape); // (where the bowl is left out on this side, the stand keeps to its own side and starts at ground level)
-      const lo = gb*(nc+1) + nc*(1 - Math.max(P0.wb, P0.stand ? 0 : past)), hi = ga*(nc+1) + nc*Math.max(P1.wa, P1.stand ? 0 : past); // at least as far as the corner flags
+      const [gb, ga] = SIDE_GROUPS[s], P0 = plans[GROUP_KEY[gb]], P1 = plans[GROUP_KEY[ga]], past = k => bowlGone(s) ? 0 : cornerReach(radOf(k), lastBack(profile(S.bowl.tiers, set)) || set, shapeOf(k)); // (where the bowl is left out on this side, the stand keeps to its own side and starts at ground level)
+      const lo = gb*(nc+1) + nc*(1 - Math.max(P0.wb, P0.stand ? 0 : past(GROUP_KEY[gb]))), hi = ga*(nc+1) + nc*Math.max(P1.wa, P1.stand ? 0 : past(GROUP_KEY[ga])); // at least as far as the corner flags
       const geo = cfg.squareEnds ? squareEnds(subGeo(ring, lo, hi, total4), lastBack(profile(S.bowl.tiers, set)) || set, s) : subGeo(ring, lo, hi, total4); // (squared off: its rows run straight on to its ends instead of fanning round)
       buildSliced({name:SIDE_NAMES[s], key:s, geo, cfg, set, tiersFor:i => shapeT((bowlGone(s) ? bowlSideTiers(s) : bowlTiersAt(geo.tag[i], nc)).concat(cfg.tiers), geo.o[i], geo.v[i]), bend:bendAt, tierRef:k => cfg.tiers[k], drawFrom:rc, sel: tab === s, levelPiece:levelBySide(geo), joined:[P0.meet, P1.meet]});
     }
     for (const c of CORNERS){
-      const P = plans[c.key]; if (!P.stand || shape === "square") continue;
+      const P = plans[c.key]; if (!P.stand || shapeOf(c.key) === "square") continue;
       const sa = S.stands[c.a], sb = S.stands[c.b], geo = subGeo(ring, c.g*(nc+1) + nc*P.gap[0], c.g*(nc+1) + nc*P.gap[1], total4);
       buildSliced({name:c.name, key:"C", ck:c.key, geo, cfg:cornerCfg(sa, sb, S.corners[c.key]), set, tiersFor:i => shapeT(bowlTiersAt(geo.tag[i], nc).concat(S.cornerCustom), geo.o[i], geo.v[i]), bend:bendAt,
         tierRef:k => S.cornerCustom[k], drawFrom:rc, sel: tab === "C", styleLabel:false});
@@ -1055,7 +1070,7 @@ function build(){
     for (const g of anchors) for (let i=0;i<g.m;i++){ const x = g.info[i]; if (x) backs.push(g.pt(i, x.back)); }
     const hull = hull2(backs), back = Math.max(0, gr.back || 0), reach = gr.reach || 0;
     // how far into the play the inner edge may come before the ring's own slices cross over each other
-    const inMin = shape === "square" ? -0.45*Math.min(F.W, F.H) : -0.9*Math.min(radius, F.W/2, F.H/2);
+    const inMin = Math.max(...GROUP_KEY.map(k => shapeOf(k) === "square" ? -0.45*Math.min(F.W, F.H) : -0.9*Math.min(radOf(k), F.W/2, F.H/2)));
     let dIn, dOut;
     if (gr.shape === "follow"){
       dOut = ring.o.map((o2, i) => exitDist(hull, o2, ring.v[i], 0) + back);
@@ -1170,8 +1185,8 @@ function build(){
 
   /* ---------- obstructed views ---------- */
   { const A = S.arch || {}, H = Math.max(8, outerTop), fm = floodMode();
-    if (fm === "masts" || fm === "pylons"){ const mh = Math.max(maxH + 16, 30);
-      for (const [x, z] of floodMastSpots(F, sext, outline)) viewPosts.push({x, z, r: fm === "pylons" ? 3 : 1, y0:0, y1:mh + 4, cause:"mast"}); }
+    if (fm === "masts" || fm === "pylons"){
+      for (const [x, z, , , mh] of floodMastSpots(F, sext, outline, outerTop)) viewPosts.push({x, z, r: fm === "pylons" ? 4 : 1, y0:0, y1:mh + 4, cause:"mast"}); }
     for (const sp of archSpans(A, F, set, sext, H, standInfo)) for (const u of [.02, .98]){ const c = sp.C(u), c2 = sp.C(u < .5 ? .07 : .93); viewPosts.push({x:c.x, z:c.z, r:sp.r0*1.5, y0:0, y1:c2.y, cause:"arch"}); }
     for (const p of screenPlans) if (p.kind === "board"){ const px = -p.n[1]*p.w/2, pz = p.n[0]*p.w/2; viewWalls.push({a:[p.x - px, p.z - pz], b:[p.x + px, p.z + pz], y0:p.y - p.h/2, y1:p.y + p.h/2, cause:"screen"}); }
     const OV = obstructedViews(allRecs, F, viewPosts, viewWalls, boardsOn ? {hx: FP.W/2 + offX, hz: FP.H/2 + offZ, h: bH} : null);
@@ -1239,8 +1254,8 @@ function build(){
   drawScreens(screenPlans, buf2, anchors);
   if (fm === "roof") roofLights(anchors, buf2, F);
   if (fm === "masts" || fm === "pylons"){
-    const mh = Math.max(maxH + 16, 30);
-    for (const [x, z, sx, sz] of floodMastSpots(F, sext, outline)){ // just behind the stands at each corner (see floodMastSpots)
+    const spots = floodMastSpots(F, sext, outline, outerTop), mh = spots[0][4];
+    for (const [x, z, sx, sz] of spots){ // in the open corners, or just behind the stands (see floodMastSpots)
       if (fm === "pylons") pylon(buf2, x, z, mh);
       else { const mm = new THREE.Mesh(new THREE.CylinderGeometry(.6,1.1,mh,10), M.mast); mm.position.set(x,mh/2,z); mm.castShadow = true; group.add(mm); }
       group.add(lampHead(x, mh + 3, z));

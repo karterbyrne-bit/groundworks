@@ -22,12 +22,13 @@ function bar(buf, p, q, w){
   for (let i=0;i<4;i++){ const a = c[i], b = c[(i+1)%4];
     quad(buf, [p[0]+a[0],p[1]+a[1],p[2]+a[2]], [p[0]+b[0],p[1]+b[1],p[2]+b[2]], [q[0]+b[0],q[1]+b[1],q[2]+b[2]], [q[0]+a[0],q[1]+a[1],q[2]+a[2]]); }
 }
-function pylon(bf, x, z, h){ // classic tapering lattice floodlight tower
-  const b = bf("steel"), w0 = 3.2, w1 = 0.9, corners = [[1,1],[-1,1],[-1,-1],[1,-1]];
-  const at = (k, y) => { const w = lerp(w0, w1, y/h); return [x + corners[k][0]*w, y, z + corners[k][1]*w]; };
-  for (let k=0;k<4;k++) bar(b, at(k,0), at(k,h), .35);
-  const step = 5; for (let y=0;y<h-0.1;y+=step){ const y2 = Math.min(h, y+step);
-    for (let k=0;k<4;k++){ const k2 = (k+1)%4; bar(b, at(k,y2), at(k2,y2), .18); bar(b, at(k,y), at(k2,y2), .14); bar(b, at(k2,y), at(k,y2), .14); } }
+function pylon(bf, x, z, h){ // classic tapering lattice floodlight tower: a broad base, X-braced in panels that get shorter as it narrows
+  const b = bf("steel"), w0 = Math.max(3.5, h*.08), w1 = 1.5, corners = [[1,1],[-1,1],[-1,-1],[1,-1]], wAt = y => lerp(w0, w1, y/h);
+  const at = (k, y) => { const w = wAt(y); return [x + corners[k][0]*w, y, z + corners[k][1]*w]; };
+  for (let k=0;k<4;k++) bar(b, at(k,0), at(k,h), .5);
+  for (let y=0;y<h-0.1;){ const y2 = Math.min(h, y + Math.max(2.4, 1.7*wAt(y)));
+    for (let k=0;k<4;k++){ const k2 = (k+1)%4; bar(b, at(k,y2), at(k2,y2), .26); bar(b, at(k,y), at(k2,y2), .18); bar(b, at(k2,y), at(k,y2), .18); }
+    y = y2; }
 }
 const SKINS = {none:"Each stand has its own walls", cushion:"One skin all round: glowing cushions", fins:"One skin all round: vertical fins", mesh:"One skin all round: perforated metal", brick:"One skin all round: brick with arches", glass:"One skin all round: glass curtain wall"}; // (each stand's own walls are set in the stand editor)
 const skinTex = {};

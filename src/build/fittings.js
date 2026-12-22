@@ -1,16 +1,17 @@
 /* ================= floodlights and screens ================= */
 const FLOODS = {none:"No floodlights", masts:"Corner masts", pylons:"Lattice pylons in the corners", roof:"Along the roof edges"};
-/* Where the four floodlight masts (or pylons) stand: just behind the stands at each corner (the point of the stands'
-   outline furthest out that way, then 8 m further out), or round a round ground, a third of the way round from each end.
-   As [x, z, sx, sz], sx and sz saying which corner. */
-function floodMastSpots(F, sext, outline){
-  const roundish = F.r >= Math.min(F.W, F.H)/2 - 1, a = Math.PI/6, out = [];
+/* Where the four floodlight masts (or pylons) stand: on the line of the pitch's diagonal at each corner, in the open
+   corner just past the corner of the play when the corner is open, or just behind the stands there (8 m out) when it's
+   built up; round a round ground, a third of the way round from each end, just behind the stands. As [x, z, sx, sz, h]:
+   sx and sz say which corner, and h is how tall they all are: high enough that the lamps are 25 degrees up from the centre
+   spot (the usual rule for lighting a match) and well clear of the stands' roofs (top). */
+function floodMastSpots(F, sext, outline, top){
+  const roundish = F.r >= Math.min(F.W, F.H)/2 - 1, a = Math.PI/6, out = [], off = S.arch && S.arch.ramps ? 30 : 8; // (beyond the spiral ramp at that corner, when there is one)
   for (const sx of [-1,1]) for (const sz of [-1,1]){
-    const d = roundish ? [sx*Math.cos(a), sz*Math.sin(a)] : [sx/(sext[0] || 1), sz/(sext[1] || 1)];
-    let best = null, bv = -Infinity; for (const p of outline){ const v = p[0]*d[0] + p[1]*d[1]; if (v > bv){ bv = v; best = p; } }
-    if (!best){ out.push([roundish ? sx*(sext[0] + 8)*Math.cos(a) : sx*(sext[0] + 8), roundish ? sz*(sext[1] + 8)*Math.sin(a) : sz*(sext[1] + 8), sx, sz]); continue; }
-    const r = Math.hypot(best[0], best[1]) || 1, off = S.arch && S.arch.ramps ? 30 : 8; // beyond the spiral ramp at that corner, when there is one
-    out.push([best[0] + best[0]/r*off, best[1] + best[1]/r*off, sx, sz]); }
+    const th = roundish ? Math.atan2(sz*Math.sin(a), sx*Math.cos(a)) : Math.atan2(sz*F.H, sx*F.W), r0 = roundish ? 0 : Math.hypot(F.W, F.H)/2 + 12;
+    let rb = 0; for (const p of outline){ let da = Math.abs(Math.atan2(p[1], p[0]) - th); if (da > Math.PI) da = 2*Math.PI - da; if (da < (roundish ? .06 : .2)) rb = Math.max(rb, Math.hypot(p[0], p[1])); }
+    const r = rb ? Math.max(r0, rb + off) : r0 || Math.hypot(sext[0], sext[1]) + off; out.push([Math.cos(th)*r, Math.sin(th)*r, sx, sz]); }
+  const h = Math.max(30, (top || 0) + 12, ...out.map(p => .47*Math.hypot(p[0], p[1]))); out.forEach(p => p.push(h));
   return out;
 }
 function floodMode(){ if (S.floodlights) return S.floodlights; if (!S.lights) return "none"; return S.arch && S.arch.pylons ? "pylons" : "masts"; }
@@ -321,13 +322,26 @@ function bankCrest(pr, lim = Infinity){
    comes down below that top tier, so it doesn't cut across the seats of a tier below, or of a bowl carrying on round the corner. */
 function roofEndScreens(RR, info, V, buf, key){
   const live = []; for (let i=0;i<RR.length;i++) if (RR[i] && info[i]) live.push(i); if (!live.length) return;
-  const g = buf("glassClad"), K = 8;
+  const g = buf("glassClad"), K = CORNERS.some(c => cornerPlan(c).cut) ? 40 : 8;
   for (const [e, i] of [[0, live[0]], [1, live[live.length-1]]]){ if (e === 1 && live.length === 1) break; if (standJoinedAt(key, e)) continue; // where it joins its neighbour, the seats carry on: no screen
     const a = RR[i], x = info[i], tiers = (x.prof || []).filter(p => !p.ghost && nRows(p) >= 1); if (!tiers.length) continue;
     const tt = tiers[tiers.length-1], d0 = Math.max(a.inner, tt.front), sp = a.outer - d0; if (sp < 1) continue;
     const y = d => a.y((d - a.inner)/Math.max(1e-6, a.outer - a.inner)), seat = d => heightAt([tt], Math.min(d, tt.front + nRows(tt)*tt.T - 1e-3));
     const h = d => Math.min(y(d) - .2, seat(d));
     for (let k=0;k<K;k++){ const da = d0 + sp*k/K, db = d0 + sp*(k+1)/K; quad(g, V(i,da,h(da)), V(i,db,h(db)), V(i,db,y(db) - .2), V(i,da,y(da) - .2)); } }
+}
+/* The way out between two stands that both run on past the pitch: a paved path from the pitch, along the gap between their
+   clipped corners and out behind them, with green emergency gates at the pitch end and from the stand on each side. q: where the stands' fronts would cross;
+   far: how far the gap runs back. */
+function gapRoute(buf, q, far){
+  const k = Math.SQRT1_2, dir = [Math.sign(q[0])*k, Math.sign(q[1])*k], hw = GAP_WAY/2, at = (d, w, y) => [q[0] + dir[0]*d - dir[1]*w, y, q[1] + dir[1]*d + dir[0]*w];
+  quad(buf("aisle"), at(-1.2, -hw, .05), at(-1.2, hw, .05), at(far*1.42 + 9, hw, .05), at(far*1.42 + 9, -hw, .05));
+  for (const w of [-hw, hw]) bar(buf("emerg"), at(0, w, 0), at(0, w, 2.3), .14);
+  bar(buf("emerg"), at(0, -hw, 2.3), at(0, hw, 2.3), .14);
+  for (const y of [.35, .75, 1.15]) bar(buf("steel"), at(0, -hw, y), at(0, hw, y), .06);
+  for (const w of [-1, 1].map(e => e*(CUT_GAP.gap*k - .08))){ // and a gate into it from the front tier of the stand on each side
+    for (const d of [1.6, 1.6 + GAP_WAY/2]) bar(buf("emerg"), at(d, w, 0), at(d, w, 1.5), .12);
+    for (const y of [.3, .7, 1.1, 1.5]) bar(buf("emerg"), at(1.6, w, y), at(1.6 + GAP_WAY/2, w, y), y > 1.4 ? .12 : .05); }
 }
 /* Whether a side stand's end (0 at the start of its run, 1 at the end) joins up with the next stand: it wraps round the
    corner into it, the next one wraps round to meet it, or a corner stand fills the corner between them. */
