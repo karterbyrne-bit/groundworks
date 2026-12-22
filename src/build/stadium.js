@@ -654,10 +654,11 @@ function build(){
            front can also go forward, down its gangways and out onto the play. */
         const risk = fireRiskOf(cfg), lim = L["evac" + cap1(risk)] != null ? L["evac" + cap1(risk)] : {low:8, medium:6, high:2.5}[risk];
         /* Emergency-only exits add to the normal ones: gates in the pitch-side wall (the front tier goes down its gangways and
-           out onto the play) and, if asked for, extra doors along the back of every tier. */
+           out onto the play), if asked for, extra doors along the back of every tier, and for the front tier the way out along the
+           gap at a corner where both stands run on, half its width each (st.gapOut). */
         const gates = S.design.pitchGates !== false && !best.stacked, forward = gates ? (aisleAt.size || 1)*S.design.gangWidth : 0;
         const extra = S.design.emergEvery > 0 ? Math.max(1, Math.round(frontLen / S.design.emergEvery))*S.design.exitWidth : 0;
-        const em = seats / ((exits*S.design.exitWidth + forward + extra) * L.flow);
+        const em = seats / ((exits*S.design.exitWidth + forward + extra + (best.stacked ? 0 : st.gapOut || 0)) * L.flow);
         tr0.emerg = em; tr0.risk = risk; slowestEm = Math.max(slowestEm, em);
         if (em > lim + 1e-9 && mins <= L.maxEvac + 1e-9){ const key = `emerg:${st.name}:${kk}`;
           const spacing = []; for (let x = S.design.exitEvery - 1; x >= 8; x--) spacing.push(x);
@@ -1030,7 +1031,7 @@ function build(){
       if (P0.wb > 0.005){ const g = fanOf(CK(k0), 1 - P0.wb, 1, own); O.push(...g.o.slice(0, -1)); Vs.push(...g.v.slice(0, -1)); } // this stand is the second at its start corner
       O.push(...straight.o); Vs.push(...straight.v);
       if (P1.wa > 0.005){ const g = fanOf(CK(k1), 0, P1.wa, own); O.push(...g.o.slice(1)); Vs.push(...g.v.slice(1)); } // and the first at its end corner
-      buildSliced({name:SIDE_NAMES[s], key:s, cfg, set:standSet(cfg), tiersFor:() => cfg.tiers, tierRef:k => cfg.tiers[k], drawFrom:0, sel: tab === s, bend:clip, full: clip && standSet(cfg) + Math.max(pastOf(s, 0), pastOf(s, 1)),
+      buildSliced({name:SIDE_NAMES[s], key:s, cfg, set:standSet(cfg), tiersFor:() => cfg.tiers, tierRef:k => cfg.tiers[k], drawFrom:0, sel: tab === s, gapOut:[P0, P1].filter(P => P.cut === "gap").length*GAP_WAY/2, bend:clip, full: clip && standSet(cfg) + Math.max(pastOf(s, 0), pastOf(s, 1)),
         geo:{o:O, v:Vs, closed:false, tag:O.map((_, i) => i)}, joined:[P0.meet || tucked(CK(k0), P0, "b"), P1.meet || tucked(CK(k1), P1, "a")]});
     }
     for (const c of CORNERS){

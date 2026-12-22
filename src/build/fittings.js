@@ -331,14 +331,17 @@ function roofEndScreens(RR, info, V, buf, key){
     for (let k=0;k<K;k++){ const da = d0 + sp*k/K, db = d0 + sp*(k+1)/K; quad(g, V(i,da,h(da)), V(i,db,h(db)), V(i,db,y(db) - .2), V(i,da,y(da) - .2)); } }
 }
 /* The way out between two stands that both run on past the pitch: a paved path from the pitch, along the gap between their
-   clipped corners and out behind them, with a green emergency gate at the pitch end. q: where the stands' fronts would cross;
+   clipped corners and out behind them, with green emergency gates at the pitch end and from the stand on each side. q: where the stands' fronts would cross;
    far: how far the gap runs back. */
 function gapRoute(buf, q, far){
-  const k = Math.SQRT1_2, dir = [Math.sign(q[0])*k, Math.sign(q[1])*k], hw = 1.15, at = (d, w, y) => [q[0] + dir[0]*d - dir[1]*w, y, q[1] + dir[1]*d + dir[0]*w];
+  const k = Math.SQRT1_2, dir = [Math.sign(q[0])*k, Math.sign(q[1])*k], hw = GAP_WAY/2, at = (d, w, y) => [q[0] + dir[0]*d - dir[1]*w, y, q[1] + dir[1]*d + dir[0]*w];
   quad(buf("aisle"), at(-1.2, -hw, .05), at(-1.2, hw, .05), at(far*1.42 + 9, hw, .05), at(far*1.42 + 9, -hw, .05));
   for (const w of [-hw, hw]) bar(buf("emerg"), at(0, w, 0), at(0, w, 2.3), .14);
   bar(buf("emerg"), at(0, -hw, 2.3), at(0, hw, 2.3), .14);
   for (const y of [.35, .75, 1.15]) bar(buf("steel"), at(0, -hw, y), at(0, hw, y), .06);
+  for (const w of [-1, 1].map(e => e*(CUT_GAP.gap*k - .08))){ // and a gate into it from the front tier of the stand on each side
+    for (const d of [1.6, 1.6 + GAP_WAY/2]) bar(buf("emerg"), at(d, w, 0), at(d, w, 1.5), .12);
+    for (const y of [.3, .7, 1.1, 1.5]) bar(buf("emerg"), at(1.6, w, y), at(1.6 + GAP_WAY/2, w, y), y > 1.4 ? .12 : .05); }
 }
 /* Whether a side stand's end (0 at the start of its run, 1 at the end) joins up with the next stand: it wraps round the
    corner into it, the next one wraps round to meet it, or a corner stand fills the corner between them. */

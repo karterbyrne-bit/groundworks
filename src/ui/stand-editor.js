@@ -140,7 +140,7 @@ const pct = v => Math.round(v*100) + "%";
 const lower = k => SIDE_NAMES[k].toLowerCase();
 function cornerSummary(c){
   const P = cornerPlan(c), A = S.stands[c.a], B = S.stands[c.b], bits = [];
-  if (P.cut) return `Both stands run on past the pitch, with their front corners clipped to fit and ${P.cut === "gap" ? "an emergency way out" : "a barrier"} between them. Set how far under each stand's Length.`;
+  if (P.cut) return `Both stands run on past the pitch, with their front corners clipped to fit and ${P.cut === "gap" ? "an emergency way out" : "a barrier"} between them. ${P.cut === "gap" ? "The front tiers can leave through it, so it counts in the emergency check. " : ""}Set how far under each stand's Length.`;
   if (P.ra > 0) bits.push(`The ${lower(c.a)} runs ${Math.round(P.ra)} m past the pitch into it.`);
   if (P.rb > 0) bits.push(`The ${lower(c.b)} runs ${Math.round(P.rb)} m past the pitch into it.`);
   if (P.wa > 0) bits.push(`The ${lower(c.a)} wraps ${pct(P.wa)} of the way round.`);

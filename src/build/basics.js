@@ -30,7 +30,7 @@ function cornerPlan(c){
    axis: the way the stand runs; lo, hi: its two ends, each {at: where the clip starts at the front row, run: how far past that
    the square end is, trim} or null for a plain end; front, back: the distances of its first and last rows.
    Returns the bend each slice is given (see slicePt): clip(d) is its point at distance d, off(d) whether it's been cut off there. */
-const CUT_GAP = {gap:2.1, barrier:.12};
+const CUT_GAP = {gap:2.1, barrier:.12}, GAP_WAY = 2.3; // GAP_WAY: how wide the way out along the gap is
 function clippedEnds(axis, n, lo, hi, front, back){
   if (!lo && !hi) return null;
   const lim = (e, d) => e ? Math.min(e.at + Math.min(d - front, e.run), e.at + e.run - Math.max(0, d - (back - e.trim))) : 1e9;
