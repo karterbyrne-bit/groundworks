@@ -693,12 +693,15 @@ function build(){
       const level = rf.level !== false, lift = Math.max(1.5, rf.lift);
       const spanOf = x => { const outer = x.back + 1.5; return outer - Math.min(outer - 2, x.front - rf.reach); };
       const live = info.filter(Boolean), needTop = Math.max(...live.map(x => x.top)) + lift, spanRef = Math.max(...live.map(spanOf));
-      roofNeedMax = Math.max(roofNeedMax, needTop); ROOF_NEED[st.key] = Math.max(ROOF_NEED[st.key] || 0, needTop);
-      const levelBase = alignTop != null ? Math.max(alignTop, needTop) : rf.match && matchTop && matchTop[rf.match] ? Math.max(matchTop[rf.match], rf.chosen === false ? needTop : needTop - lift + 1.5) : joinTop && joinTop[st.key] != null ? Math.max(joinTop[st.key], needTop) : needTop; if (rf.match && rf.chosen !== false && matchTop && matchTop[rf.match] < needTop - lift + 1.5) issue(`${st.name}: its top rows are higher than the ${SIDE_NAMES[rf.match].toLowerCase()}'s roof, so its roof can't come down to match. Take some rows off to line them up.`, `match:${st.name}`, "geo", {fix:null});
+      roofNeedMax = Math.max(roofNeedMax, needTop); ROOF_NEED[st.key] = Math.max(ROOF_NEED[st.key] || 0, needTop); ROOF_NEED[st.key + ":rise"] = gable ? 0 : tilt*spanRef; // (and how much higher its front edge is than its back)
+      const levelBase = alignTop != null ? Math.max(alignTop, needTop) : rf.match && matchTop && matchTop[rf.match] ? Math.max(matchTop[rf.match], rf.chosen === false ? needTop : needTop - lift + 1.5) : joinTop && joinTop[st.key] != null ? Math.max(joinTop[st.key], needTop) : needTop;
+      let front = null; if (rf.match && rf.chosen !== false && matchTop && matchTop[rf.match] < needTop - lift + 1.5){ // taller than the roof it's matched to: it angles down to it instead
+        const other = SIDE_NAMES[rf.match].toLowerCase(), to = ((joinTop || {})[rf.match] || matchTop[rf.match]) + matchTop[rf.match + ":rise"], can = level && !gable && rf.shape !== "closed" && alignTop == null; if (can) front = roofDownTo(to, {o, v, bend, info, profs}, levelBase, levelBase + tilt*spanRef, rf.reach, (rf.curve || 0)*spanRef*.2, F);
+        if (!can || front > to + 1) issue(can ? `${st.name}: its roof angles down towards the ${other}'s, but stops ${(front - to).toFixed(1)} m above it so that fans can still see a high ball. Take some rows off to line them up.` : `${st.name}: its top rows are higher than the ${other}'s roof, so its roof can't come down to match. Take some rows off to line them up.`, `match:${st.name}`, "geo", {fix:null}); }
       const RR = info.map((x, i) => { if (!x || !roofCovers(rf, cum[i], lenTotal, closed)) return null; const outer = x.back + 1.5, inner = Math.min(outer - 2, x.front - rf.reach);
         const span = level ? spanRef : outer - inner, base = level ? levelBase : x.top + lift;
         if (gable){ const ridge = base + Math.tan(24*Math.PI/180)*span/2; return {inner, outer, y:f => f < .5 ? lerp(base, ridge, f*2) : lerp(ridge, base, (f-.5)*2), yIn:base, yOut:base}; }
-        const yIn = base + tilt*span, amp = (rf.curve || 0)*span*0.2, rise = rf.support === "toptruss" || rf.topTruss ? trussRise(rf, closed, cum[i], lenTotal) : 0; // an arched truss lifts the roof's front edge with it
+        const yIn = front != null ? front : base + tilt*span, amp = (rf.curve || 0)*span*0.2, rise = rf.support === "toptruss" || rf.topTruss ? trussRise(rf, closed, cum[i], lenTotal) : 0; // an arched truss lifts the roof's front edge with it
         return {inner, outer, y:f => lerp(yIn, base, f) + amp*Math.sin(Math.PI*f), yIn, yOut:base, rise}; }); // (the arch rises over the roof; the roof hangs from it at its own height)
       RRout = RR;
       const nS = gable ? 2 : (rf.curve > 0.01 ? 6 : 1);

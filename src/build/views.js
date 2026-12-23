@@ -22,6 +22,20 @@ function underRoof(R, qe, at){
   for (let k=1;k<=8;k++){ const q = lerp(R.inner, Math.min(qe, R.outer), k/8); if (at(q) > R.y((q - R.inner)/(R.outer - R.inner)) - .2) return q; }
   return null;
 }
+/* A roof set to match a lower stand's: the back stays just above its own top row and the roof angles down towards the play,
+   until its front edge lines up with the other roof's (to), or as low as it can go without hiding a high ball from anyone
+   under it. g: the stand's slices and tiers; base: the height of the roof's back; own: its front edge at its own tilt; amp:
+   how far it curves up. Returns the height of its front edge. */
+function roofDownTo(to, g, base, own, reach, amp, F){
+  const lines = [], T = viewTargets(F), live = g.info.map((x, i) => x ? i : -1).filter(i => i >= 0);
+  for (const i of new Set([0, .25, .5, .75, 1].map(f => live[Math.round(f*(live.length - 1))]))){
+    const x = g.info[i], outer = x.back + 1.5, inner = Math.min(outer - 2, x.front - reach), qts = T.map(t => [sliceQ(g.o[i], g.v[i], g.bend[i], t.x, t.z), t.y]);
+    for (const p of g.profs[i]) if (p && !p.ghost) for (let j=0;j<nRows(p);j++){ const qe = p.front + (j + .5)*p.T, y0 = p.hs[j] + 1.15; if (inner < qe) for (const [qt, ty] of qts) if (qt < inner) lines.push({inner, outer, qe, at: q => y0 + (ty - y0)*(qe - q)/(qe - qt)}); } }
+  const clear = y => lines.every(l => underRoof({inner:l.inner, outer:l.outer, y:f => lerp(y, base, f) + amp*Math.sin(Math.PI*f)}, l.qe, l.at) == null);
+  let hi = Math.max(own, to, base), lo = to; // (at its highest: level, or tilted up as it was)
+  if (clear(lo) || !clear(hi)) return clear(lo) ? lo : hi;
+  for (let n=0;n<7;n++){ const m = (lo + hi)/2; if (clear(m)) hi = m; else lo = m; } return hi;
+}
 /* obstacles: posts {x, z, r, y0, y1, cause} and walls {a:[x,z], b:[x,z], y0, y1, cause}; boards {hx, hz, h} or null.
    Fills in r.obs (0 clear, 1 slightly, 2 badly), r.obsCause and r.blocker on each row of seats, and returns the totals. */
 function obstructedViews(recs, F, posts, walls, boards){
