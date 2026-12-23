@@ -108,6 +108,19 @@ const quick = process.argv.includes("--quick");
   const key = await page.evaluate(() => (window.__gw.last().issues.find(i => i.key.startsWith("C:") && i.key.includes("corner")) || {}).key), ways = key && await fixes(key); if (key) await press(key, "Tuck it lower");
   const left = await page.evaluate(k => ({mode: window.__gw.state().corners.NE.mode, total: window.__gw.last().total, still: window.__gw.last().issues.some(i => i.key === k)}), key);
   check(key && ways.includes("Tuck it lower") && !left.still && left.mode === "stand", `a one-tap fix goes on to the next option when the first isn't enough (Tuck it lower: ${left.total} places, corner ${left.mode === "stand" ? "kept" : "taken away"})`);
+
+  // low roofs: one that slopes down towards the play hides a high ball, whether it's the stand's own or the one over the whole ground, and raising it works
+  const low = {}; for (const [what, over, match] of [["its own roof", false], ["a roof matched to another stand's", false, true], ["one roof over the ground", true]]){
+    const roofs = async (tilt, lift) => { await open(s => { for (const k of SIDES){ s.stands[k].tiers = [tier(30, 24)]; Object.assign(s.stands[k].roof, {shape:"slope", support:"none", reach:2, tilt, lift}); } if (match) s.stands.N.roof.match = "S"; if (over) s.groundRoof = Object.assign({}, s.groundRoof, {on:true, shape:"follow", height:"level", cover:"ring", support:"ribs", reach:2, back:1.5, curve:0, tilt, lift}); });
+      return page.evaluate(() => window.__gw.last().obstructed.stands.N ? window.__gw.last().obstructed.stands.N.causes.roof || 0 : 0); };
+    const high = await roofs(4, 6), droop = await roofs(-12, 2), ways = await fixes("obstructed:N") || []; if (ways[0] === "Raise the roof") await press("obstructed:N");
+    const now = await page.evaluate(([over, match]) => { const S = window.__gw.state(); return {lift: over ? S.groundRoof.lift : S.stands[match ? "S" : "N"].roof.lift, left: window.__gw.last().issues.some(i => i.key === "obstructed:N")}; }, [over, match]);
+    low[what] = {ok: high === 0 && droop > 100 && ways[0] === "Raise the roof" && now.lift > 2 && !now.left, says: `${Math.round(droop)} seats, clear once raised from 2 m to ${now.lift} m`}; }
+  check(Object.values(low).every(r => r.ok), `a low roof sloping down in front of the fans counts as in the way of a high ball, and Raise the roof clears it (${Object.entries(low).map(([k, r]) => k + ": " + r.says).join("; ")})`);
+  const roofed = async kind => { await open(s => { for (const k of SIDES){ s.stands[k].tiers = [tier(25, 26)]; Object.assign(s.stands[k].roof, {shape:"slope", support:"none", reach:3, tilt:0, lift:2}); } if (kind){ s.sport = "custom"; s.custom = {kind, W:16.5, H:4.5, r:0, surface:"grass", floor:0}; } });
+    return page.evaluate(() => Object.values(window.__gw.last().obstructed.stands).reduce((n, x) => n + (x.causes.roof || 0), 0)); };
+  const fb = await roofed(""), wb = await roofed("wrestleball");
+  check(fb > 100 && wb === 0, `there's no high ball in Wrestleball, so the same low roof isn't in the way there (${Math.round(fb)} seats in football, ${Math.round(wb)} in Wrestleball)`);
   check(errors.length === 0, "no errors" + (errors.length ? `:\n        ${errors.join("\n        ")}` : ""));
   await ctx.close();
 }

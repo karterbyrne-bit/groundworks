@@ -1,19 +1,26 @@
 /* ================= obstructed views =================
    Which seats can't see the whole game, what's in the way, and how badly. Seats are checked a block at a time (a few rows
    by a few metres of a stand, seen from its middle), against points spread over the whole playing area: both goalmouths,
-   the four corner flags, the centre, the touchlines, and a ball 15 m up over each touchline. Each sightline is checked in
-   3D against what can get in the way: pillars (anyone's), the underside of the tier above and the roof front over the
+   the four corner flags, the centre, the touchlines, and a ball 15 m up over each touchline (lower on a small floor, and none in Wrestleball). Each sightline is checked in
+   3D against what can get in the way: pillars (anyone's), the underside of the tier above and the roof over the
    fans' heads, floodlight and signature masts, screens, the arch's feet, the dugouts and the tunnel's canopy, and the
    advertising boards. (Seeing over the heads in front, and over the tier's own front wall, is the sightline check's job.)
    A block is slightly restricted when it loses a noticeable part of the pitch (a corner flag, say) and badly restricted when it loses a big slice of it or a goalmouth.
    It adds nothing to the seat count and takes nothing away. */
-const VIEW_CAUSES = {pillar:"behind pillars", overhang:"under the overhang", roof:"under the roof front", mast:"behind a mast", screen:"behind a screen",
+const VIEW_CAUSES = {pillar:"behind pillars", overhang:"under the overhang", roof:"under a low roof", mast:"behind a mast", screen:"behind a screen",
   arch:"behind the arch's feet", dugout:"behind the dugouts or tunnel", boards:"behind the advertising boards"};
 function viewTargets(F){
-  const P = pitchOf(F), W = P.W/2, H = P.H/2, round = P.r > 0 && P.r >= Math.min(W, H) - 1, k = round ? .7 : 1, t = [];
-  const add = (x, y, z, w, goal, high) => t.push({x, y, z, w, goal: !!goal, high: !!high});
-  add(0, .3, 0, 1); for (const s of [-1, 1]){ add(s*W*k, .6, 0, 3, true); add(0, .3, s*H*k, 1); add(0, 15, s*H*k, 1, false, true); for (const u of [-1, 1]){ add(s*W*k, .3, u*H*k, 1); add(s*W*.5, .3, u*H*k, 1); } }
+  const P = pitchOf(F), W = P.W/2, H = P.H/2, round = P.r > 0 && P.r >= Math.min(W, H) - 1, k = round ? .7 : 1, up = S.sport === "custom" && S.custom.kind === "wrestleball" ? 0 : Math.min(15, P.H/3), t = []; // (up: how high the ball goes: less on a floor much smaller than a football pitch, and there's no high ball in Wrestleball)
+  const add = (x, y, z, w, goal) => t.push({x, y, z, w, goal: !!goal});
+  add(0, .3, 0, 1); for (const s of [-1, 1]){ add(s*W*k, .6, 0, 3, true); add(0, .3, s*H*k, 1); if (up) add(0, up, s*H*k, 1); for (const u of [-1, 1]){ add(s*W*k, .3, u*H*k, 1); add(s*W*.5, .3, u*H*k, 1); } }
   return t;
+}
+/* Where a sightline (at: its height over the line q of the stand) runs into the roof over the fan it starts from, or null if
+   it passes under it: the beam along the roof's front edge, or anywhere under its slope or curve back to the fan at qe. */
+function underRoof(R, qe, at){
+  if (at(R.inner) > R.y(0) - (R.lip == null ? 1.6 : R.lip)) return R.inner;
+  for (let k=1;k<=8;k++){ const q = lerp(R.inner, Math.min(qe, R.outer), k/8); if (at(q) > R.y((q - R.inner)/(R.outer - R.inner)) - .2) return q; }
+  return null;
 }
 /* obstacles: posts {x, z, r, y0, y1, cause} and walls {a:[x,z], b:[x,z], y0, y1, cause}; boards {hx, hz, h} or null.
    Fills in r.obs (0 clear, 1 slightly, 2 badly), r.obsCause and r.blocker on each row of seats, and returns the totals. */
@@ -33,7 +40,7 @@ function obstructedViews(recs, F, posts, walls, boards){
       const qt = q(t.x, t.z), at = qx => { const f = (qe - qx)/(qe - qt || 1e-6); return eye[1] + (t.y - eye[1])*f; }; // height of the sightline over the line qx of this stand
       let why = null, what = null;
       for (const p of above){ if (qt < p.front && at(p.front) > p.hF - 1.5){ why = "overhang"; what = {edge: an, i, q: p.front, y: p.hF - 1.5}; break; } }
-      if (!why && R && !t.high && qt < R.inner && R.inner < qe && R.y(0) - .2 > eye[1] && at(R.inner) > R.y(0) - .2){ why = "roof"; what = {edge: an, i, q: R.inner, y: R.y(0) - .2}; }
+      if (!why && R && qt < R.inner && R.inner < qe){ const q0 = underRoof(R, qe, at); if (q0 != null){ why = "roof"; what = {edge: an, i, q: q0, y: at(q0)}; } }
       const dx = t.x - eye[0], dz = t.z - eye[2], L2 = dx*dx + dz*dz || 1;
       if (!why && boards){ // the boards round the pitch: where the sightline crosses their line, is it above them?
         for (const [ax, hx, along] of [[0, boards.hx, 2], [2, boards.hz, 0]]){ const e = eye[ax], tt = ax ? t.z : t.x;
@@ -75,7 +82,9 @@ function viewFix(key, cause){
     if (!underGroundRoof(key) && cfg.roof && cfg.roof.support === "columns") return {label:"Cantilever the roof", run:() => { cfg.roof.support = "none"; return true; }}; // (under the one roof over the ground, the stand's own roof isn't there to change)
     if (cfg.tiers.some(t => t.pillars)) return {label:"Take the pillars out from under the tier above", run:() => { cfg.tiers.forEach(t => { t.pillars = false; }); return true; }}; }
   if (cause === "overhang" && cfg && cfg.tiers.some((t, k) => k && (t.over || 0) > 0)) return {label:"Cut the overhang back", run:() => { cfg.tiers.forEach((t, k) => { if (k) t.over = Math.min(t.over || 0, 0); }); return true; }};
-  if (cause === "roof" && cfg && cfg.roof) return {label:"Raise the roof", run:() => { cfg.roof.lift = (cfg.roof.lift || 0) + 3; return true; }};
+  if (cause === "roof" && cfg && cfg.roof){ // its own roof, the one it's set to match, or the one over the whole ground: the least that clears it
+    const roofNow = () => { if (!underGroundRoof(key)){ let rf = cfg.roof; for (let n=0; n<4 && !S.roofAlign && rf.match && S.stands[rf.match]; n++) rf = S.stands[rf.match].roof; return rf; } if (S.groundRoof.lift == null) S.groundRoof.lift = GROUND_ROOF.lift; return S.groundRoof; };
+    return {label:"Raise the roof", run:() => { const l0 = roofNow().lift || 0, up = []; for (let x = l0 + 1; x <= 40; x += x < l0 + 12 ? 1 : 4) up.push(x); return searchFix(v2 => { roofNow().lift = v2; }, up, "obstructed:" + key, i => i.fix && i.fix.label === "Raise the roof"); }}; } // (anything else in the way, such as pillars, is then a fix of its own)
   if (cause === "mast" && (S.floodlights === "masts" || S.floodlights === "pylons" || (!S.floodlights && S.lights))) return {label:"Move the floodlights onto the roof", run:() => { S.floodlights = "roof"; return true; }};
   if (cause === "boards") return {label:"Lower the boards", run:() => { S.boardSet = Object.assign(boardSetOf(), {height: .7}); return true; }};
   return null;
