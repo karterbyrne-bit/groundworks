@@ -1142,7 +1142,7 @@ function build(){
       return best; };
     for (const g of anchors) if (underGroundRoof(g.key)) g.RR = g.info.map((x, i) => { if (!x) return null;
       const a = sliceHit((o2, v2) => lastHit(inner, o2, v2), g.o[i], g.v[i], g.bend[i]), b = sliceHit((o2, v2) => lastHit(outer, o2, v2), g.o[i], g.v[i], g.bend[i]); if (a == null || b == null || b < a + 0.5) return null;
-      const q = g.pt(i, a), dd = drop.near(...q), tk = drop.tk(...q); return {inner:a, outer:b, y:f => yAt(b - a, f) - dd + (1 - f)*(b - a)*tk, yIn: yIn - dd + (b - a)*tk, yOut: base - dd}; });
+      const q = g.pt(i, a), dd = drop.near(...q), tk = drop.tk(...q); return {inner:a, outer:b, lip:edgeH, y:f => yAt(b - a, f) - dd + (1 - f)*(b - a)*tk, yIn: yIn - dd + (b - a)*tk, yOut: base - dd}; });
   }
   { const seen = new Set(), uniq = issues.filter(x => !seen.has(x.key) && seen.add(x.key)); issues.length = 0; issues.push(...uniq); } // a bowl in several pieces raises each of its checks once
   let covered = 0;
@@ -1291,9 +1291,9 @@ function build(){
 let DRY = false;
 function dryRun(){ DRY = true; let r; try { r = build(); } finally { DRY = false; } return r; }
 function dryIssues(){ return dryRun().issues; }
-function searchFix(apply, values, key){
+function searchFix(apply, values, key, still = () => true){ // still: whether a check that's left is still the one being fixed
   const snap = JSON.stringify(S);
-  for (const v of values){ apply(v); if (!dryIssues().some(i => i.key === key)) return true; }
+  for (const v of values){ apply(v); if (!dryIssues().some(i => i.key === key && still(i))) return true; }
   putBack(snap); return false;
 }
 /* Puts the design back as it was in a snapshot, inside the same objects rather than fresh copies: the fixes still to be tried hold on to the tier or stand they change. */
