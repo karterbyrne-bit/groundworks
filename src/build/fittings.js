@@ -355,7 +355,7 @@ function gapRoute(buf, q, far){
    corner into it, the next one wraps round to meet it, or a corner stand fills the corner between them. */
 function standJoinedAt(key, e){
   const ck = SIDE_ENDS[key] && SIDE_ENDS[key][e], c = ck && CORNERS.find(q => q.key === ck); if (!c) return false;
-  const has = k => S.stands[k] && S.stands[k].tiers && S.stands[k].tiers.length, A = S.stands[c.a], B = S.stands[c.b], cm = S.corners && S.corners[ck];
+  const has = k => S.stands[k] && S.stands[k].tiers && (S.stands[k].tiers.length || roofOnly(k)), A = S.stands[c.a], B = S.stands[c.b], cm = S.corners && S.corners[ck];
   return (cm && cm.mode === "stand") || (has(c.a) && (A.wrap1 || 0) > 0) || (has(c.b) && (B.wrap0 || 0) > 0);
 }
 /* A grand main entrance in the middle of a stand's back wall, built into it: a tall glass atrium across the middle,

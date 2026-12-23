@@ -121,6 +121,15 @@ const quick = process.argv.includes("--quick");
     return page.evaluate(() => Object.values(window.__gw.last().obstructed.stands).reduce((n, x) => n + (x.causes.roof || 0), 0)); };
   const fb = await roofed(""), wb = await roofed("wrestleball");
   check(fb > 100 && wb === 0, `there's no high ball in Wrestleball, so the same low roof isn't in the way there (${Math.round(fb)} seats in football, ${Math.round(wb)} in Wrestleball)`);
+  // a side with a roof but no tiers of its own, over a lower bowl: its roof wraps round the corners, up to the stands there, and no seats come or go
+  const lone = {}; for (const [what, flat, mode] of [["stands with curved ends", false, "open"], ["stands with flat ends", true, "open"], ["corner stands", true, "stand"]]){
+    const at = async wrap => { await open(s => { s.layout = "hybrid"; s.cornerShape = "curved"; s.corner = 12; s.bowl.tiers = [tier(20, 24)]; s.cornerCustom = [tier(8, 28)];
+        for (const c of ["NE","SE","SW","NW"]) s.corners[c] = {mode, roof:false};
+        for (const k of SIDES){ s.stands[k].tiers = k === "S" ? [] : [tier(15, 30)]; Object.assign(s.stands[k], {wrap0:.2, wrap1:.2, squareEnds:flat && k !== "S"}); Object.assign(s.stands[k].roof, {shape:"slope", support:"none", reach:2, tilt:3, lift:6}); }
+        s.stands.S.wrap0 = s.stands.S.wrap1 = wrap; });
+      return page.evaluate(() => ({seats: window.__gw.last().total, covered: Math.round(window.__gw.last().covered)})); };
+    const off = await at(0), on = await at(1), more = on.covered - off.covered; lone[what] = {ok: on.seats === off.seats && (mode === "stand" ? more === 0 : more > 300), says: `${more} more covered, ${on.seats - off.seats} more seats`}; }
+  check(Object.values(lone).every(r => r.ok), `a roof on a side with no tiers wraps round its corners, without taking anyone's seats or a corner stand's place (${Object.entries(lone).map(([k, r]) => k + ": " + r.says).join("; ")})`);
   check(errors.length === 0, "no errors" + (errors.length ? `:\n        ${errors.join("\n        ")}` : ""));
   await ctx.close();
 }
