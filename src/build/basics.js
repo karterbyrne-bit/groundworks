@@ -5,6 +5,9 @@ let LAST = null, LAST_REGIONS = [], tab = "N";
    run into another's wrap; two wraps that overlap meet in proportion. Whatever is left between them is the corner's gap:
    left open, or given a corner stand of its own. Or, set under Corners (cut), both stands run on past the pitch, the way
    Anfield's do, with their front corners clipped to pass each other: a narrow gap between them, or just a barrier (see clippedEnds). */
+/* A side with no tiers of its own whose roof covers the lower bowl below it. That roof wraps into its corners too, over
+   whatever its neighbours leave: it never takes seats, or a corner stand's place, from them. */
+const roofOnly = s => { const st = S.stands[s]; return isHybrid() && !(S.groundRoof && S.groundRoof.on) && !!st && !st.tiers.length && !!st.roof && st.roof.shape !== "none" && !bowlGone(s); };
 function cornerPlan(c){
   const lay = layoutOf(), A = S.stands[c.a], B = S.stands[c.b], on = st => !!(st && st.tiers.length);
   const w = v => Math.max(0, Math.min(1, +v || 0));
@@ -17,8 +20,12 @@ function cornerPlan(c){
     else if (wa > 0) rb = Math.min(rb, 0);                // it wraps in: the other can wrap to meet it, but not push straight in
     else if (rb > 0) ra = Math.min(ra, 0);
   }
+  const la = roofOnly(c.a), lb = roofOnly(c.b);
+  if ((la || lb) && !(cc.mode === "stand" && S.cornerCustom.length)){
+    if (la) wa = Math.min(w(A.wrap1), lb ? 1 : 1 - wb); if (lb) wb = Math.min(w(B.wrap0), la ? 1 : 1 - wa); }
   let meet = false;
-  if (wa + wb > 1){ const t = wa + wb; wa /= t; wb /= t; meet = true; }
+  if (la !== lb){} // (a roof on its own stops at its neighbour; only two stands, or two roofs, join up)
+  else if (wa + wb > 1){ const t = wa + wb; wa /= t; wb /= t; meet = true; }
   else if (wa + wb > 0.97 && wa > 0 && wb > 0) meet = true;
   const lo = wa, hi = 1 - wb;
   const gap = !cut && !meet && hi - lo > 0.04 && ra <= 0 && rb <= 0 ? [lo, hi] : null;
@@ -43,6 +50,25 @@ function clippedEnds(axis, n, lo, hi, front, back){
    out from the play, to reach the end of the pitch: the corner's curve starts r short of the pitch's end, so without
    this the stands above stop short of the corner flags. */
 const cornerReach = (r, d, shape) => shape === "square" || !(r > 0) ? 0 : Math.asin(Math.min(1, r/(r + Math.max(0, d))))/(Math.PI/2);
+/* How far round a corner (0 to 1) a side of the bowl carries on: mine and theirs are the two sides' shares of it, back and
+   nbBack at least how far each goes to reach the corner flags. A roof on its own stops where the next stand starts or, if
+   that has a flat end and the roof gets as far, goes all the way and is trimmed to it (flat: see roofToWalls). */
+function sideTurn(s, nb, mine, theirs, back, nbBack, flat){
+  const far = Math.max(mine, back); if (!roofOnly(s) || !(mine > 0) || !S.stands[nb].tiers.length) return far;
+  return flat && S.stands[nb].squareEnds && mine + theirs > .97 ? 1 : Math.min(far, 1 - Math.max(theirs, nbBack));
+}
+/* Trims a roof on its own (side s) to the flat end walls of the stands either side of it: whatever would run on into one is
+   held at its wall. geoOf(k): the slices of side k. Returns the bend for each slice (see slicePt), or null if there are none. */
+const SIDE_OUT = {N:[0,-1], S:[0,1], E:[1,0], W:[-1,0]};
+function roofToWalls(s, geoOf, set){
+  const n = SIDE_OUT[s], walls = SIDES.filter(k => k !== s && k !== OPPOSITE[s] && S.stands[k].tiers.length && S.stands[k].squareEnds)
+    .map(k => { const m = SIDE_OUT[k], g = geoOf(k), dot = (p, q) => p[0]*q[0] + p[1]*q[1], up = profile(S.bowl.tiers.concat(S.stands[k].tiers), set)[S.bowl.tiers.length], f = up ? up.front : set;
+      return {m, at: Math.max(...g.o.map(o => dot(o, n))) + .15, front: Math.max(...g.o.map((o, i) => dot(o, m) + f*dot(g.v[i], m)))}; }); // (its end wall, and its front row)
+  return walls.length ? (o, v) => { const out = v[0]*n[0] + v[1]*n[1], w = walls.find(w => { const m = v[0]*w.m[0] + v[1]*w.m[1]; // (only the slices that would still be short of the wall's line where the stand begins)
+      return m > .001 && (out < 1e-6 || o[0]*w.m[0] + o[1]*w.m[1] + m*(w.at - o[0]*n[0] - o[1]*n[1])/out > w.front); }); if (!w) return null;
+    const short = d => w.at - (o[0] + d*v[0])*n[0] - (o[1] + d*v[1])*n[1]; // how far inside the wall it is, that far out
+    return {kinks:[], clip: d => { const u = Math.max(0, short(d)); return [o[0] + d*v[0] + u*n[0], o[1] + d*v[1] + u*n[1]]; }, off: d => short(d) > 0}; } : null;
+}
 /* A tier's row count for fixes: on a bowl with its own rows per side, its deepest side. Setting it trims every side to it. */
 const variesBySide = tr => !!(tr && tr.sideRows && S.bowl.varyRows && S.bowl.tiers.includes(tr));
 const rowsOf = tr => variesBySide(tr) ? Math.max(tr.rows, ...Object.values(tr.sideRows)) : tr.rows;
@@ -265,7 +291,7 @@ function squareEnds(geo, front, side){ // side: which side of the ground it's on
   /* ...unless the corner is all its own: the stand round the corner has no wrap into it, isn't squared off itself and there's
      no corner stand. Then it carries straight on as far as its wrap reaches at its back row, so it is as wide as it would be
      fanned round, like a main stand running the full width of the ground. */
-  const own = c => { if (!c) return false; const P = cornerPlan(c), nb = S.stands[c.a === side ? c.b : c.a], nw = c.a === side ? P.wb : P.wa; return !P.stand && !nw && !(nb && nb.tiers.length && nb.squareEnds); };
+  const own = c => { if (!c) return false; const P = cornerPlan(c), nb = S.stands[c.a === side ? c.b : c.a], nw = nb && nb.tiers.length && (c.a === side ? P.wb : P.wa); return !P.stand && !nw && !(nb && nb.tiers.length && nb.squareEnds); };
   const deep = Math.max(20, profile(S.stands[side] ? S.stands[side].tiers : [], lim).reduce((d, p) => p.rows > 0.5 ? Math.max(d, p.back - lim) : d, 0)); // how deep the stand is, front row to back
   const endA = own(CORNERS.find(c => c.b === side)) && a > 0 ? Math.max(...Array.from({length:a}, (_, i) => -along(i, a, deep))) : Math.min(farA, lim);
   const endB = own(CORNERS.find(c => c.a === side)) && b < n - 1 ? Math.max(...Array.from({length:n - 1 - b}, (_, i) => along(b + 1 + i, b, deep))) : Math.min(farB, lim);
@@ -287,7 +313,7 @@ var ROOF_NEED = {};
 let DRAFT = false;
 function joinedRoofGroups(){
   const lay = layoutOf(); if ((lay !== "stands" && lay !== "hybrid") || (S.groundRoof && S.groundRoof.on)) return null;
-  const roofed = s => S.stands[s] && S.stands[s].tiers.length && S.stands[s].roof && S.stands[s].roof.shape !== "none" && S.stands[s].roof.level !== false;
+  const roofed = s => S.stands[s] && (S.stands[s].tiers.length || roofOnly(s)) && S.stands[s].roof && S.stands[s].roof.shape !== "none" && S.stands[s].roof.level !== false;
   const up = {}, find = s => up[s] === s ? s : (up[s] = find(up[s])); for (const s of SIDES) up[s] = s; let any = false;
   for (const c of CORNERS) if (roofed(c.a) && roofed(c.b) && cornerPlan(c).meet){ up[find(c.a)] = find(c.b); any = true; }
   if (!any) return null; const g = {}; for (const s of SIDES) if (roofed(s)) (g[find(s)] = g[find(s)] || []).push(s);

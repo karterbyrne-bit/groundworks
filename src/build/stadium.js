@@ -1050,12 +1050,14 @@ function build(){
       buildSliced({name:"Lower bowl", key:"B", geo, cfg:lowCfg, set, tiersFor:i => bowlTiersAt(geo.tag[i], nc), tierRef:k => S.bowl.tiers[k], drawFrom:0, sel: tab === "B", sideAt:sideAt(geo), levelPiece:levelBySide(geo)});
     /* The stands on top of the bowl follow its shape, each wrapping as far round into its corners as it says. */
     const plans = {}; for (const c of CORNERS) plans[c.key] = cornerPlan(c);
+    const past = (s, k, P) => P.stand || bowlGone(s) ? 0 : cornerReach(radOf(k), lastBack(profile(S.bowl.tiers, set)) || set, shapeOf(k)); // at least as far as the corner flags (where the bowl is left out on a side, its stand keeps to its own side and starts at ground level)
+    const geoOf = s => { const [gb, ga] = SIDE_GROUPS[s], kb = GROUP_KEY[gb], ka = GROUP_KEY[ga], P0 = plans[kb], P1 = plans[ka], na = CORNERS.find(c => c.key === kb).a, nb = CORNERS.find(c => c.key === ka).b;
+      const lo = gb*(nc+1) + nc*(1 - sideTurn(s, na, P0.wb, P0.wa, past(s, kb, P0), past(na, kb, P0), !bendAt)), hi = ga*(nc+1) + nc*sideTurn(s, nb, P1.wa, P1.wb, past(s, ka, P1), past(nb, ka, P1), !bendAt), g = subGeo(ring, lo, hi, total4);
+      return S.stands[s].squareEnds ? squareEnds(g, lastBack(profile(S.bowl.tiers, set)) || set, s) : g; }; // (squared off: its rows run straight on to its ends instead of fanning round)
     for (const s of SIDES){
       const cfg = S.stands[s]; if (!cfg.tiers.length && cfg.roof.shape === "none") continue;
-      const [gb, ga] = SIDE_GROUPS[s], P0 = plans[GROUP_KEY[gb]], P1 = plans[GROUP_KEY[ga]], past = k => bowlGone(s) ? 0 : cornerReach(radOf(k), lastBack(profile(S.bowl.tiers, set)) || set, shapeOf(k)); // (where the bowl is left out on this side, the stand keeps to its own side and starts at ground level)
-      const lo = gb*(nc+1) + nc*(1 - Math.max(P0.wb, P0.stand ? 0 : past(GROUP_KEY[gb]))), hi = ga*(nc+1) + nc*Math.max(P1.wa, P1.stand ? 0 : past(GROUP_KEY[ga])); // at least as far as the corner flags
-      const geo = cfg.squareEnds ? squareEnds(subGeo(ring, lo, hi, total4), lastBack(profile(S.bowl.tiers, set)) || set, s) : subGeo(ring, lo, hi, total4); // (squared off: its rows run straight on to its ends instead of fanning round)
-      buildSliced({name:SIDE_NAMES[s], key:s, geo, cfg, set, tiersFor:i => shapeT((bowlGone(s) ? bowlSideTiers(s) : bowlTiersAt(geo.tag[i], nc)).concat(cfg.tiers), geo.o[i], geo.v[i]), bend:bendAt, tierRef:k => cfg.tiers[k], drawFrom:rc, sel: tab === s, levelPiece:levelBySide(geo), joined:[P0.meet, P1.meet]});
+      const [P0, P1] = SIDE_GROUPS[s].map(g => plans[GROUP_KEY[g]]), geo = geoOf(s), trim = !bendAt && roofOnly(s) && roofToWalls(s, geoOf, set);
+      buildSliced({name:SIDE_NAMES[s], key:s, geo, cfg, set, tiersFor:i => shapeT((bowlGone(s) ? bowlSideTiers(s) : bowlTiersAt(geo.tag[i], nc)).concat(cfg.tiers), geo.o[i], geo.v[i]), bend:trim || bendAt, tierRef:k => cfg.tiers[k], drawFrom:rc, sel: tab === s, levelPiece:levelBySide(geo), joined:[P0.meet, P1.meet]});
     }
     for (const c of CORNERS){
       const P = plans[c.key]; if (!P.stand || shapeOf(c.key) === "square") continue;
