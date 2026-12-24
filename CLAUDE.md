@@ -37,7 +37,7 @@ Claude Code sessions run the full `npm test` locally before opening a pull reque
 Groundworks has to stay quick on a phone, so its size is capped.
 
 - `index.html` must not grow past **1,175,000 bytes** (raised by the owner on 22 December to make room for the new outside walls) without the owner's OK. If a job would push it over, say by how much and why, and ask first.
-- `build()` in `src/build/stadium.js` must not grow past **1,296 lines** (it is 1,269 lines today; when it's split into stages, the cap becomes its new length). New features go in their own files and are called from `build()` in one line.
+- `build()` in `src/build/stadium.js` must not grow past **29 lines** (its length since it was split into stages; it was 1,293). It only lists the stages in order: the work goes in the stage files, and new features go in their own files, called in one line.
 - Before adding any new control (a switch, slider, menu or button), check whether an existing one could do the job, and say which you checked.
 - At the end of every job, report `index.html`'s size and `build()`'s length:
   - size: `wc -c < index.html`
@@ -60,7 +60,14 @@ Groundworks has to stay quick on a phone, so its size is capped.
 | `src/build/neighbourhood.js` | The streets, terraced houses, car park, trees and bigger buildings round the ground (decoration only), and roads that snap to the plot's edge |
 | `src/build/views.js` | Obstructed views: which seats have pillars, overhangs, masts or screens in the way, and how badly, plus the amber/red colouring |
 | `src/build/leveller.js` | The tier leveller: an upper tier set to line up with the same tier of another stand |
-| `src/build/stadium.js` | `build()`: builds the whole stadium, works out capacity, runs every check, plus the one-tap fix search |
+| `src/build/setup.js` | Stage 1 of `build()`: measures the ground, clears the scene, and makes the checks that come before any stand is drawn |
+| `src/build/tiers.js` | One tier of a stand: its checks, its rows, gangways and exits, and the tunnel, dugouts and platforms cut into it |
+| `src/build/stand-outside.js` | The outside of a stand: its own roof, towers, entrances, walls and names |
+| `src/build/stand.js` | One stand, bowl or corner: the order it's built in, and working out its tiers before anything is drawn |
+| `src/build/layouts.js` | Lays out the whole ground: a bowl, a ring, four stands or a mix, and the one roof over it all |
+| `src/build/totals.js` | Adds up capacity, cover and views, and makes the checks on the ground as a whole |
+| `src/build/finish.js` | The last stages of `build()`: turns it all into 3D, with the floor, crowd, surroundings and lights |
+| `src/build/stadium.js` | `build()`: the list of stages, in order, plus the one-tap fix search |
 | `src/ui/readout.js` | The results readout, pop-up messages, one-tap fixes, and the panes of controls |
 | `src/ui/camera.js` | The camera and saved views, the kick-off flyover and its video, dragging handles and the plot in 3D, the drawing loop, light/dark theme, undo/redo and autosave |
 | `src/ui/stand-editor.js` | The stand editor (tiers, roofs, walls, stand presets and my stands) and the one roof over the whole ground |
@@ -81,4 +88,4 @@ Groundworks has to stay quick on a phone, so its size is capped.
 | `.github/workflows/check.yml` | GitHub's check on each pull request: the build matches `src/`, then the quick test (or the full one with the `full-test` label) |
 | `tests/expected.json` | The pinned capacity and issue count of every preset |
 
-`src/build/stadium.js` is still big (about 1,280 lines) because almost all of it is one function, `build()`, whose parts share its working variables. Splitting it further means rewriting it, so ask the owner first.
+`build()` passes one shared set of working variables, `ALL`, from stage to stage. Each stage takes what it needs from it at the top and adds what it worked out at the bottom. `STAND` and `TIER` do the same for one stand and one tier. A number that several stages change (such as `ALL.total`) is always written with its prefix, never copied out first.
