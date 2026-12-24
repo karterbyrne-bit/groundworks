@@ -177,13 +177,13 @@ function layoutHybrid(ALL){
 
 /* One roof over the whole ground. */
 function coverGround(ALL){
-  const {F, groundRoof, set, shapeOf, radOf, poly, obstacles, roomAt, buf, issue, grow, roofQuads, anchors, ringGeo} = ALL;
+  const {F, groundRoof, set, shapeOf, radOf, poly, obstacles, roomAt, buf, issue, grow, roofQuads, anchors, ringGeo, nc} = ALL;
   /* ---------- one roof over the whole ground ----------
      Designed on its own rather than stand by stand: a ring between an inner and an outer outline, level all the way round,
      spanning whatever lies underneath, gaps and open corners included. Its outer edge clears the back of every stand. */
   if (groundRoof){
     const gr = Object.assign({}, GROUND_ROOF, S.groundRoof);
-    const ring = ringGeo(), n = ring.o.length, per = groundRoofPer(gr, ring.o.length, ring.o, ring.v, anchors), P = (i, d) => [ring.o[i][0] + d*ring.v[i][0], ring.o[i][1] + d*ring.v[i][1]];
+    const ring = ringGeo(), n = ring.o.length, per = groundRoofPer(gr, ring.o.length, ring.o, ring.v, anchors, ring.tag, nc), P = (i, d) => [ring.o[i][0] + d*ring.v[i][0], ring.o[i][1] + d*ring.v[i][1]];
     const hx = F.W/2 + set, hz = F.H/2 + set, backs = [[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];
     for (const g of anchors) for (let i=0;i<g.m;i++){ const x = g.info[i]; if (x) backs.push(g.pt(i, x.back)); }
     const hull = hull2(backs), back = Math.max(0, gr.back || 0), reach = gr.reach || 0;
@@ -256,6 +256,6 @@ function coverGround(ALL){
       return best; };
     for (const g of anchors) if (underGroundRoof(g.key)) g.RR = g.info.map((x, i) => { if (!x) return null;
       const a = sliceHit((o2, v2) => lastHit(inner, o2, v2), g.o[i], g.v[i], g.bend[i]), b = sliceHit((o2, v2) => lastHit(outer, o2, v2), g.o[i], g.v[i], g.bend[i]); if (a == null || b == null || b < a + 0.5) return null;
-      const q = g.pt(i, a), dd = drop.near(...q), tk = drop.tk(...q); return {inner:a, outer:b, lip:edgeH, y:f => yAt(b - a, f) - dd + (1 - f)*(b - a)*tk, yIn: yIn - dd + (b - a)*tk, yOut: base - dd}; });
+      if (!drop.on(...g.pt(i, b))) return null; const q = g.pt(i, a), dd = drop.near(...q), tk = drop.tk(...q); return {inner:a, outer:b, lip:edgeH, y:f => yAt(b - a, f) - dd + (1 - f)*(b - a)*tk, yIn: yIn - dd + (b - a)*tk, yOut: base - dd}; });
   }
 }

@@ -7,7 +7,7 @@ let LAST = null, LAST_REGIONS = [], tab = "N";
    Anfield's do, with their front corners clipped to pass each other: a narrow gap between them, or just a barrier (see clippedEnds). */
 /* A side with no tiers of its own whose roof covers the lower bowl below it. That roof wraps into its corners too, over
    whatever its neighbours leave: it never takes seats, or a corner stand's place, from them. */
-const roofOnly = s => { const st = S.stands[s]; return isHybrid() && !(S.groundRoof && S.groundRoof.on) && !!st && !st.tiers.length && !!st.roof && st.roof.shape !== "none" && !bowlGone(s); };
+const roofOnly = s => { const st = S.stands[s]; return isHybrid() && !underGroundRoof(s) && !!st && !st.tiers.length && !!st.roof && st.roof.shape !== "none" && !bowlGone(s); };
 function cornerPlan(c){
   const lay = layoutOf(), A = S.stands[c.a], B = S.stands[c.b], on = st => !!(st && st.tiers.length);
   const w = v => Math.max(0, Math.min(1, +v || 0));
