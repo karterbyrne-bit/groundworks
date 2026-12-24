@@ -204,12 +204,12 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     await page.click(`[data-p="${p}"]`); await page.waitForTimeout(300);
     check((await cap()) > 0, `preset "${p}" builds`);
   }
-  // obstructed views: the Leitch-era ground has seats behind its pillars; a modern bowl has almost none. The colours go on and off.
+  // obstructed views: the Classic old ground has seats behind its pillars; a modern bowl has almost none. The colours go on and off.
   for (const p of ["leitch", "bowl"]) {
     await page.evaluate(() => { window.__before = window.__gw.last(); });
     await page.click(`[data-p="${p}"]`); await page.waitForFunction(() => !window.__gw.busy() && window.__gw.last() !== window.__before);
     const v = await page.evaluate(() => { const L = window.__gw.last(); return {total: L.total, restricted: L.restricted, pillars: Object.values(L.obstructed.stands).some(s => s.causes.pillar > 0)}; });
-    if (p === "leitch") check(v.restricted > 0 && v.pillars, `the Leitch-era ground has restricted views behind its pillars (${v.restricted} seats)`);
+    if (p === "leitch") check(v.restricted > 0 && v.pillars, `the Classic old ground has restricted views behind its pillars (${v.restricted} seats)`);
     else check(v.restricted < v.total*.01, `a modern bowl has almost no restricted views (${v.restricted} of ${v.total} seats)`);
   }
   await page.click('[data-p="leitch"]'); await page.waitForTimeout(300);
@@ -755,7 +755,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   check(!(await page.locator('[data-p="wrestle"]').count()) && !(await page.locator('[data-kind="wrestleball"]').count()), "Wrestleball isn't offered to an ordinary visitor (only with ?wrestleball on the address)");
   await page.click('#panes [data-pane="start"]');
   const inSimple = sel => page.evaluate(s => { const e = document.querySelector(s); return !!e && !e.closest(".adv"); }, sel);
-  check(await shown("#shareBtn") && await shown("#imageBtn") && await inSimple('[data-keep="look-night"]') && await inSimple('[data-keep="look-night"] [data-fly="play"]'), "Simple shows Share, Save as image, and Night and spectacle with the kick-off flyover");
+  check(await shown("#shareSaveBtn") && !(await shown("#shareBtn")) && !(await shown("#imageBtn")) && await inSimple('[data-keep="look-night"]') && await inSimple('[data-keep="look-night"] [data-fly="play"]'), "Simple shows one Share & save button, and Night and spectacle with the kick-off flyover");
   { const hints = await page.locator("#sideHints button:not([hidden])").count(); await page.click('[data-p="blank"]'); await page.waitForTimeout(600);
     const h = page.locator("#sideHints button:not([hidden])").first(), n0 = await page.locator("#sideHints button").count(); await h.click(); await page.waitForTimeout(800); await page.waitForFunction(() => !window.__gw.busy());
     check(n0 >= 3 && (await page.evaluate(() => window.__gw.last().total)) > 0 && (await page.locator("#sideHints button").count()) === n0 - 1, `on a bare pitch in Simple, each empty side has an Add a stand button that builds a stand (${n0} sides, ${hints} in view at first)`);
@@ -791,7 +791,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     const cap0 = await page.evaluate(() => window.__gw.last().total); await page.locator('[data-act="addTier"]').first().click(); went.push(await at(3));
     await page.waitForFunction(() => !window.__gw.busy()); const cap1 = await page.evaluate(() => window.__gw.last().total);
     await page.click('.cams [data-cam="plan"]'); went.push(await at(4));
-    const lit = await page.$eval("#shareBtn", b => getComputedStyle(b).outlineStyle) === "solid" && await page.locator("#shareBtn").isVisible();
+    const lit = await page.$eval("#shareSaveBtn", b => getComputedStyle(b).outlineStyle) === "solid" && await page.locator("#shareSaveBtn").isVisible();
     await page.click("#coachNext"); went.push(await at(-1));
     const ended = await page.locator("#coach").isHidden() && /the tour/.test(await page.locator("#toasts").innerText());
     check(went.every(Boolean) && nextHid && pinned && lit && ended && cap1 > cap0 && errors.length === 0, `Show me round walks a first build in five steps: Next waits for a ground to be picked, then it points at a real stand in the 3D view (${went.map(Number).join("")}${nextHid ? "" : ", Next showed too soon"}${pinned ? "" : ", no marker on the stand"})`);

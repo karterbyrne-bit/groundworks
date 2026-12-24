@@ -425,7 +425,7 @@ body.simple .simple-only{display:block}
 .coach small{flex-basis:100%;color:var(--muted);font-size:11px}
 .coach p{flex:1 1 180px;margin:0;font-size:13px;line-height:1.4}
 .coach-acts{display:flex;gap:6px;margin-left:auto}
-body[data-coach="0"] #presets,body[data-coach="1"] #editor,body[data-coach="2"] [data-act="addTier"],body[data-coach="3"] .cams,body[data-coach="4"] #shareBtn{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
+body[data-coach="0"] #presets,body[data-coach="1"] #editor,body[data-coach="2"] [data-act="addTier"],body[data-coach="3"] .cams,body[data-coach="4"] #shareBtn,body[data-coach="4"] #shareSaveBtn{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
 body[data-coach="wait"] .sidehints button,body[data-coach="wait"] [data-act="addTier"]{outline:2px solid var(--accent);outline-offset:3px}
 .coachpin{position:absolute;z-index:2;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid var(--accent);border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px rgba(255,255,255,.7);animation:pinPulse 1.4s ease-in-out infinite}
 .coachpin[hidden]{display:none}
