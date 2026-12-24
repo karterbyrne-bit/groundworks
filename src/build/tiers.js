@@ -9,7 +9,7 @@ function startTier(ALL, STAND, TIER){
   const kk = k - st.drawFrom, ref = st.tierRef ? st.tierRef(kk) : null, tc = ref || {}, where = {tab:st.key, k:kk};
   const first = !only || only === kindsAt(k)[0], idx = first ? STAND.kDrawn : STAND.kDrawn - 1;
   const name = cap1((st.name + " " + tierName(idx, realCount, above)).trim() + ((realCount > 1 || above) ? " tier" : ""));
-  if (first) STAND.kDrawn++;
+  where.who = name; if (first) STAND.kDrawn++;
   ALL.curRef = {ref, name, ck: !ref && st.ck ? st.ck : null, kk};
   let tierC = Infinity, firstC = Infinity, steep = 0;
   for (let j=1;j<nRows(best);j++){ const N = best.hs[j]-best.hs[j-1], D = best.front + focusIn + (j-1)*T + 0.3, R0 = best.hs[j-1] + eye - focusY;
@@ -79,8 +79,8 @@ function checkTier(ALL, STAND, TIER){
       for (const f of cornerFixes) moves.push(f.run);
       const rest = S.keepClose === false ? moves.concat(keeps) : keeps.concat(moves);
       const thorough = run => () => { const snap = JSON.stringify(S); if (run()) return true; for (const f of rest){ if (f()) return true; } putBack(snap); return false; };
-      const all = (fix ? [fix] : []).concat(alts, cornerFixes).map(f => Object.assign({}, f, {run:thorough(f.run)}));
-      issue(text, key, "view", Object.assign({fix:all[0] || null, alts:all.slice(1)}, where)); } }
+      const all = (fix ? [fix] : []).concat(alts, cornerFixes).map(f => Object.assign({}, f, {run:thorough(f.run), loosens: f.run === steeper ? "will" : rakes.length ? "may" : ""})); // (loosens: whether it raises the steepness limit, for its button)
+      issue(text, key, "view", Object.assign({fix:all[0] || null, alts:all.slice(1), card: best.auto && front ? "front" : "C"}, where)); } }
   Object.assign(TIER, {bad});
 }
 

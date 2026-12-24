@@ -126,10 +126,9 @@ details.group{gap:0}
 .metric .v{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums;margin-top:3px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .pill{font-size:11px;font-weight:400;padding:2px 6px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
 .pill.good{color:var(--good)} .pill.warn{color:var(--warn)} .pill.bad{color:var(--bad)}
-.safety{grid-column:1 / -1;border-radius:8px;padding:10px 12px;border:1px solid var(--line)}
-.safety.has{border-color:var(--bad);background:var(--bad-bg)}
-.safety h3{margin:0;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.safety ul{margin:8px 0 0;padding-left:18px;display:grid;gap:4px;font-size:12.5px;line-height:1.4}
+.safety{grid-column:1 / -1;display:grid;gap:14px}
+.safety section{display:grid;gap:8px}
+.safety h3{margin:0;font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .breakdown{grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px 22px;align-items:start}
 .breakdown .bd-h{grid-column:1 / -1}
 .breakdown .bd[open]{grid-column:1 / -1}
@@ -249,19 +248,22 @@ body.flying .sidehints,body.present .sidehints,body.flying .plotdots,body.presen
 .exitp button{font:inherit;font-size:12px;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 @media (max-width:860px){ body.present .app{grid-template-rows:100svh} body.present .stage{grid-template-rows:100svh} }
 @media (max-width:860px){ body.seatfull .app{grid-template-rows:100svh 0} body.seatfull .panel,body.seatfull .shows{display:none} body.seatfull .toasts{top:auto} }
-.checks-h{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.checks-h h3{margin:0 6px 0 0;font-size:13.5px}
-.cgroup{margin-top:8px;background:transparent;border-color:var(--line)}
-.cgroup summary small{font-weight:400;color:var(--muted);font-family:var(--f-body);font-size:12px}
-.cgroup ul{margin:0;padding:0 12px 10px 28px;display:grid;gap:8px;font-size:12.5px;line-height:1.4}
-.safety .ok{margin:8px 0 0;font-size:13px}
-.safety .disclaimer{margin:8px 0 0;font-size:11.5px;color:var(--muted)}
-.toggle.small{font-size:12px;margin-top:8px}
+.card{display:grid;gap:8px;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:8px}
+.card h4{margin:0;font-size:14px;font-weight:500}
+.card small{font-weight:400;font-size:12px;color:var(--muted)}
+.card p{margin:0;font-size:13px;line-height:1.4}
+.card details{border:0;background:none} .card summary{padding:4px 0;font-size:12.5px;cursor:pointer}
+.card ul{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:10px;font-size:12.5px;line-height:1.4}
+.exact{margin:0;padding:4px 0 8px 18px;display:grid;gap:6px;font-size:12.5px;line-height:1.4}
+.safety .disclaimer{margin:0;font-size:11.5px;color:var(--muted)}
+.toggle.small{font-size:12px;margin-top:0}
 .safety li{display:grid;gap:6px}
 .safety .acts{display:flex;flex-wrap:wrap;gap:6px}
-.safety .acts button,.safety .fixall{font:inherit;font-size:12px;font-weight:500;padding:5px 10px;border-radius:6px;border:1px solid var(--bad);background:var(--panel);color:var(--bad);cursor:pointer}
-.safety .acts button.ghost{font-weight:500;border-color:var(--line);color:var(--ink)}
-.safety .fixall{margin-left:auto;background:var(--bad);color:var(--panel)}
+.safety .acts button,.safety .fixall{font:inherit;font-size:12.5px;font-weight:500;padding:6px 10px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer;text-align:left}
+.safety .acts button.alt{background:var(--panel);color:var(--accent)}
+.safety .acts button.ghost{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.safety button small{display:block;font-weight:400;font-size:11px;color:inherit;opacity:.85}
+.safety .fixall{justify-self:start}
 .safety .acts button:focus-visible,.safety .fixall:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @keyframes flashTier{0%{box-shadow:0 0 0 3px var(--bad)}100%{box-shadow:0 0 0 3px transparent}}
 .tier.flash,#editor.flash{animation:flashTier 2.2s ease-out}

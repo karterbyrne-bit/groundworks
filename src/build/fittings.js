@@ -38,7 +38,7 @@ function planScreens(F, anchors, closedAt, outerTop, set, issue){
     if (sc.at === "centre"){
       const sz = Math.min(w, Math.max(3, Math.min(F.W, F.H)*0.6)), y = closedAt ? Math.max(focusY + 8, closedAt - sz*0.6 - 2) : Math.max(focusY + 12, outerTop*0.75);
       plans.push({kind:"cube", x:0, y, z:0, w:sz, h:sz*0.56, cable: closedAt ? closedAt + 2 : null, idx});
-      if (!closedAt) issue(`${label} hangs over the play with no closed roof to hang it from. It's drawn on cables, but a real one would need a roof or a gantry.`, key, "geo", {fix:null});
+      if (!closedAt) issue(`${label} hangs over the play with no closed roof to hang it from. It's drawn on cables, but a real one would need a roof or a gantry.`, key, "geo", {fix:null, who:label, card:"screen-cable"});
       return;
     }
     const dir = dirOf(sc.at), perp = [-dir[1], dir[0]], corner = sc.at.length === 2;
@@ -48,12 +48,12 @@ function planScreens(F, anchors, closedAt, outerTop, set, issue){
       const fp = g.pt(i, g.info[i].front);
       cands.push({g, i, lat: fp[0]*perp[0] + fp[1]*perp[1], own: g.key === sc.at}); }
     if (cands.some(c => c.own)) cands = cands.filter(c => c.own);
-    if (!cands.length && sc.mount === "ribbon"){ issue(`${label}: there's no stand there to run an LED ribbon along, so it isn't drawn. Pick a stand, or another way to mount it.`, key, "geo", {fix:null}); return; }
+    if (!cands.length && sc.mount === "ribbon"){ issue(`${label}: there's no stand there to run an LED ribbon along, so it isn't drawn. Pick a stand, or another way to mount it.`, key, "geo", {fix:null, who:label, card:"screen-none"}); return; }
     if (!cands.length){ // nothing built there: stand it on legs in the open
       const r = corner ? Math.hypot(F.W/2, F.H/2) + set + 8 : (dir[0] ? F.W/2 : F.H/2) + set + 6;
       const x = dir[0]*r + perp[0]*(sc.pos||0)/100*(dir[0] ? F.H/2 : F.W/2), z = dir[1]*r + perp[1]*(sc.pos||0)/100*(dir[0] ? F.H/2 : F.W/2);
       plans.push({kind:"board", x, y:6 + w*0.21, z, w, h:w*0.42, n:[-dir[0], -dir[1]], legs:6, idx});
-      issue(`${label}: there's no stand there, so it stands on legs in the open.`, key, "geo", {fix:null}); return;
+      issue(`${label}: there's no stand there, so it stands on legs in the open.`, key, "geo", {fix:null, who:label, card:"screen-legs"}); return;
     }
     const lo = Math.min(...cands.map(c => c.lat)), hi = Math.max(...cands.map(c => c.lat)), target = (lo + hi)/2 + (sc.pos || 0)/100*(hi - lo)/2;
     const c = cands.reduce((a,b) => Math.abs(b.lat - target) < Math.abs(a.lat - target) ? b : a), g = c.g, i = c.i, x = g.info[i], R = g.RR ? g.RR[i] : null;
@@ -66,19 +66,19 @@ function planScreens(F, anchors, closedAt, outerTop, set, issue){
       const pr = (g.profs[i] || []).slice(g.drawFrom).filter(q => q && !q.ghost && nRows(q) >= 1), top = pr[pr.length - 1], f = pr.length ? pr[0].front : x.front;
       const q = P(f); plans.push({kind:"ribbon", g, idx, x:q[0], y: top && top.stacked ? top.hF : 3, z:q[1]}); return; }
     if ((mount === "gap" || mount === "roof") && !R){
-      issue(`${label}: there's no roof over that part of the stand to hang it from, so it sits on top of the back row instead.`, key, "geo", {fix: cfgRef && !gRoof ? {label:"Give that stand a roof", run:() => { cfgRef.roof.shape = "slope"; return true; }} : null}); mount = "top"; }
+      issue(`${label}: there's no roof over that part of the stand to hang it from, so it sits on top of the back row instead.`, key, "geo", {who:label, card:"screen-top", fix: cfgRef && !gRoof ? {label:"Give that stand a roof", run:() => { cfgRef.roof.shape = "slope"; return true; }} : null}); mount = "top"; }
     if (mount === "gap"){
       const d = x.back - 0.6, f = Math.max(0, Math.min(1, (d - R.inner)/Math.max(.1, R.outer - R.inner))), ceil = R.y(f) - 0.5, floorY = x.top + 0.2, avail = ceil - floorY;
       if (avail < h){
         const need = h - avail;
         if (avail < 2.5 || need > 0.5) issue(`${label} needs ${h.toFixed(1)} m between the back row and the roof but there's only ${Math.max(0, avail).toFixed(1)} m, so it's squashed. Raise that roof to fit it properly.`, key, "geo",
-          {fix: roofRef ? {label:`Raise the roof ${need.toFixed(1)} m`, run:() => { roofRef.lift = (roofRef.lift || 0) + need + 0.2; return true; }} : null});
+          {who:label, card:"screen-squash", fix: roofRef ? {label:`Raise the roof ${need.toFixed(1)} m`, run:() => { roofRef.lift = (roofRef.lift || 0) + need + 0.2; return true; }} : null});
         h = Math.max(1.2, avail); }
       const p = P(d); plans.push({kind:"board", x:p[0], y:floorY + h/2, z:p[1], w, h, n, hang: ceil, idx});
     } else if (mount === "roof"){
       const d = R.inner + 1.2, top = R.y(0) - 0.6, bottom = top - h, below = heightAt(x.prof, d) + 2.6;
       if (bottom < below) issue(`${label} hangs down into the fans below the roof edge. Raise the roof or use a smaller screen.`, key, "geo",
-        {fix: roofRef ? {label:`Raise the roof ${(below - bottom).toFixed(1)} m`, run:() => { roofRef.lift = (roofRef.lift || 0) + (below - bottom) + 0.2; return true; }} : null});
+        {who:label, card:"screen-low", fix: roofRef ? {label:`Raise the roof ${(below - bottom).toFixed(1)} m`, run:() => { roofRef.lift = (roofRef.lift || 0) + (below - bottom) + 0.2; return true; }} : null});
       const p = P(d); plans.push({kind:"board", x:p[0], y:top - h/2, z:p[1], w, h, n, hang: top + 0.6, idx});
     } else if (mount === "top"){
       const d = R ? (R.inner + R.outer)/2 : x.back - 1, base = (R ? Math.max(R.y(0), R.y(1)) : x.top) + 1, p = P(d);

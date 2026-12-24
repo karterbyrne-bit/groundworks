@@ -68,7 +68,8 @@ Groundworks has to stay quick on a phone, so its size is capped.
 | `src/build/totals.js` | Adds up capacity, cover and views, and makes the checks on the ground as a whole |
 | `src/build/finish.js` | The last stages of `build()`: turns it all into 3D, with the floor, crowd, surroundings and lights |
 | `src/build/stadium.js` | `build()`: the list of stages, in order, plus the one-tap fix search |
-| `src/ui/readout.js` | The results readout, pop-up messages, one-tap fixes, and the panes of controls |
+| `src/ui/cards.js` | The Results tab's cards: warnings grouped by cause in plain words, and the one-tap fixes behind their buttons |
+| `src/ui/readout.js` | The capacity, the size comparison, the figures under Details, pop-up messages, and the panes of controls |
 | `src/ui/camera.js` | The camera and saved views, the kick-off flyover and its video, dragging handles and the plot in 3D, the drawing loop, light/dark theme, undo/redo and autosave |
 | `src/ui/stand-editor.js` | The stand editor (tiers, roofs, walls, stand presets and my stands) and the one roof over the whole ground |
 | `src/ui/ground.js` | Seating sizes and rules, floors and sports, the site plot and surroundings, screens, layouts, the preset buttons |

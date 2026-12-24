@@ -333,7 +333,7 @@ const M = {
   riser: std({color:0x8c928d, roughness:.9}), concrete: std({color:0xb7bbb4, roughness:.95}),
   fascia: std({color:0x2a3033, roughness:.6}),
   fasciaSel: std({color:0x2b6fb3, roughness:.5, emissive:0x0d2a48}),
-  fasciaBad: std({color:0xd23b2e, roughness:.5, emissive:0x4a0d08}),
+  fasciaBad: std({color:0x9a3fd0, roughness:.5, emissive:0x2c0a45}),
   barrier: std({color:0xe0b43a, roughness:.4, metalness:.4}),
   glass: std({color:0xbfe3f2, roughness:.1, transparent:true, opacity:.35}),
   roof: std({color:0xeef2f4, roughness:.4, metalness:.1, transparent:true, opacity:.86}),
