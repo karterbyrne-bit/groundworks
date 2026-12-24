@@ -142,13 +142,15 @@ function flash(msg, action){ toast(msg, action === undefined && /Undo/.test(msg)
 /* ================= panes: one section of controls at a time, so the 3D view stays in sight ================= */
 let pane = "start"; const STAND_PANES = ["seats", "roof", "outside"]; // the three tabs that share the stand picker
 try { pane = localStorage.getItem("groundworks-pane") || "start"; } catch(e) {}
+/* A lower bowl has no roof or walls of its own, so Roof and Outside open on the main stand instead. */
+const emptyBowl = () => (pane === "roof" || pane === "outside") && isHybrid() && tab === "B";
 function showPane(name, keepScroll){
   name = {stands:"seats", stats:"results", rules:"results", details:"results"}[name] || name; // tabs that have since been split or folded away
   if (!document.querySelector(`#panes [data-pane="${name}"]`)) name = "start";
   const moved = name !== pane; pane = name;
   document.querySelectorAll("#panes [data-pane]").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.pane === name)); b.tabIndex = b.dataset.pane === name ? 0 : -1; });
   document.querySelectorAll("#panebody > [data-pane]").forEach(el => el.classList.toggle("on", el.dataset.pane.split(" ").includes(name)));
-  if (moved && (name === "roof" || name === "outside") && isHybrid() && tab === "B") selectTab("N"); // a lower bowl has no roof or walls of its own to show
+  if (moved && emptyBowl()) selectTab("N");
   sortEditor(); if (!keepScroll) $("panebody").scrollTop = 0;
   M.picked.visible = STAND_PANES.includes(name); redraw(); // the stand being edited is only outlined while its controls are showing
   try { localStorage.setItem("groundworks-pane", name); } catch(e) {}

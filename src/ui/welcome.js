@@ -219,7 +219,7 @@ function changed(moveCam, coalesce){
   requestAnimationFrame(() => { pending = false; DRAFT = wantDraft; try { build(); } finally { drafted = DRAFT; DRAFT = false; } syncUI(); renderSummary(); if (recam){ recam = false; if (camMode !== "seat") goCam(camMode); } });
 }
 
-showPane(pane, true); applyTheme(); fixTab(); if (isHybrid() && pane !== "roof" && pane !== "outside") tab = "B"; renderEditor(); renderViews(); renderSaves(); syncUI(); build(); record(); resize(); setLook(false); goCam("aerial", true); setTip();
+showPane(pane, true); applyTheme(); fixTab(); if (isHybrid()) tab = "B"; if (emptyBowl()) tab = "N"; renderEditor(); renderViews(); renderSaves(); syncUI(); build(); record(); resize(); setLook(false); goCam("aerial", true); setTip();
 wake();
 /* Hand over from the loading screen once the first frame is drawn, then greet first-time visitors. */
 requestAnimationFrame(() => requestAnimationFrame(async () => {

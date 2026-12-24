@@ -246,7 +246,7 @@ $("town").innerHTML = Object.entries(TOWNS).map(([k,v]) => `<option value="${k}"
 $("town").addEventListener("change", e => { S.town = e.target.value; changed(); });
 $("statues").addEventListener("change", e => { S.statues = Math.max(0, Math.min(4, +e.target.value || 0)); changed(); });
 function openState(st, sideTab, tweak, saveAt){ // saveAt: when it's a saved design being opened, which one
-  setOpenSave(saveAt, true); S = upgradeCorners(st); quiet = true; if (tweak) tweak(); tab = isHybrid() ? "B" : (sideTab || "N");
+  setOpenSave(saveAt, true); S = upgradeCorners(st); quiet = true; if (tweak) tweak(); tab = isHybrid() ? "B" : (sideTab || "N"); if (emptyBowl()) tab = "N";
   setSeatColours(); renderEditor(); renderViews(); changed(true); noteSwappedSport(); if (typeof renderSaves === "function") renderSaves();
 }
 document.querySelectorAll("#presets button").forEach(b => b.addEventListener("click", () => {

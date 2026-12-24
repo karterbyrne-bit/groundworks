@@ -489,7 +489,7 @@ function record(coalesce){
 }
 function restore(i){
   if (i < 0 || i >= hist.length) return;
-  hIdx = i; restoring = true; quiet = true; S = JSON.parse(hist[i]); setSeatColours(); renderEditor(); renderViews(); changed(false, true); restoring = false; syncHistBtns();
+  hIdx = i; restoring = true; quiet = true; S = JSON.parse(hist[i]); if (emptyBowl()) tab = "N"; setSeatColours(); renderEditor(); renderViews(); changed(false, true); restoring = false; syncHistBtns();
   setOpenSave(histSave[i]); if (typeof renderSaves === "function") renderSaves();
 }
 function syncHistBtns(){ document.getElementById("undoBtn").disabled = hIdx <= 0; document.getElementById("redoBtn").disabled = hIdx >= hist.length - 1; }
