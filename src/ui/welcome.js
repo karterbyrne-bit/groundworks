@@ -24,8 +24,8 @@ welcome.addEventListener("close", () => { try { localStorage.setItem("groundwork
    by a rule keyed on body[data-coach], so it stays lit when the editor redraws. */
 const TOUR = [
   ["start", "#presets", "<b>Pick a ground to start from.</b> Tap any of these, or Surprise me at the top for a random one.", e => e.type === "click" && e.target.closest("#presets [data-p], #randomBtn")],
-  ["stands", "#editor", "<b>Change this stand.</b> It's marked in the 3D view (tap another stand to switch). Move a slider or change a setting here.", e => e.target.closest("#editor, #tabs") && (e.type !== "click" || e.target.closest("[data-act], #tabs button"))],
-  ["stands", '[data-act="addTier"]', "<b>Add a tier</b> to stack another level of seats on this stand.", e => e.type === "click" && e.target.closest('[data-act="addTier"]')],
+  ["seats", "#editor", "<b>Change this stand.</b> It's marked in the 3D view (tap another stand to switch). Move a slider or change a setting here.", e => e.target.closest("#editor, #tabs") && (e.type !== "click" || e.target.closest("[data-act], #tabs button"))],
+  ["seats", '[data-act="addTier"]', "<b>Add a tier</b> to stack another level of seats on this stand.", e => e.type === "click" && e.target.closest('[data-act="addTier"]')],
   [null, ".cams", "<b>Look round.</b> Drag the 3D view to spin it, pinch or scroll to zoom, or see it <b>From a seat</b>.", e => e.type === "click" && e.target.closest(".cams button, .shows button") || e.type === "drag"],
   ["start", "#shareBtn", "<b>Share it.</b> Copy a link anyone can open, or save it as a picture.", e => e.type === "click" && e.target.closest("#shareBtn, #imageBtn, #shareSaveMenu button")]];
 let tourAt = -1, tourWait = 0, tourFrom = null, tourPicked = false, pinFor = null; const pinAt = new THREE.Vector3(), pinV = new THREE.Vector3();
@@ -37,7 +37,7 @@ function tourStep(i){
   if (i >= n) return endTour(true); // (with no places yet there's nothing to share, so it ends after looking round)
   const coach = document.body.dataset, next = $("coachNext");
   if (i > 0 && !hasStand()){ // no stand to point at: wait here for one to go up
-    coach.coach = "wait"; next.hidden = true; if (pane !== "stands") showPane("stands");
+    coach.coach = "wait"; next.hidden = true; if (pane !== "seats") showPane("seats");
     $("coachStep").textContent = "Quick tour · first, a stand"; $("coachSay").innerHTML = "<b>Put up a stand first.</b> Tap <b>+ Add a stand</b> beside the pitch, or <b>Add a tier</b> here.";
     const add = $("editor").querySelector('[data-act="addTier"]'); if (add) add.scrollIntoView({block:"nearest"}); return; }
   if (i > 0 && S.layout === "stands" && SIDES.includes(tab) && !S.stands[tab].tiers.length) selectTab(builtSide()); // edit, and point at, a stand that's there
@@ -81,7 +81,7 @@ document.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, select, textarea, [contenteditable]") || welcome.open || help.open) return;
   const k = e.key, panes = [...document.querySelectorAll("#panes [data-pane]")];
   if (k === "?"){ openSheet(help); }
-  else if (/^[1-6]$/.test(k)) showPane(panes[+k - 1].dataset.pane);
+  else if (/^[1-7]$/.test(k)) showPane(panes[+k - 1].dataset.pane);
   else if (k === "a") goCam("aerial");
   else if (k === "p") goCam("plan");
   else if (k === "f") goCam("seat");
@@ -98,8 +98,8 @@ function syncUI(){
   document.querySelector(`input[name=layout][value=${lay}]`).checked = true;
   document.querySelector(`input[name=cshape][value=${S.cornerShape || "curved"}]`).checked = true;
   $("layoutNote").textContent = lay === "hybrid" ? "A continuous lower bowl, with each side free to have its own tiers and roof above it."
-    : lay === "ring" ? "Any number of separate stands round the ground, each its own design. Set how many under Stands."
-    : lay === "bowl" ? "One continuous bowl. Under Stands you can leave out a side, for a horseshoe, or give each side its own depth." : "Four separate stands, joined by corners if you want them.";
+    : lay === "ring" ? "Any number of separate stands round the ground, each its own design. Set how many under Seats."
+    : lay === "bowl" ? "One continuous bowl. Under Seats you can leave out a side, for a horseshoe, or give each side its own depth." : "Four separate stands, joined by corners if you want them.";
   $("sportNote").textContent = F.note;
   $("customFloor").hidden = $("floorExact").hidden = !F.custom;
   { const FS = fieldShapeOf(), can = canShapeField(S.sport); $("fieldShapeBox").hidden = !can; $("fieldShape").value = FS.shape;
@@ -122,7 +122,7 @@ function syncUI(){
   $("outerMore").hidden = OU.shape === "follow" || !upper;
   so("outerSize", OU.size, (OU.size > 0 ? "+" : "") + OU.size + " m");
   $("outerFitNote").textContent = OU.fit === "fill" ? "The upper tiers grow back until their back row, outer wall and roof trace the outline, so the corners get deeper." : OU.fit === "low" ? "The lower tier grows back until it meets the upper tiers on the outline, filling the gap, like the Monumental's seats over its old running track." : "The front of the upper tiers sits on the outline, floating back from the lower tier along the sides.";
-  $("outerNone").textContent = upper ? "" : (lay === "bowl" ? "Add a second tier to the bowl (under Stands) to use this." : "Give a stand some tiers above the lower bowl (under Stands) to use this.");
+  $("outerNone").textContent = upper ? "" : (lay === "bowl" ? "Add a second tier to the bowl (under Seats) to use this." : "Give a stand some tiers above the lower bowl (under Seats) to use this.");
   $("outerNone").hidden = upper;
   $("grOn").checked = groundRoofOn();
   $("plotOn").checked = S.plot.on; $("plotBox").hidden = !S.plot.on; $("plotClip").checked = S.plot.clip;
@@ -219,7 +219,7 @@ function changed(moveCam, coalesce){
   requestAnimationFrame(() => { pending = false; DRAFT = wantDraft; try { build(); } finally { drafted = DRAFT; DRAFT = false; } syncUI(); renderSummary(); if (recam){ recam = false; if (camMode !== "seat") goCam(camMode); } });
 }
 
-showPane(pane, true); applyTheme(); fixTab(); if (isHybrid()) tab = "B"; renderEditor(); renderViews(); renderSaves(); syncUI(); build(); record(); resize(); setLook(false); goCam("aerial", true); setTip();
+showPane(pane, true); applyTheme(); fixTab(); if (isHybrid() && pane !== "roof" && pane !== "outside") tab = "B"; renderEditor(); renderViews(); renderSaves(); syncUI(); build(); record(); resize(); setLook(false); goCam("aerial", true); setTip();
 wake();
 /* Hand over from the loading screen once the first frame is drawn, then greet first-time visitors. */
 requestAnimationFrame(() => requestAnimationFrame(async () => {

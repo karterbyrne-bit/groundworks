@@ -69,10 +69,10 @@ Groundworks has to stay quick on a phone, so its size is capped.
 | `src/build/finish.js` | The last stages of `build()`: turns it all into 3D, with the floor, crowd, surroundings and lights |
 | `src/build/stadium.js` | `build()`: the list of stages, in order, plus the one-tap fix search |
 | `src/ui/cards.js` | The Results tab's cards: warnings grouped by cause in plain words, and the one-tap fixes behind their buttons |
-| `src/ui/readout.js` | The capacity, the size comparison, the figures under Details, pop-up messages, and the panes of controls |
+| `src/ui/readout.js` | The capacity, the size comparison, the figures under Details (a closed section of Results), pop-up messages, and the tabs of controls (Start, Ground, Seats, Roof, Outside, Look, Results) |
 | `src/ui/camera.js` | The camera and saved views, the kick-off flyover and its video, dragging handles and the plot in 3D, the drawing loop, light/dark theme, undo/redo and autosave |
-| `src/ui/stand-editor.js` | The stand editor (tiers, roofs, walls, stand presets and my stands) and the one roof over the whole ground |
-| `src/ui/ground.js` | Seating sizes and rules, floors and sports, the site plot and surroundings, screens, layouts, the preset buttons |
+| `src/ui/stand-editor.js` | The stand picker and stand editor shared by the Seats, Roof and Outside tabs (tiers, roofs, walls, stand presets and my stands), and the one roof over the whole ground |
+| `src/ui/ground.js` | Seating sizes and rules, floors and sports, the site plot and surroundings, screens, layouts, Architecture (on the Outside tab), the preset buttons |
 | `src/ui/saving.js` | My stands, saved designs, design codes, share links (long and short), Save as image, the poster and Surprise me |
 | `src/ui/simple.js` | Simple and Advanced: which controls Simple shows (new visitors start in Simple) |
 | `src/ui/welcome.js` | The welcome card, the guided tour of a first build, the install tip, help, keyboard shortcuts, keeping the controls in step with the design, and starting the app |

@@ -27,10 +27,11 @@
     <nav class="panes" id="panes" role="tablist" aria-label="Sections">
       <button role="tab" data-pane="start">Start</button>
       <button role="tab" data-pane="ground">Ground</button>
-      <button role="tab" data-pane="stands">Stands</button>
+      <button role="tab" data-pane="seats">Seats</button>
+      <button role="tab" data-pane="roof">Roof</button>
+      <button role="tab" data-pane="outside">Outside</button>
       <button role="tab" data-pane="look">Look</button>
       <button role="tab" data-pane="results">Results <span class="badge" id="paneBadge" hidden></span></button>
-      <button role="tab" data-pane="details">Details</button>
     </nav>
     <div class="coach" id="coach" role="dialog" aria-labelledby="coachSay" hidden><small id="coachStep"></small><p id="coachSay" aria-live="polite"></p>
       <div class="coach-acts"><button class="btn small" id="coachSkip">Skip tour</button><button class="btn small primary" id="coachNext">Next</button></div></div>
@@ -177,61 +178,19 @@
       </div>
     </details>
 
-    <section class="group" id="standsGroup" data-pane="stands">
-      <h2>Stands, tiers &amp; roofs</h2>
+    <section class="group" id="standsGroup" data-pane="seats roof outside">
+      <h2>Pick a stand</h2>
       <div class="ringbox" id="ringBox" hidden></div>
       <div class="tabs" id="tabs" role="tablist" aria-label="Stand to edit"></div>
       <div class="editor" id="editor"></div>
     </section>
 
-    <section class="group" id="groundRoofBox" data-pane="stands">
+    <section class="group" id="groundRoofBox" data-pane="roof">
       <h2>One roof over the whole ground</h2>
       <p class="hint">Design the roof on its own instead of stand by stand: one continuous roof that runs right round the ground, over gaps and open corners too.</p>
       <label class="toggle"><input type="checkbox" id="grOn"> One roof over everything</label>
       <div class="editor" id="groundRoof"></div>
     </section>
-
-
-
-
-    <section class="readout" data-pane="details">
-      <div class="metrics" id="metrics"></div>
-      <div class="breakdown" id="breakdown"></div>
-      <p class="foot">Capacity allows 5% for stairs and entrances on seated tiers and 10% for gangways on terraces. Sightline uses the C-value: how far each fan's eye sits above the eye line of the person in front, aimed at the nearest edge of play (the top of a raised ring or cage), or the set distance into the floor. A seat has a restricted view when something (a pillar, the tier above, the roof front, a mast, a screen, the dugouts) hides part of the pitch from it: slightly when it loses a corner or so, badly when it loses a big slice or a goalmouth. Emptying time assumes every exit flows at the set rate at once.</p>
-    </section>
-
-    <details class="group" data-pane="details" data-keep="rules-access">
-      <summary>Access</summary>
-      <div class="inner">
-        <label class="toggle"><input type="checkbox" id="acOn"> Wheelchair spaces</label>
-        <div id="acRows">
-          <div class="row"><label for="acAt">Where</label><select id="acAt" aria-label="Where the wheelchair platforms go"></select></div>
-          <div class="row"><label for="acArrange">Arranged</label><select id="acArrange" aria-label="How the wheelchair platforms are arranged"></select></div>
-          <div class="row"><label for="acPer">Platforms in each stand (each side of a bowl)</label><output id="o-acPer"></output><input type="range" id="acPer" min="1" max="12" step="1"></div>
-          <div class="row"><label for="acLength">Length of each platform</label><output id="o-acLength"></output><input type="range" id="acLength" min="5" max="24" step="1"></div>
-          <p class="hint" id="acSum"></p>
-        </div>
-        <label class="toggle"><input type="checkbox" id="vhOn"> Emergency vehicle access onto the pitch</label>
-        <div id="vhRows">
-          <div class="row"><label for="vhAt">Vehicle entrance stand</label><select id="vhAt" aria-label="Stand the vehicle entrance goes through"></select></div>
-          <div class="row"><label for="vhPos">Along the stand</label><output id="o-vhPos"></output><input type="range" id="vhPos" min="-60" max="60" step="1"></div>
-          <div class="row"><label for="vhWidth">Width</label><output id="o-vhWidth"></output><input type="range" id="vhWidth" min="3.5" max="8" step="0.5"></div>
-        </div>
-        <p class="hint">Each wheelchair space comes with a companion seat beside it. The vehicle entrance is 4.5 m high, so an ambulance or fire engine can drive straight onto the pitch.</p>
-      </div>
-    </details>
-
-    <details class="group" id="limitsBox" data-pane="details" data-keep="rules-safety">
-      <summary>Safety rules<small id="limitsSummary"></small></summary>
-      <div class="inner">
-        <div class="row"><label for="standard">Check against</label>
-          <select id="standard">
-            <option value="minimum">UK guidance, minimum</option>
-            <option value="recommended">UK guidance, recommended</option>
-          </select></div>
-        <p class="hint">Starting values are based on UK sports-ground guidance (the Green Guide). Check the current edition with a safety engineer before relying on them.</p>
-      </div>
-    </details>
 
     <section class="group" id="designs" data-pane="start">
       <h2>Saved designs</h2>
@@ -297,7 +256,7 @@
       </div>
     </details>
 
-    <details class="group look" data-pane="look" data-keep="look-architecture">
+    <details class="group look" data-pane="outside" data-keep="look-architecture">
       <summary>Architecture</summary>
       <div class="inner">
         <p class="hint">Big gestures that turn a set of stands into one building. They change how it looks, not the capacity.</p>
@@ -352,9 +311,53 @@
       <div class="cap"><div class="big" id="cap">0</div><div class="lbl">Capacity (estimate)</div><div class="mix" id="mix"></div><div class="like" id="like"></div></div>
       <div class="safety" id="safety"></div>
       <div class="breakdown" id="standSeats"></div>
-      <p class="hint simple-only">Want the exact figures? Switch to Advanced and open Details.</p>
-      <p class="hint adv">The exact figures are under Details.</p>
+      <p class="hint simple-only">Want the exact figures? Switch to Advanced, then open Details here.</p>
+      <p class="hint adv">The exact figures are under Details, below.</p>
     </section>
+
+    <details class="group adv" data-pane="results" data-keep="results-details">
+      <summary>Details<small>figures, access, safety rules</small></summary>
+      <div class="inner">
+    <section class="readout">
+      <div class="metrics" id="metrics"></div>
+      <div class="breakdown" id="breakdown"></div>
+      <p class="foot">Capacity allows 5% for stairs and entrances on seated tiers and 10% for gangways on terraces. Sightline uses the C-value: how far each fan's eye sits above the eye line of the person in front, aimed at the nearest edge of play (the top of a raised ring or cage), or the set distance into the floor. A seat has a restricted view when something (a pillar, the tier above, the roof front, a mast, a screen, the dugouts) hides part of the pitch from it: slightly when it loses a corner or so, badly when it loses a big slice or a goalmouth. Emptying time assumes every exit flows at the set rate at once.</p>
+    </section>
+
+    <details class="group" data-keep="rules-access">
+      <summary>Access</summary>
+      <div class="inner">
+        <label class="toggle"><input type="checkbox" id="acOn"> Wheelchair spaces</label>
+        <div id="acRows">
+          <div class="row"><label for="acAt">Where</label><select id="acAt" aria-label="Where the wheelchair platforms go"></select></div>
+          <div class="row"><label for="acArrange">Arranged</label><select id="acArrange" aria-label="How the wheelchair platforms are arranged"></select></div>
+          <div class="row"><label for="acPer">Platforms in each stand (each side of a bowl)</label><output id="o-acPer"></output><input type="range" id="acPer" min="1" max="12" step="1"></div>
+          <div class="row"><label for="acLength">Length of each platform</label><output id="o-acLength"></output><input type="range" id="acLength" min="5" max="24" step="1"></div>
+          <p class="hint" id="acSum"></p>
+        </div>
+        <label class="toggle"><input type="checkbox" id="vhOn"> Emergency vehicle access onto the pitch</label>
+        <div id="vhRows">
+          <div class="row"><label for="vhAt">Vehicle entrance stand</label><select id="vhAt" aria-label="Stand the vehicle entrance goes through"></select></div>
+          <div class="row"><label for="vhPos">Along the stand</label><output id="o-vhPos"></output><input type="range" id="vhPos" min="-60" max="60" step="1"></div>
+          <div class="row"><label for="vhWidth">Width</label><output id="o-vhWidth"></output><input type="range" id="vhWidth" min="3.5" max="8" step="0.5"></div>
+        </div>
+        <p class="hint">Each wheelchair space comes with a companion seat beside it. The vehicle entrance is 4.5 m high, so an ambulance or fire engine can drive straight onto the pitch.</p>
+      </div>
+    </details>
+
+    <details class="group" id="limitsBox" data-keep="rules-safety">
+      <summary>Safety rules<small id="limitsSummary"></small></summary>
+      <div class="inner">
+        <div class="row"><label for="standard">Check against</label>
+          <select id="standard">
+            <option value="minimum">UK guidance, minimum</option>
+            <option value="recommended">UK guidance, recommended</option>
+          </select></div>
+        <p class="hint">Starting values are based on UK sports-ground guidance (the Green Guide). Check the current edition with a safety engineer before relying on them.</p>
+      </div>
+    </details>
+      </div>
+    </details>
     </div>
   </aside>
 
@@ -422,7 +425,7 @@
     <div><h3>Keyboard</h3><ul class="keys">
       <li><kbd>Ctrl</kbd> <kbd>Z</kbd> Undo</li>
       <li><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> Redo</li>
-      <li><kbd>1</kbd>–<kbd>6</kbd> Switch section</li>
+      <li><kbd>1</kbd>–<kbd>7</kbd> Switch section</li>
       <li><kbd>A</kbd> Aerial · <kbd>P</kbd> From above · <kbd>F</kbd> From a seat</li>
       <li><kbd>N</kbd> Night match</li>
       <li><kbd>R</kbd> Surprise me</li>

@@ -387,7 +387,7 @@ function selectTab(key, fromView){
   if (fromView){
     const name = key === "B" ? (isHybrid() ? "the lower bowl" : "the bowl") : key === "C" ? "the corners" : /^R/.test(key) ? tabName(key) : "the " + SIDE_NAMES[key].toLowerCase();
     tipOverride = `<b>Editing ${name}.</b> Drag the blue handles, or use the panel.`; setTip();
-    showPane("stands");
+    showPane(STAND_PANES.includes(pane) ? pane : "seats");
     clearTimeout(selectTab.t); selectTab.t = setTimeout(() => { tipOverride = null; setTip(); }, 4500);
   }
 }
