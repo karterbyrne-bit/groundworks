@@ -33,15 +33,30 @@ function tierTable(tiers, total){
     tiers.map(t => `<tr${t.bad ? ' class="bad"' : ""}><td>${esc(t.name)}</td><td>${TYPES[t.type].short}</td><td>${t.rows}</td><td>${fmt(t.seats)}</td><td>${total ? Math.round(100*t.seats/total) : 0}%</td><td>${t.steep ? Math.round(t.steep) + "°" : "flat"}</td><td>${t.c == null ? "–" : `<span class="${t.c < L.minC ? "lo" : ""}">${t.c} mm</span>`}</td><td>${t.evac ? `<span class="${t.evac > L.maxEvac ? "lo" : ""}">${t.evac.toFixed(1)} min</span>` : "–"}</td><td>${t.emerg ? `<span class="${t.emerg > (L["evac" + cap1(t.risk)] || 8) ? "lo" : ""}" title="${t.risk} fire risk">${t.emerg.toFixed(1)} min</span>` : "–"}</td></tr>`).join("")}</tbody></table>`;
 }
 document.getElementById("breakdown").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.bd){ if (d.open) openBd.add(d.dataset.bd); else openBd.delete(d.dataset.bd); } }, true);
-/* Real grounds to compare against, so a number like 41,000 means something. Capacities are rounded. */
-const LIKE = [[100000,"the Melbourne Cricket Ground"],[90000,"Wembley"],[82000,"Twickenham"],[74000,"Old Trafford"],[62000,"Tottenham Hotspur Stadium"],
-  [52000,"St James' Park"],[42000,"Villa Park"],[29000,"Craven Cottage"],[11000,"the Vitality Stadium"],[3000,"a non-league ground"]];
+/* Real grounds to compare against, so a number like 41,000 means something: rounded capacities, biggest first. */
+const grounds = list => list.split("|").map(g => [parseInt(g), g.slice(g.indexOf(" ") + 1)]);
+const LIKE = {football: grounds(
+  "132000 the Narendra Modi Stadium in Ahmedabad|100000 the Melbourne Cricket Ground|94700 Johannesburg's FNB Stadium|90000 Wembley|85000 River Plate's Monumental|83200 Real Madrid's Bernabéu|81400 Dortmund's Signal Iduna Park|77500 Istanbul's Atatürk Olympic Stadium|" +
+  "75000 Bayern's Allianz Arena|74200 Manchester United's Old Trafford|73100 the Maracanã|70700 Atlético Madrid's Metropolitano|68100 Benfica's Estádio da Luz|67300 Marseille's Vélodrome|62900 the Tottenham Hotspur Stadium|61300 Liverpool's Anfield|" +
+  "60700 Arsenal's Emirates|60400 Celtic Park|59200 Lyon's Groupama Stadium|55400 Ajax's Johan Cruijff ArenA|54700 Napoli's Maradona Stadium|53300 Athletic Bilbao's San Mamés|52800 Everton's Hill Dickinson Stadium|51900 Hampden Park|" +
+  "50800 Rangers' Ibrox|50000 Porto's Dragão|48100 Sunderland's Stadium of Light|47500 Feyenoord's De Kuip|46200 Gladbach's Borussia-Park|43200 Aston Villa's Villa Park|41500 Juventus's stadium in Turin|40000 Chelsea's Stamford Bridge|" +
+  "37600 Leeds United's Elland Road|34800 Sheffield Wednesday's Hillsborough|33300 Cardiff City Stadium|32300 Leicester City's King Power|31800 Wolves' Molineux|30400 Nottingham Forest's City Ground|29400 Birmingham City's St Andrew's|28000 Bolton's stadium|" +
+  "27400 Norwich's Carrow Road|26700 West Brom's Hawthorns|25600 Hull City's MKM Stadium|24400 Bradford City's Valley Parade|23400 Preston's Deepdale|22200 Watford's Vicarage Road|20900 Portsmouth's Fratton Park|19900 Hearts' Tynecastle|" +
+  "19400 Millwall's Den|17900 Plymouth's Home Park|17300 Brentford's stadium|16600 Blackpool's Bloomfield Road|15500 Swindon's County Ground|14200 Dundee United's Tannadice|13500 Peterborough's London Road|12500 Oxford United's Kassam Stadium|" +
+  "11300 Bournemouth's Vitality Stadium|10300 Luton's Kenilworth Road|9300 Leyton Orient's Brisbane Road|8500 York City's stadium|7800 Hartlepool's Victoria Park|7100 Burton Albion's Pirelli Stadium|6500 Barrow's Holker Street|6100 Altrincham's Moss Lane"), rugby: grounds(
+  "82000 Twickenham|81300 the Stade de France|74500 Cardiff's Principality Stadium|67100 Murrayfield|51700 Dublin's Aviva Stadium|42100 Bordeaux's Matmut Atlantique|35500 Toulouse's Stadium Municipal|32000 Paris La Défense Arena|" +
+  "27000 Bristol's Ashton Gate|25600 Munster's Thomond Park|20000 Stade Français's Stade Jean-Bouin|18200 Ulster's Ravenhill|16500 Gloucester's Kingsholm|15500 Northampton's Franklin's Gardens|14800 Harlequins' Stoop|13500 Bath's Rec|" +
+  "12000 Worcester's Sixways|10200 Newcastle's Kingston Park")};
+/* Which real ground a design is a copy of, if it still has that starting design's stands: it isn't compared with itself. */
+const standsOf = s => JSON.stringify([s.sport, s.layout, s.bowl.tiers, SIDES.map(k => s.stands[k].tiers)]);
+const copyOf = () => standsOf(S) === standsOf(PRESETS.ot) ? "Old Trafford" : standsOf(S) === standsOf(PRESETS.ibrox) ? "Ibrox" : "";
 function likeText(n){
   if (n < 500) return "";
-  const best = LIKE.reduce((a, b) => Math.abs(Math.log(b[0]/n)) < Math.abs(Math.log(a[0]/n)) ? b : a);
-  const r = n/best[0];
-  const how = r > 1.12 ? `${Math.round((r-1)*100)}% bigger than` : r < 0.88 ? `${Math.round((1-r)*100)}% smaller than` : "about the size of";
-  return `${how[0].toUpperCase() + how.slice(1)} ${best[1]} (≈${fmt(best[0])}).`;
+  const own = copyOf(), list = LIKE[S.sport === "rugby" ? "rugby" : "football"].filter(g => !own || !g[1].endsWith(own));
+  const near = list.reduce((a, b) => Math.abs(b[0] - n) < Math.abs(a[0] - n) ? b : a);
+  if (Math.abs(n - near[0]) <= near[0]*.02) return `About the same size as ${near[1]}.`;
+  const over = list.findIndex(g => g[0] < n); // the biggest ground this one beats
+  return over < 0 ? "About the size of a small local ground." : `Bigger than ${list[over][1]}` + (over ? `, smaller than ${list[over - 1][1]}.` : ".");
 }
 /* Count the capacity up or down to its new value rather than jumping. */
 function countTo(el, to){
