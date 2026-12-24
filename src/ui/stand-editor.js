@@ -175,6 +175,17 @@ function setCorner(c, how){
     if (how === "stand" && !S.cornerCustom.length) S.cornerCustom.push(t("seated", 12, 22)); }
   return true;
 }
+/* A corner stand's own roof: how high it sits (its own height, or a neighbour's), its slope, and how far out it reaches. */
+const cornerSlide = (c, f, label, val, min, max, step, unit) => `<div class="row"><label>${label}</label><output>${val}${unit}</output>
+  <input type="range" data-croof="${c.key}" data-cf="${f}" data-unit="${unit}" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${label} in ${c.name}"></div>`;
+function cornerRoofRows(c, cc){
+  const rf = rsrc(c).roof;
+  return (S.roofAlign ? check("Line up every roof in the ground at the same height", "roofAlign", true) + `<p class="hint">Untick this to give the corner's roof a height of its own.</p>`
+    : `<div class="row"><label>Roof height</label><select data-corner="${c.key}" data-cf="match" aria-label="Roof height in ${c.name}">${[["", "Its own"], ...[c.a, c.b].filter(k => S.stands[k].tiers.length).map(k => [k, "Same as the " + SIDE_NAMES[k].toLowerCase()])].map(([v, l]) => `<option value="${v}"${(cc.match != null ? cc.match : SIDES.find(k => S.stands[k] === rsrc(c))) === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>`
+      + (cc.match === "" ? cornerSlide(c, "lift", "Roof height above its top row", cc.lift || rf.lift, 1.5, 40, 0.5, " m") : ""))
+    + (rf.shape !== "gable" ? cornerSlide(c, "tilt", "Tilt up towards the play", cc.tilt || 0, -15, 25, 1, "°") : "")
+    + cornerSlide(c, "reach", "Reaches past the front row", cc.reach != null ? cc.reach : rf.reach, -40, 40, 0.5, " m");
+}
 /* How far a stand runs or wraps at one end, and a word on what's stopping it when another stand has the corner. */
 function endControls(cfg, s, e){
   const ck = SIDE_ENDS[s][e], c = CORNERS.find(x => x.key === ck), other = c.a === s ? c.b : c.a, P = cornerPlan(c), mine = c.a === s ? {w:P.wa, r:P.ra} : {w:P.wb, r:P.rb};
@@ -208,9 +219,7 @@ function renderEditor(){
         ${how === "fill" && both ? `<div class="row"><label>Where they meet</label><output>${meetText(c, P.wa)}</output>
           <input type="range" data-cmeet="${c.key}" min="0" max="100" step="5" value="${Math.round(P.wa*100)}" aria-label="Where the stands meet in ${c.name}"></div>` : ""}
         ${how === "stand" ? `<label class="toggle"><input type="checkbox" data-corner="${c.key}" data-cf="roof"${cc.roof ? " checked" : ""}> Roof over the corner stand</label>` : ""}
-        ${how === "stand" && cc.roof && rsrc(c) ? `<div class="row"><label>Roof height</label><select data-corner="${c.key}" data-cf="match" aria-label="Roof height in ${c.name}">${[["", "Its own"], ...[c.a, c.b].filter(k => S.stands[k].tiers.length).map(k => [k, "Same as the " + SIDE_NAMES[k].toLowerCase()])].map(([v, l]) => `<option value="${v}"${(cc.match != null ? cc.match : SIDES.find(k => S.stands[k] === rsrc(c))) === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>` : ""}
-        ${how === "stand" && cc.roof && rsrc(c) && cc.match === "" ? `<div class="row"><label>Roof height above its top row</label><output>${cc.lift || rsrc(c).roof.lift} m</output>
-          <input type="range" data-clift="${c.key}" min="1.5" max="40" step="0.5" value="${cc.lift || rsrc(c).roof.lift}" aria-label="Roof height in ${c.name}"></div>` : ""}
+        ${how === "stand" && cc.roof && rsrc(c) ? cornerRoofRows(c, cc) : ""}
         <p class="hint">${cornerSummary(c)}</p>${CORNERS.filter(d => d !== c && [d.a, d.b].some(x => x === c.a || x === c.b)).map(d => `<button class="btn link" data-act="copyCorner" data-from="${c.key}" data-to="${d.key}">Copy to the ${d.name.toLowerCase()}</button>`).join(" ")}</div>`; }).join("")}
       <button class="btn link" id="allCorners">Make all four corners match the first</button>
       ${anyStand ? `<div class="tier-h" style="margin-top:4px"><span>Corner stand tiers</span></div><p class="hint">Every corner stand uses these tiers.</p>${tierBlocks(S.cornerCustom, hyb, "cc")}<button class="btn small" data-act="addTier">Add a tier</button>` : ""}`;
@@ -336,11 +345,11 @@ $("editor").addEventListener("input", e => {
   if (el.dataset.cmeet){ const c = CORNERS.find(x => x.key === el.dataset.cmeet), v = +el.value/100; S.stands[c.a].wrap1 = v; S.stands[c.b].wrap0 = 1 - v;
     el.parentElement.querySelector("output").textContent = meetText(c, v); changed(false, true); return; }
   if (el.dataset.cr){ S.corners[el.dataset.cr].r = +el.value; el.parentElement.querySelector("output").textContent = el.value + " m"; changed(false, true); return; }
-  if (el.dataset.clift){ S.corners[el.dataset.clift].lift = +el.value; el.parentElement.querySelector("output").textContent = el.value + " m"; changed(false, true); return; }
+  if (el.dataset.croof){ S.corners[el.dataset.croof][el.dataset.cf] = +el.value; el.parentElement.querySelector("output").textContent = el.value + el.dataset.unit; changed(false, true); return; }
   if (el.dataset.wrap){ const cfg = cfgForTab(); cfg["wrap" + el.dataset.wrap] = +el.value/100; el.parentElement.querySelector("output").textContent = el.value + "%"; changed(false, true); return; }
   if (!p || el.tagName === "SELECT") return;
   if (el.type === "checkbox"){
-    if (p === "roofAlign"){ S.roofAlign = el.checked; changed(); return; }
+    if (p === "roofAlign"){ S.roofAlign = el.checked; renderEditor(); changed(); return; }
     if (p === "roof.level"){ setPath(targetObj(), p, el.checked); renderEditor(); changed(); return; }
     if (p === "bowlVary"){ S.bowl.varyRows = el.checked;
       if (el.checked) S.bowl.tiers.forEach(tr => { tr.sideRows = {N:tr.rows, S:tr.rows, E:tr.rows, W:tr.rows}; tr.sideType = {N:tr.type, S:tr.type, E:tr.type, W:tr.type}; });
@@ -367,7 +376,7 @@ $("editor").addEventListener("change", e => {
   if (el.dataset.wrap){ renderEditor(); return; } // runs and notes depend on how far it wraps
   if (el.dataset.cmode){ const c = CORNERS.find(x => x.key === el.dataset.cmode); if (el.value !== "part") setCorner(c, el.value); renderEditor(); changed(); return; }
   if (el.dataset.cshape){ const cc = S.corners[el.dataset.cshape]; if (el.value) cc.shape = el.value; else delete cc.shape; renderEditor(); changed(); return; }
-  if (el.dataset.cmeet || el.dataset.clift || el.dataset.cr){ renderEditor(); return; }
+  if (el.dataset.cmeet || el.dataset.croof || el.dataset.cr){ renderEditor(); return; }
   if (el.dataset.corner){ const cc = S.corners[el.dataset.corner], f = el.dataset.cf; cc[f] = el.type === "checkbox" ? el.checked : el.value; renderEditor(); changed(); return; }
   if (el.dataset.actChange === "style"){ applyStyle(cfgForTab(), el.value, isHybrid() && tab === "B", true); renderEditor(); changed(); return; }
   if (el.tagName === "SELECT" && el.dataset.p && /(^|\.)tiers\.\d+\.support$/.test(el.dataset.p)){ // a tier held up by pillars, towers or nothing (not a roof's structure)
