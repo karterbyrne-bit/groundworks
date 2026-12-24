@@ -15,6 +15,7 @@ function fixTab(){
   if (isBowl()) tab = "B";
   else if (tab === "B" && !isHybrid()) tab = "N";
 }
+const nTiers = n => n + (n === 1 ? " tier" : " tiers");
 function renderTabs(){
   const el = $("tabs");
   $("ringBox").hidden = !isRing();
@@ -25,10 +26,10 @@ function renderTabs(){
     if (!$("ringBox").contains(document.activeElement)) $("ringBox").innerHTML = `<div class="row"><label>Stands round the ground</label><span class="num"><button class="mini" data-ring="-" aria-label="One fewer stand">−</button> <b>${RG.stands.length}</b> <button class="mini" data-ring="+" aria-label="One more stand">+</button></span></div>
       <div class="row"><label for="ringGap">Gap between stands</label><output>${RG.gap} m</output><input type="range" id="ringGap" data-rg="gap" min="0" max="40" step="1" value="${RG.gap}"></div>
       <div class="row"><label for="ringTurn">Turn the ring</label><output>${RG.turn}°</output><input type="range" id="ringTurn" data-rg="turn" min="0" max="359" step="1" value="${RG.turn}"></div>`;
-    el.innerHTML = RG.stands.map((r, i) => `<button role="tab" aria-selected="${tab === "R" + i}" data-tab="R${i}">${esc(r.name || "Stand " + (i+1))}<span class="n">${r.tiers.length ? r.tiers.length + "T" : "gap"}</span></button>`).join("");
+    el.innerHTML = RG.stands.map((r, i) => `<button role="tab" aria-selected="${tab === "R" + i}" data-tab="R${i}">${esc(r.name || "Stand " + (i+1))}<span class="n">${r.tiers.length ? nTiers(r.tiers.length) : "gap"}</span></button>`).join("");
     return; }
-  if (isHybrid()) items.push(["B","Lower bowl", S.bowl.tiers.length + "T"]);
-  SIDES.forEach(s => items.push([s, SIDE_NAMES[s], S.stands[s].tiers.length ? S.stands[s].tiers.length + "T" : "none"]));
+  if (isHybrid()) items.push(["B","Lower bowl", nTiers(S.bowl.tiers.length)]);
+  SIDES.forEach(s => items.push([s, SIDE_NAMES[s], S.stands[s].tiers.length ? nTiers(S.stands[s].tiers.length) : "none"]));
   items.push(["C","Corners", CORNERS.filter(c => { const P = cornerPlan(c); return P.wa || P.wb || P.ra > 0 || P.rb > 0 || P.stand; }).length + "/4"]);
   el.innerHTML = items.map(([k,label,n]) => `<button role="tab" aria-selected="${tab===k}" data-tab="${k}">${label}<span class="n">${n}</span></button>`).join("");
 }
@@ -50,7 +51,7 @@ const sideRowsBox = (tr, pre) => `<div class="row"><label>Seating and rows on ea
     <input type="number" data-p="${pre}sideRows.${s}" value="${gone ? 0 : Math.round(sideRowsOf(tr, s))}" min="0" max="120" step="1"${gone ? " disabled" : ""} aria-label="${ty === "terrace" ? "Steps" : "Rows"} on the ${SIDE_NAMES[s].toLowerCase()}"></label>`; }).join("")}</div>`;
 const TIER_SHAPES = {even:"The same depth all along", curve:"Curves down towards both ends", wedge:"Deeper at one end than the other"};
 const WINDOW_LOOKS = {none:["None: a blank wall", [0, 1]], few:["A few", [.5, 1]], usual:["The usual", [1, 1]], lots:["Lots of small ones", [1.75, .7]], big:["Big picture windows", [.75, 1.5]]};
-const TIER_HOLDS = {none:"Nothing visible (cantilever)", pillars:"Pillars under its front edge", towers:"Towers at each end with a truss"};
+const TIER_HOLDS = {none:"No visible supports", pillars:"Pillars under its front edge", towers:"Towers at each end with a truss"};
 const colourPick = (label, p, val, def) => `<div class="row colour"><label>${label}</label><span class="num"><input type="color" data-p="${p}" value="${val || def || "#888888"}" aria-label="${label}">
   ${val ? `<button class="mini" data-act="clearColour" data-cp="${p}">Default</button>` : `<small>default</small>`}</span></div>`;
 /* The tier's own look, its length and what holds it up. */
@@ -128,14 +129,14 @@ function roofBlock(cfg, bowl){
     ${rf.shape === "closed" ? pair("Opening in the middle", "roof.opening", Math.round((rf.opening||0)*100), 0, 90, 5, "%") : ""}` : ""}
   </div></details>`;
 }
-/* A little plan of the bowl: tap a side or corner to leave it out. The main stand is at the top, as in Plan view. */
+/* A little plan of the bowl: tap a side or corner to leave it out. The main stand is at the top, as it is From above. */
 const BOWL_SHAPES = {full:["Full bowl", []], horseshoe:["Horseshoe", ["W","NW","SW"]], sides:["Two sides", ["E","W","NE","SE","SW","NW"]], ell:["L-shape", ["S","W","SE","SW","NW"]]};
 function bowlShapeBlock(){
   const cn = {}; for (const c of CORNERS) cn[c.key] = c.name;
   const cell = k => { const on = !bowlGone(k), name = SIDE_NAMES[k] || cn[k];
     return `<button class="bp${k.length === 2 ? " corner" : ""}" data-piece="${k}" aria-pressed="${on}" aria-label="${name}: ${on ? "built" : "left out"}" title="${name}: ${on ? "tap to leave it out" : "tap to build it"}">${SIDE_SHORT[k] || ""}</button>`; };
   return `<details class="sub" open><summary>Shape of the bowl</summary><div class="inner">
-    <p class="hint">Tap a side or a corner to leave it out, for a horseshoe or a bowl that stops short. The main stand is at the top, as in Plan view.</p>
+    <p class="hint">Tap a side or a corner to leave it out, for a horseshoe or a bowl that stops short. The main stand is at the top, as it is From above.</p>
     <div class="bowlplan">${cell("NW")}${cell("N")}${cell("NE")}${cell("W")}<span class="bp-floor">${field().custom ? "Floor" : "Pitch"}</span>${cell("E")}${cell("SW")}${cell("S")}${cell("SE")}</div>
     <div class="scales"><span>Quick shape:</span>${Object.entries(BOWL_SHAPES).map(([k,[label]]) => `<button class="btn small" data-act="bowlShape" data-shape="${k}">${label}</button>`).join("")}</div>
     ${check("Give each side its own seating and rows", "bowlVary", !!S.bowl.varyRows)}
@@ -229,7 +230,6 @@ function renderEditor(){
     const eras = {}; for (const [k,v] of Object.entries(STYLES)) (eras[v.era] = eras[v.era] || []).push([k,v]);
     ed.innerHTML = `<div class="summary" id="standSummary"></div>
       <div class="acts-row">
-        <button class="btn small" data-act="addTier">+ Tier</button>
         <button class="btn small" data-act="addBoxes">+ Executive boxes</button>
         ${ring || gUnder() ? "" : `<button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button>`}
         ${side && OPPOSITE[tab] ? `<details class="copyto"><summary class="btn small">Copy to…</summary><div><button class="btn small" data-act="mirror">The ${SIDE_NAMES[OPPOSITE[tab]].toLowerCase()}</button>${SIDES.filter(k => k !== tab && k !== OPPOSITE[tab]).map(k => `<button class="btn small" data-act="copyNext" data-to="${k}">The ${SIDE_NAMES[k].toLowerCase()}</button>`).join("")}<button class="btn small" data-act="toCorners">The corner stands</button></div></details>` : ""}
@@ -239,7 +239,7 @@ function renderEditor(){
         <button class="btn small" data-act="surprise">Surprise me</button>
         <button class="btn small" data-act="reset">Reset</button>
       </div>
-      <div class="row"><label for="sty">Architecture</label><select id="sty" data-act-change="style">${Object.entries(eras).map(([era, list]) => `<optgroup label="${era}">${list.map(([v,o]) => `<option value="${v}"${v===cfg.style?" selected":""}>${o.label}</option>`).join("")}</optgroup>`).join("")}</select></div>
+      <div class="row"><label for="sty">Stand style</label><select id="sty" data-act-change="style">${Object.entries(eras).map(([era, list]) => `<optgroup label="${era}">${list.map(([v,o]) => `<option value="${v}"${v===cfg.style?" selected":""}>${o.label}</option>`).join("")}</optgroup>`).join("")}</select></div>
       <p class="hint">${sty.note} Picking a style changes the stand's outside: its walls, structure and look. Its tiers and roof stay as you made them (an empty stand gets the style's own).</p>
       <details class="sub" data-standlib data-more="lib"${openMore.has("lib") ? " open" : ""}><summary>Famous stands and my stands</summary><div class="inner">
         <div class="row"><label for="standPre">Start this stand from</label><select id="standPre" aria-label="Start this stand from"><option value="">Pick a stand…</option>

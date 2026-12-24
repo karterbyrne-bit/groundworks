@@ -31,7 +31,7 @@ const fireRiskOf = cfg => {
 };
 const ROOF_SHAPES = {none:"No roof", slope:"Flat or sloping", gable:"Pitched, with a gable", closed:"Closed over the floor"};
 const ROOF_MATS = {translucent:"Translucent", metal:"Metal sheet", concrete:"Concrete", green:"Painted tin", glass:"Glass", cushion:"Cushions (like the Allianz)"};
-const ROOF_SUPPORTS = {none:"Hidden cantilever", ribs:"Exposed ribs", columns:"Pillars", truss:"Goalpost truss", toptruss:"Big truss along the top", masts:"Masts and cables"};
+const ROOF_SUPPORTS = {none:"No visible supports", ribs:"Exposed ribs", columns:"Pillars", truss:"Goalpost truss", toptruss:"Big truss along the top", masts:"Masts and cables"};
 const TRUSS_ENDS = {posts:"At the stand's ends", legs:"Straight out, on upright legs", arch:"Arched (Stadium Australia)"};
 const PILLAR_SPOTS ={front:"At the front of the seats", mid:"Partway back", back:"Along the back row", outside:"Outside, behind the stand"};
 const ROOF_MAT_KEY = {translucent:"roof", metal:"roofSolid", concrete:"roofConcrete", green:"roofGreen", glass:"roofGlass", cushion:"roofCushion"};
@@ -40,7 +40,7 @@ const GROUND_ROOF = {on:false, shape:"follow", height:"level", cover:"ring", rea
 const GROUND_ROOF_SHAPES = {follow:"Follows the stands", oval:"Oval", rect:"Rectangle", circle:"Round"};
 const GROUND_ROOF_HEIGHTS = {level:"Level all the way round", stands:"Follows each stand's height"};
 const GROUND_ROOF_COVER = {ring:"A ring, open over the play", closed:"Closed over the floor"};
-const GROUND_ROOF_SUPPORTS = {columns:"Columns round the outside", none:"Hidden (a tension ring)", ribs:"Exposed ribs", truss:"Ring truss round the inner edge", trusses:"Deep trusses under it, on columns", girders:"Big girders over it, on towers (San Siro)", masts:"Masts and cables", cornermasts:"Four corner masts (Cardiff)"};
+const GROUND_ROOF_SUPPORTS = {columns:"Columns round the outside", none:"No visible supports", ribs:"Exposed ribs", truss:"Ring truss round the inner edge", trusses:"Deep trusses under it, on columns", girders:"Big girders over it, on towers (San Siro)", masts:"Masts and cables", cornermasts:"Four corner masts (Cardiff)"};
 const R = (shape, o) => Object.assign({shape, reach:1.5, lift:6, tilt:4, curve:0, mat:"translucent", support:"none", opening:0}, o || {});
 /* A tier: what's in it, how many rows, how steep, and (for tiers above the first) how far it projects over the one below and how high it sits. */
 const t = (type, rows, rake, auto, extra) => {
@@ -62,7 +62,7 @@ const STYLES = {
   historic:{label:"Leitch double-decker", era:"Traditional", clad:0x8b4636, look:"brick", wall:"clad", facade:{gates:true}, lattice:true,
     tiers:() => [t("seated",14,16,false), t("seated",12,22,false,{over:3,gap:3.4,pillars:true})],
     roof:() => R("gable",{mat:"metal",lift:2.5,reach:0,support:"columns"}),
-    note:"Archibald Leitch-style: a shallow lower paddock, an upper deck with the criss-cross balcony truss, brick and pillars. Expect restricted views."},
+    note:"In the style of Archibald Leitch, who designed many of Britain's old grounds: a gently sloping lower tier, an upper tier with a criss-cross steel balcony, brick walls and pillars. Some fans will have a pillar in the way."},
   brickmain:{label:"Brick-and-steel main stand", era:"Traditional", clad:0x7d3b2c, look:"brick", wall:"clad", facade:{gates:true, towers:true},
     tiers:() => [t("seated",18,20), t("exec",3,22,true,{over:0,gap:3.2})],
     roof:() => R("slope",{mat:"metal",lift:4,reach:0,tilt:2,support:"columns"}),
@@ -86,7 +86,7 @@ const STYLES = {
   brutalist:{label:"1970s brutalist", era:"1970s–90s", clad:0x9d9a92, look:"concrete", wall:"clad", facade:{towers:true},
     tiers:() => [t("seated",20,20), t("seated",14,26,true,{over:4,gap:4.2})],
     roof:() => R("slope",{mat:"concrete",lift:4,reach:-4,tilt:0}),
-    note:"Raw concrete massing, exposed stair towers and a heavy concrete cantilever."},
+    note:"Big blocks of bare concrete, stair towers on show and a heavy concrete roof with no pillars."},
   concretedeck:{label:"Concrete upper deck", era:"1970s–90s", clad:0xa4a097, look:"concrete", wall:"clad", facade:{towers:true},
     tiers:() => [t("seated",16,20), t("seated",18,26,true,{over:6,gap:5,pillars:true})],
     roof:() => R("slope",{mat:"concrete",lift:4,reach:-2,tilt:0}),
@@ -94,7 +94,7 @@ const STYLES = {
   regular:{label:"1990s box stand", era:"1970s–90s", clad:0x51677a, look:"sheet", wall:"clad", facade:{},
     tiers:() => [t("seated",22,22)],
     roof:() => R("slope",{mat:"translucent",lift:6,reach:1.5,tilt:3,support:"truss"}),
-    note:"The post-Taylor Report box: one tier under a roof hung from a big goalpost truss, so nobody looks round a pillar."},
+    note:"The kind of simple all-seater stand built all over Britain in the 1990s: one tier under a roof hung from a big steel frame like a goalpost, so nobody looks round a pillar."},
   deeproof:{label:"Deep roof on columns", era:"1970s–90s", clad:0x5d6b72, look:"sheet", wall:"clad", facade:{},
     tiers:() => [t("seated",26,22)],
     roof:() => R("slope",{mat:"metal",lift:5,reach:4,tilt:0,support:"columns"}),

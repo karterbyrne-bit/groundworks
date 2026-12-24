@@ -43,7 +43,7 @@ function plotShape(kind, silent){
     const s0 = (z0 + fz)/z0, s1 = (z1 - fz)/z1, ax = Math.max(x0 + (fx + 6 - x0)/Math.max(.05, Math.min(s0, s1)), x1 * 0.9);
     pts = [[Rn(x0), Rn(z0)], [Rn(ax), 0], [Rn(x0), Rn(z1)]]; }
   else pts = [[Rn(x0), Rn(z0)], [Rn(x1), Rn(z0)], [Rn(x1), Rn(z1)], [Rn(x0), Rn(z1)]];
-  S.plot.pts = pts; S.plot.on = true; if (!silent){ camMode = "plan"; changed(true); } // straight to the Plan view, where the plot is easiest to see and drag
+  S.plot.pts = pts; S.plot.on = true; if (!silent){ camMode = "plan"; changed(true); } // straight to From above, where the plot is easiest to see and drag
 }
 document.querySelectorAll("[data-plot]").forEach(b => b.addEventListener("click", () => plotShape(b.dataset.plot)));
 $("plotOn").addEventListener("change", e => { if (e.target.checked && !S.plot.pts) plotShape("snug"); else { S.plot.on = e.target.checked; if (S.plot.on) camMode = "plan"; changed(true); } setTip(); });
@@ -251,6 +251,6 @@ function openState(st, sideTab, tweak, saveAt){ // saveAt: when it's a saved des
 }
 document.querySelectorAll("#presets button").forEach(b => b.addEventListener("click", () => {
   const P = clone(PRESETS[b.dataset.p]); openState(P, b.dataset.p === "monument" ? "E" : "N");
-  toast(b.dataset.p === "blank" ? (simpleMode ? "<b>Blank pitch.</b> Tap Add a stand on any side to start building." : "<b>Blank pitch.</b> Open Stands, pick a side and press + Tier to start building.") : `<b>${esc(b.firstChild.textContent.trim())}</b> loaded. Tap any stand to make it yours.`, UNDO);
+  toast(b.dataset.p === "blank" ? (simpleMode ? "<b>Blank pitch.</b> Tap Add a stand on any side to start building." : "<b>Blank pitch.</b> Open Stands, pick a side and press Add a tier to start building.") : `<b>${esc(b.firstChild.textContent.trim())}</b> loaded. Tap any stand to make it yours.`, UNDO);
 }));
 

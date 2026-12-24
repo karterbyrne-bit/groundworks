@@ -38,7 +38,8 @@ function tourStep(i){
   const coach = document.body.dataset, next = $("coachNext");
   if (i > 0 && !hasStand()){ // no stand to point at: wait here for one to go up
     coach.coach = "wait"; next.hidden = true; if (pane !== "stands") showPane("stands");
-    $("coachStep").textContent = "Quick tour · first, a stand"; $("coachSay").innerHTML = "<b>Put up a stand first.</b> Tap <b>+ Add a stand</b> beside the pitch, or <b>+ Tier</b> here."; return; }
+    $("coachStep").textContent = "Quick tour · first, a stand"; $("coachSay").innerHTML = "<b>Put up a stand first.</b> Tap <b>+ Add a stand</b> beside the pitch, or <b>Add a tier</b> here.";
+    const add = $("editor").querySelector('[data-act="addTier"]'); if (add) add.scrollIntoView({block:"nearest"}); return; }
   if (i > 0 && S.layout === "stands" && SIDES.includes(tab) && !S.stands[tab].tiers.length) selectTab(builtSide()); // edit, and point at, a stand that's there
   const [p, at, say] = TOUR[i]; coach.coach = i;
   $("coachStep").textContent = `Quick tour · ${i + 1} of ${n}`; $("coachSay").innerHTML = say;

@@ -41,7 +41,7 @@ $("shareSaveMenu").addEventListener("click", e => { const b = e.target.closest("
   if (b.dataset.ss === "link") $("shareBtn").click();
   else if (b.dataset.ss === "image") $("imageBtn").click();
   else { const name = (prompt("Name this design") || "").trim(); if (name){ $("saveName").value = name; $("saveBtn").click(); } } });
-/* On a bare side in Simple, an "Add a stand" button floats over it in the 3D view. It picks that side and presses + Tier,
+/* On a bare side in Simple, an "Add a stand" button floats over it in the 3D view. It picks that side and presses Add a tier,
    the stand editor's own button, so the first stand is one tap away. */
 const HINT_AT = {N:[0,-1], S:[0,1], E:[1,0], W:[-1,0]}, hintV = new THREE.Vector3();
 function sideHints(){
