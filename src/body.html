@@ -35,7 +35,7 @@
     <div class="coach" id="coach" role="dialog" aria-labelledby="coachSay" hidden><small id="coachStep"></small><p id="coachSay" aria-live="polite"></p>
       <div class="coach-acts"><button class="btn small" id="coachSkip">Skip tour</button><button class="btn small primary" id="coachNext">Next</button></div></div>
     <div class="panebody" id="panebody">
-    <p class="hint brandline" data-pane="start">Pick a starting point, then tap any stand in the 3D view to reshape it. Everything is undoable.</p>
+    <p class="hint brandline" data-pane="start">Pick a starting point, then tap any stand in the 3D view to reshape it. You can undo anything.</p>
 
     <div class="quick" data-pane="start">
       <button class="btn hero" id="randomBtn"><span class="dice" aria-hidden="true">🎲</span><span>Surprise me<small>a random stadium to play with</small></span></button>
@@ -46,27 +46,27 @@
       <div class="presets" id="presets">
         <button class="btn" data-p="blank">Blank pitch<small>nothing built · start from scratch</small></button>
         <button class="btn" data-p="ot">Old Trafford<small>bowl + three-tier main stand</small></button>
-        <button class="btn" data-p="monument">Monumental end<small>double-deck overhang</small></button>
+        <button class="btn" data-p="monument">One giant end<small>huge stand behind one goal</small></button>
         <button class="btn" data-p="mixed">Mixed-era ground<small>four eras, four stands</small></button>
-        <button class="btn" data-p="urban">Squeezed urban ground<small>wedge site · tall stand</small></button>
-        <button class="btn" data-p="dell">Wedged-in ground<small>like The Dell</small></button>
-        <button class="btn" data-p="leitch">Leitch-era ground<small>historic · square corners</small></button>
-        <button class="btn" data-p="ibrox">Ibrox<small>Leitch main stand · Club Deck</small></button>
-        <button class="btn" data-p="bowl">Modern bowl<small>3 tiers · cantilever</small></button>
-        <button class="btn" data-p="horseshoe">Horseshoe<small>open end · deeper main side</small></button>
+        <button class="btn" data-p="urban">Tight city ground<small>tall stand on a narrow site</small></button>
+        <button class="btn" data-p="dell">Lopsided old ground<small>like The Dell</small></button>
+        <button class="btn" data-p="leitch">Classic old ground<small>brick, pillars and gables</small></button>
+        <button class="btn" data-p="ibrox">Ibrox<small>brick main stand · Club Deck on top</small></button>
+        <button class="btn" data-p="bowl">Modern bowl<small>three tiers · no pillars</small></button>
+        <button class="btn" data-p="horseshoe">Horseshoe<small>one end open · bigger main side</small></button>
         <button class="btn" data-p="ringroof">One roof over all<small>four stands · oval roof</small></button>
-        <button class="btn" data-p="wall">Standing wall ground<small>rail seats · steep end</small></button>
+        <button class="btn" data-p="wall">Giant standing end<small>like Dortmund</small></button>
         <button class="btn" data-p="wrestle">Wrestleball ground<small>small outdoor ground</small></button>
-        <button class="btn" data-p="oval">Great oval<small>like El Monumental · oval upper rings</small></button>
+        <button class="btn" data-p="oval">Great oval<small>like El Monumental · oval upper tiers</small></button>
         <button class="btn" data-p="cartuja">Oval over a track<small>like La Cartuja · floating upper tier</small></button>
       </div>
     </section>
 
     <div class="quick" data-pane="start">
-      <button class="btn hero" id="shareBtn"><span class="dice" aria-hidden="true">🔗</span><span>Share this design<small>copies a link anyone can open</small></span></button>
+      <button class="btn hero adv" id="shareBtn"><span class="dice" aria-hidden="true">🔗</span><span>Share this design<small>copies a link anyone can open</small></span></button>
       <div class="sharesave simple-only"><button class="btn hero" id="shareSaveBtn" aria-expanded="false" aria-controls="shareSaveMenu"><span class="dice" aria-hidden="true">📤</span><span>Share &amp; save<small>a link, a picture or a saved copy</small></span></button>
         <div class="ssmenu" id="shareSaveMenu" hidden><button data-ss="link">🔗 Copy a link anyone can open</button><button data-ss="image">🖼️ Save as image</button><button data-ss="video" data-fly="record">🎬 Flyover video for social media</button><button data-ss="poster" data-poster>📣 Poster for social media</button><button data-ss="save">💾 Save this design</button></div></div>
-      <button class="btn hero" id="imageBtn" data-saveimage><span class="dice" aria-hidden="true">🖼️</span><span>Save as image<small>a picture of this view to share</small></span></button>
+      <button class="btn hero adv" id="imageBtn" data-saveimage><span class="dice" aria-hidden="true">🖼️</span><span>Save as image<small>a picture of this view to share</small></span></button>
       <button class="btn hero adv" data-poster><span class="dice" aria-hidden="true">📣</span><span>Poster for social media<small>your stadium, its name and capacity</small></span></button>
     </div>
 
@@ -352,7 +352,8 @@
       <div class="cap"><div class="big" id="cap">0</div><div class="lbl">Capacity (estimate)</div><div class="mix" id="mix"></div><div class="like" id="like"></div></div>
       <div class="safety" id="safety"></div>
       <div class="breakdown" id="standSeats"></div>
-      <p class="hint">The detailed numbers (sightlines, distances, evacuation times, tier by tier) are under Details.</p>
+      <p class="hint simple-only">Want the exact figures? Switch to Advanced and open Details.</p>
+      <p class="hint adv">The exact figures are under Details.</p>
     </section>
     </div>
   </aside>
@@ -365,7 +366,7 @@
     </div>
     <div class="cams" role="group" aria-label="Camera">
       <button data-cam="aerial" aria-pressed="true">Aerial</button>
-      <button data-cam="plan" aria-pressed="false">Plan</button>
+      <button data-cam="plan" aria-pressed="false">From above</button>
       <button data-cam="pitch" aria-pressed="false">Pitchside</button>
       <button data-cam="seat" aria-pressed="false">From a seat</button>
       <button id="seeBtn" aria-pressed="false">See inside</button>
@@ -376,7 +377,7 @@
     <div class="view" id="view">
       <p class="stadium-title" id="stadiumTitle" hidden></p>
       <div class="more" id="moreViews" hidden>
-        <button data-cam="side" aria-pressed="false">Side elevation</button>
+        <button data-cam="side" aria-pressed="false">Side view</button>
         <button data-cam="exterior" aria-pressed="false">Outside the stand</button>
         <button data-cam="under" aria-pressed="false">Under the roof</button>
         <button id="spin" aria-pressed="false">Spin</button>
@@ -422,12 +423,12 @@
       <li><kbd>Ctrl</kbd> <kbd>Z</kbd> Undo</li>
       <li><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> Redo</li>
       <li><kbd>1</kbd>–<kbd>6</kbd> Switch section</li>
-      <li><kbd>A</kbd> Aerial · <kbd>P</kbd> Plan · <kbd>F</kbd> From a seat</li>
+      <li><kbd>A</kbd> Aerial · <kbd>P</kbd> From above · <kbd>F</kbd> From a seat</li>
       <li><kbd>N</kbd> Night match</li>
       <li><kbd>R</kbd> Surprise me</li>
       <li><kbd>?</kbd> This help</li></ul></div>
   </div>
-  <p class="hint">Your current design saves itself in this browser and stays there, unless you make a short share link: then its design code, name, capacity and a picture are stored with Vercel so the link works. Visits, and which buttons get used, are counted by GoatCounter and Vercel Web Analytics, with no cookies and nothing personal. <span id="gcStatus"></span> To move a design to another device, use Share this design.</p>
+  <p class="hint">Your current design saves itself in this browser and stays there, unless you make a short share link: then its design code, name, capacity and a picture are stored with Vercel so the link works. Visits, and which buttons get used, are counted by GoatCounter and Vercel Web Analytics, with no cookies and nothing personal. <span id="gcStatus"></span> To move a design to another device, copy a link to it from the Start tab.</p>
   <p class="hint">Stadio is a creative sandbox. Its checks are loosely based on UK guidance; passing them doesn't mean a design is safe, legal or buildable.</p>
   <p class="hint">Found something wrong, or got an idea? <a href="mailto:stadio.stadiumapp@gmail.com" id="reportLink">Report a problem by email</a>.</p>
   <form method="dialog" class="sheet-acts"><button class="btn" value="tour" id="tourBtn">Take the tour</button><button class="btn primary" value="close">Close</button></form>

@@ -264,7 +264,7 @@ function randomStadium(){
     S.night = Math.random() < .3;
     const A = archOf(); A.arch = Math.random() < .15; A.towers = Math.random() < .2; A.ramps = Math.random() < .1;
   });
-  requestAnimationFrame(() => requestAnimationFrame(() => toast(`🎲 <b>${fmt(LAST.total)} places.</b> ${likeText(LAST.total)} Tap a stand to tweak it.`, UNDO)));
+  requestAnimationFrame(() => requestAnimationFrame(() => toast(`🎲 <b>${fmt(LAST.total)} capacity.</b> ${likeText(LAST.total)} Tap a stand to tweak it.`, UNDO)));
 }
 $("randomBtn").addEventListener("click", randomStadium);
 

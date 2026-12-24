@@ -158,7 +158,7 @@ function standOutline(ALL, STAND){
   for (const i of gapped){ const a = info[(i - 1 + m) % m], b = info[(i + 1) % m]; if (!a || !b) continue;
     const own = info[i]; info[i] = {back: Math.max(a.back, b.back), top: Math.max(a.top, b.top), front: own ? own.front : Math.min(a.front, b.front), prof: own ? own.prof : a.prof}; }
   if (STAND.overflow > 0.05) issue(`The ${st.name.toLowerCase()} runs ${Math.round(STAND.overflow)} m past the plot boundary${obstacles.length ? " or into its surroundings" : ""}.`, "site:" + st.name, "geo",
-    {tab:st.key, fix:{label:"Cut it back to fit", run:() => { S.plot.clip = true; return true; }}});
+    {tab:st.key, card:"over", who:st.name, fix:{label:"Cut it back to fit", run:() => { S.plot.clip = true; return true; }}});
   const marks = step => { const out = new Set(); if (lenTotal < step*0.6) return out; let next = step/2;
     for (let i=0;i<m;i++){ if (cum[i] >= next){ out.add(i); next += step; } } return out; };
   /* Gangways along a tier. Where a row ends at the end of the stand there's a gangway on one side of the end block only,
@@ -277,7 +277,7 @@ function recordStand(ALL, STAND){
     const fr = Math.min(...live.map(p => p.front)), bk = Math.max(...live.map(p => p.front + nRows(p)*p.T));
     for (const d of [e0 - .5, e1 + .5]){ if (d < fr || d > bk) continue; const top = heightAt(live, d) - .6, q = pt(s, d); if (top > 1) post(buf("column"), q[0], q[1], 0, top, .6); } }
   if (roadCut[st.name] > 0 && !st.roadNoted){ st.roadNoted = true;
-    issue(`The ${st.name.toLowerCase()} is built over a road: about ${fmt(Math.max(10, Math.round(roadCut[st.name]/10)*10))} seats at the back or bottom of it are left out to keep a ${CLEAR} m opening for the traffic underneath.`, "road:" + st.key, "geo", {tab:st.key}); }
+    issue(`The ${st.name.toLowerCase()} is built over a road: about ${fmt(Math.max(10, Math.round(roadCut[st.name]/10)*10))} seats at the back or bottom of it are left out to keep a ${CLEAR} m opening for the traffic underneath.`, "road:" + st.key, "geo", {tab:st.key, who:st.name}); }
   if (!DRY) for (const k in bannerRows) adStrip(bannerRows[k], bannerMaterial());
   ALL.maxH = Math.max(ALL.maxH, STAND.topAll); ALL.outerTop = Math.max(ALL.outerTop, STAND.standTop);
   const si = standInfo[st.key] = standInfo[st.key] || {width:0, depth:0, height:0, seats:0};

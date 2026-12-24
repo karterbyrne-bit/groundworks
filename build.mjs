@@ -15,7 +15,7 @@ const FILES = [
   "data.js", "core.js",
   "build/basics.js", "build/atmosphere.js", "build/architecture.js", "build/fittings.js", "build/walls.js", "build/roofs-site.js", "build/ground-roof.js", "build/neighbourhood.js", "build/views.js", "build/leveller.js",
   "build/setup.js", "build/tiers.js", "build/stand-outside.js", "build/stand.js", "build/layouts.js", "build/totals.js", "build/finish.js", "build/stadium.js",
-  "ui/readout.js", "ui/camera.js", "ui/stand-editor.js", "ui/ground.js", "ui/saving.js", "ui/simple.js", "ui/welcome.js", "ui/analytics.js",
+  "ui/cards.js", "ui/readout.js", "ui/camera.js", "ui/stand-editor.js", "ui/ground.js", "ui/saving.js", "ui/simple.js", "ui/welcome.js", "ui/analytics.js",
 ];
 // if the 3D engine didn't arrive (a page cut off part way), boot.js shows a card instead of the app starting
 const js = "(function(){\nif (typeof THREE === \"undefined\" || !THREE.OrbitControls){ if (window.gwNo3D) window.gwNo3D(); return; }\n" + FILES.map(src).join("\n") + "\n})();\n";

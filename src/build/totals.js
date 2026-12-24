@@ -66,5 +66,5 @@ function checkViews(ALL){
     result.restricted = OV.slight + OV.bad; result.obstructed = OV;
     for (const st of Object.values(OV.stands)){ const name = st.name, seats = (standInfo[st.key] || {}).seats || 0; if (!seats || st.seats < .05*seats) continue;
       const cause = Object.keys(st.causes).sort((a, b) => st.causes[b] - st.causes[a])[0], fix = viewFix(st.key, cause);
-      issue(`${fmt(st.seats)} seats in the ${name.toLowerCase()} (${Math.round(100*st.seats/seats)}%) have a restricted view, mostly ${VIEW_CAUSES[cause]}${st.bad ? `; ${fmt(st.bad)} of them badly` : ""}.`, `obstructed:${st.key}`, "view", {tab:st.key, fix}); } }
+      issue(`${fmt(st.seats)} seats in the ${name.toLowerCase()} (${Math.round(100*st.seats/seats)}%) have a restricted view, mostly ${VIEW_CAUSES[cause]}${st.bad ? `; ${fmt(st.bad)} of them badly` : ""}.`, `obstructed:${st.key}`, "view", {tab:st.key, fix, card:cause, who:name, seats:st.seats, badly:st.bad}); } }
 }

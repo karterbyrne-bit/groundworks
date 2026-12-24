@@ -43,7 +43,7 @@ function plotShape(kind, silent){
     const s0 = (z0 + fz)/z0, s1 = (z1 - fz)/z1, ax = Math.max(x0 + (fx + 6 - x0)/Math.max(.05, Math.min(s0, s1)), x1 * 0.9);
     pts = [[Rn(x0), Rn(z0)], [Rn(ax), 0], [Rn(x0), Rn(z1)]]; }
   else pts = [[Rn(x0), Rn(z0)], [Rn(x1), Rn(z0)], [Rn(x1), Rn(z1)], [Rn(x0), Rn(z1)]];
-  S.plot.pts = pts; S.plot.on = true; if (!silent){ camMode = "plan"; changed(true); } // straight to the Plan view, where the plot is easiest to see and drag
+  S.plot.pts = pts; S.plot.on = true; if (!silent){ camMode = "plan"; changed(true); } // straight to From above, where the plot is easiest to see and drag
 }
 document.querySelectorAll("[data-plot]").forEach(b => b.addEventListener("click", () => plotShape(b.dataset.plot)));
 $("plotOn").addEventListener("change", e => { if (e.target.checked && !S.plot.pts) plotShape("snug"); else { S.plot.on = e.target.checked; if (S.plot.on) camMode = "plan"; changed(true); } setTip(); });
@@ -86,7 +86,7 @@ function siteHandleNear(p){
     if (Math.hypot(p.x - f.x, p.z - f.z) < tol) return {type:"site", i, end:false}; }
   return null;
 }
-/* Typed plot sizes and corners, for when dragging posts isn't precise enough. */
+/* Typed plot sizes and corners, for when dragging the red dots isn't precise enough. */
 const plotBox2 = pts => { const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]); return {x0:Math.min(...xs), x1:Math.max(...xs), z0:Math.min(...zs), z1:Math.max(...zs)}; };
 const polyArea = pts => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i+1)%pts.length]; return a + p[0]*q[1] - q[0]*p[1]; }, 0))/2;
 let plotDrawn = null;
@@ -114,7 +114,7 @@ $("plotAdd").addEventListener("click", () => { // a new corner halfway along the
   const pts = clone(S.plot.pts); let bi = 0, bl = -1;
   pts.forEach((p, i) => { const q = pts[(i+1)%pts.length], l = Math.hypot(q[0]-p[0], q[1]-p[1]); if (l > bl){ bl = l; bi = i; } });
   const p = pts[bi], q = pts[(bi+1)%pts.length]; pts.splice(bi+1, 0, [Math.round((p[0]+q[0])/2), Math.round((p[1]+q[1])/2)]);
-  S.plot.pts = pts; cornerAdded(bi); plotDrawn = null; changed(); toast(`<b>Corner ${bi+2} added</b> halfway along the longest edge. Drag its post or type where it goes.`); });
+  S.plot.pts = pts; cornerAdded(bi); plotDrawn = null; changed(); toast(`<b>Corner ${bi+2} added</b> halfway along the longest edge. Drag its red dot or type where it goes.`); });
 $("seatColour").addEventListener("input", e => { S.seat = e.target.value; setSeatColours(); changed(false, true); });
 function bindRadio(name, fn){ document.querySelectorAll(`input[name=${name}]`).forEach(r => r.addEventListener("change", () => fn(r.value))); }
 bindRadio("sport", v => { S.sport = v; S.setback = v === "custom" ? (KINDS[S.custom.kind] || KINDS.plain).set : SPORTS[v].set; S.plot.pts = null; S.plot.on = false; renderEditor(); changed(true); });
@@ -251,6 +251,6 @@ function openState(st, sideTab, tweak, saveAt){ // saveAt: when it's a saved des
 }
 document.querySelectorAll("#presets button").forEach(b => b.addEventListener("click", () => {
   const P = clone(PRESETS[b.dataset.p]); openState(P, b.dataset.p === "monument" ? "E" : "N");
-  toast(b.dataset.p === "blank" ? (simpleMode ? "<b>Blank pitch.</b> Tap Add a stand on any side to start building." : "<b>Blank pitch.</b> Open Stands, pick a side and press + Tier to start building.") : `<b>${esc(b.firstChild.textContent.trim())}</b> loaded. Tap any stand to make it yours.`, UNDO);
+  toast(b.dataset.p === "blank" ? (simpleMode ? "<b>Blank pitch.</b> Tap Add a stand on any side to start building." : "<b>Blank pitch.</b> Open Stands, pick a side and press Add a tier to start building.") : `<b>${esc(b.firstChild.textContent.trim())}</b> loaded. Tap any stand to make it yours.`, UNDO);
 }));
 
