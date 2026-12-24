@@ -296,7 +296,7 @@ body.flying .sidehints,body.present .sidehints,body.flying .plotdots,body.presen
 .bump{animation:bump .45s var(--ease)}
 @keyframes bump{30%{transform:scale(1.06)}}
 .cap .big,.hud b{display:inline-block;transform-origin:left center}
-.cap .like{font-size:12.5px;margin-top:8px;line-height:1.45;max-width:240px}
+.cap .like{font-size:12.5px;margin-top:8px;line-height:1.45;max-width:340px}
 .cap .like:empty{display:none}
 .hud .up,.hud-delta .up{color:var(--good)} .hud .down,.hud-delta .down{color:var(--bad)}
 .hud-delta{position:absolute;left:max(12px, env(safe-area-inset-left,0px));bottom:58px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:6px;background:var(--panel);color:var(--muted);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.1);pointer-events:none}

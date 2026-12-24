@@ -29,7 +29,7 @@ function foldBowlIntoSides(merged, sides, kinds){
 function tierTable(tiers, total){
   if (!tiers || !tiers.length) return "";
   const L = S.limits;
-  return `<table class="tiers"><thead><tr><th>Tier</th><th>Seating</th><th>Rows</th><th>Places</th><th>Share</th><th>Steepest</th><th>Sightline</th><th>Empties</th><th>Emergency</th></tr></thead><tbody>${
+  return `<table class="tiers"><thead><tr><th>Tier</th><th>Seating</th><th>Rows</th><th>Fans</th><th>Share</th><th>Steepest</th><th>Sightline</th><th>Empties</th><th>Emergency</th></tr></thead><tbody>${
     tiers.map(t => `<tr${t.bad ? ' class="bad"' : ""}><td>${esc(t.name)}</td><td>${TYPES[t.type].short}</td><td>${t.rows}</td><td>${fmt(t.seats)}</td><td>${total ? Math.round(100*t.seats/total) : 0}%</td><td>${t.steep ? Math.round(t.steep) + "°" : "flat"}</td><td>${t.c == null ? "–" : `<span class="${t.c < L.minC ? "lo" : ""}">${t.c} mm</span>`}</td><td>${t.evac ? `<span class="${t.evac > L.maxEvac ? "lo" : ""}">${t.evac.toFixed(1)} min</span>` : "–"}</td><td>${t.emerg ? `<span class="${t.emerg > (L["evac" + cap1(t.risk)] || 8) ? "lo" : ""}" title="${t.risk} fire risk">${t.emerg.toFixed(1)} min</span>` : "–"}</td></tr>`).join("")}</tbody></table>`;
 }
 document.getElementById("breakdown").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.bd){ if (d.open) openBd.add(d.dataset.bd); else openBd.delete(d.dataset.bd); } }, true);
@@ -95,9 +95,9 @@ function renderStats(){
   renderCards(D.issues);
   const merged = foldBowlIntoSides(mergeParts(D.parts), D.bowlSides, D.bowlKinds);
   const max = Math.max(1, ...merged.map(p => p.seats));
-  document.getElementById("standSeats").innerHTML = merged.length ? `<h3 class="bd-h">Places by stand</h3>` + merged.map(p =>
+  document.getElementById("standSeats").innerHTML = merged.length ? `<h3 class="bd-h">Fans by stand</h3>` + merged.map(p =>
     `<div class="bd"><div class="bd-row"><span>${esc(p.label)}</span><span>${fmt(p.seats)}</span>${p.bowlSeats ? `<small>including ${fmt(p.bowlSeats)} in the lower bowl in front</small>` : ""}<i><b style="width:${(100*p.seats/max).toFixed(1)}%"></b></i></div></div>`).join("") : "";
-  document.getElementById("breakdown").innerHTML = exactFigures(D) + obstructedBreakdown(D) + (merged.length ? `<h3 class="bd-h">Capacity by stand and tier</h3>` + merged.map(p =>
+  document.getElementById("breakdown").innerHTML = exactFigures(D) + obstructedBreakdown(D) + (merged.length ? `<h3 class="bd-h">Fans by stand and tier</h3>` + merged.map(p =>
     `<details class="bd"${openBd.has(p.label) ? " open" : ""} data-bd="${esc(p.label)}"><summary><span>${esc(p.label)}</span><span>${fmt(p.seats)}</span><small>${esc(p.kinds)}</small><i><b style="width:${(100*p.seats/max).toFixed(1)}%"></b></i></summary>${tierTable(p.tiers, p.seats)}</details>`).join("")
     : '<p class="hint">No stands yet. Give at least one stand a tier to start seating fans.</p>');
   renderSummary(); updateHud();
@@ -164,7 +164,7 @@ let keptOpen = {};
 try { keptOpen = JSON.parse(localStorage.getItem("groundworks-open")) || {}; } catch(e) {}
 document.querySelectorAll("details[data-keep]").forEach(d => { const k = d.dataset.keep; if (k in keptOpen) d.open = !!keptOpen[k];
   d.addEventListener("toggle", () => { keptOpen[k] = d.open; try { localStorage.setItem("groundworks-open", JSON.stringify(keptOpen)); } catch(e) {} }); });
-/* What a change just did, for a few seconds above the count: "+2,400 places · +1,800 under cover". Changes made in a quick
+/* What a change just did, for a few seconds above the count: "+2,400 capacity · +1,800 under cover". Changes made in a quick
    run (a slider being dragged) add up from where the run started; loading a design, a preset or an undo shows nothing. */
 const delta = {el:null, base:null, t:0};
 function showDelta(wasQuiet){
@@ -174,7 +174,7 @@ function showDelta(wasQuiet){
   const dn = now.n - from.n, dc = now.c - from.c; if (!dn && !dc) return;
   if (!live) delta.base = from;
   const part = (v, w) => v ? `<span class="${v > 0 ? "up" : "down"}">${v > 0 ? "+" : "−"}${fmt(Math.abs(v))}</span> ${w}` : "";
-  const el = delta.el || (delta.el = $("hudDelta")); el.innerHTML = [part(dn, "places"), part(dc, "under cover")].filter(Boolean).join(" · "); el.hidden = false;
+  const el = delta.el || (delta.el = $("hudDelta")); el.innerHTML = [part(dn, "capacity"), part(dc, "under cover")].filter(Boolean).join(" · "); el.hidden = false;
   clearTimeout(delta.t); delta.t = setTimeout(() => { el.hidden = true; }, 3500);
 }
 function updateHud(){
@@ -184,7 +184,7 @@ function updateHud(){
   const hard = toImprove(LAST.issues), geo = cardsOf(LAST.issues, "geo").length; // (cards, not single warnings)
   if (wasHard && !hard && !quiet) toast("✅ <b>Every check passes.</b> Fans can see the play and get out in time.");
   wasHard = hard; quiet = false;
-  $("hudChecks").innerHTML = hard ? `places · <span class="pill bad">${hard} to improve</span>` : LAST.total ? `places · <span class="pill good">checks ok</span>` : `places · <span class="pill">add a stand to start</span>`;
+  $("hudChecks").innerHTML = hard ? `capacity · <span class="pill bad">${hard} to improve</span>` : LAST.total ? `capacity · <span class="pill good">checks ok</span>` : `capacity · <span class="pill">add a stand to start</span>`;
   const bd = $("paneBadge"); bd.hidden = !(hard || geo); bd.textContent = hard || geo; bd.classList.toggle("geo", !hard);
 }
 function showIssue(is){

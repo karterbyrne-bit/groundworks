@@ -210,7 +210,7 @@ function flyPose(k){
 }
 /* The title over the last shot, and the finish. */
 function flyTitle(on){ const el = document.getElementById("flyTitle"), name = sponsorsOf().title || "";
-  if (on && LAST) el.innerHTML = (name ? `<b>${esc(name)}</b>` : "") + `<span>${fmt(LAST.total)}${name ? "" : " places"}</span>`;
+  if (on && LAST) el.innerHTML = (name ? `<b>${esc(name)}</b>` : "") + `<span>${fmt(LAST.total)}${name ? "" : " capacity"}</span>`;
   el.classList.toggle("on", !!on); if (REC) REC.title = on ? performance.now() : 0; }
 function flyDone(f, finale){ document.body.classList.remove("flying"); clearTimeout(flyDone.t); if (f && f.rec){ if (finale){ TICKERS.add(() => !!REC); setTimeout(() => f.rec.stop(), 4500); } else f.rec.stop(); }
   if (!finale){ flyTitle(false); return; }
@@ -228,7 +228,7 @@ function recFrame(){ if (!REC) return;
   g.fillStyle = fade; g.fillRect(0, H - 300, W, 300); g.textBaseline = "alphabetic"; g.textAlign = "left";
   if (REC.title && LAST && LAST.total){ const a = Math.min(1, (performance.now() - REC.title)/600), name = sponsorsOf().title || "";
     g.globalAlpha = a; g.fillStyle = "#fff"; g.font = "700 64px 'Inter Display', 'Arial', sans-serif"; if (name) g.fillText(name.slice(0, 26), 56, H - 170, W - 112);
-    g.fillStyle = "#7cf0c8"; g.font = "700 46px 'Inter Display', 'Arial', sans-serif"; g.fillText(fmt(LAST.total) + " places", 56, name ? H - 110 : H - 150); g.globalAlpha = 1; }
+    g.fillStyle = "#7cf0c8"; g.font = "700 46px 'Inter Display', 'Arial', sans-serif"; g.fillText(fmt(LAST.total) + " capacity", 56, name ? H - 110 : H - 150); g.globalAlpha = 1; }
   g.fillStyle = "#fff"; g.font = "700 34px 'Inter Display', 'Arial', sans-serif"; g.fillText("STADIO", 56, H - 48);
   g.textAlign = "right"; g.fillStyle = "rgba(255,255,255,.85)"; g.font = "600 28px system-ui, sans-serif"; g.fillText(REC.site, W - 56, H - 50);
 }

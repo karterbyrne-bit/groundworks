@@ -286,7 +286,7 @@ function renderSummary(){
   const si = LAST.standInfo[tab]; const name = tabName(tab);
   const mine = (tab === "B" ? mergeParts(LAST.parts) : foldBowlIntoSides(mergeParts(LAST.parts), LAST.bowlSides, LAST.bowlKinds)).filter(p => p.key === tab), tiers = [].concat(...mine.map(p => p.tiers || [])); // on a lower bowl, the bowl in front counts too
   const places = mine.length ? mine.reduce((a, p) => a + p.seats, 0) : si && si.seats, bowlNote = mine.some(p => p.bowlSeats) ? ` (with ${fmt(mine.reduce((a, p) => a + (p.bowlSeats || 0), 0))} in the lower bowl)` : "";
-  el.innerHTML = si ? `<b>${name}</b>${tab === "C" ? "" : `<span>${fmt(si.width)} m long</span>`}<span>${fmt(si.depth)} m deep</span><span>${fmt(si.height)} m high</span><span>${fmt(places)} places${bowlNote}</span>` +
+  el.innerHTML = si ? `<b>${name}</b>${tab === "C" ? "" : `<span>${fmt(si.width)} m long</span>`}<span>${fmt(si.depth)} m deep</span><span>${fmt(si.height)} m high</span><span>${fmt(places)} fans${bowlNote}</span>` +
     (tiers.length ? `<div class="tierlist">${tiers.map(t => `<span><em>${esc(t.name)}</em> ${fmt(t.seats)} · ${t.rows} ${t.rows === 1 ? "row" : "rows"} of ${({executive:"executive boxes", standing:"terracing", bench:"benches"})[TYPES[t.type].short] || TYPES[t.type].short}</span>`).join("")}</div>` : "")
     : `<b>${name}</b><span>Nothing built here yet.</span>`;
 }
