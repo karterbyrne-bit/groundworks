@@ -121,6 +121,16 @@ const quick = process.argv.includes("--quick");
     return page.evaluate(() => Object.values(window.__gw.last().obstructed.stands).reduce((n, x) => n + (x.causes.roof || 0), 0)); };
   const fb = await roofed(""), wb = await roofed("wrestleball");
   check(fb > 100 && wb === 0, `there's no high ball in Wrestleball, so the same low roof isn't in the way there (${Math.round(fb)} seats in football, ${Math.round(wb)} in Wrestleball)`);
+  // a corner stand's own roof, worked with the controls under Corners: it slopes to meet its neighbours', reaches out, and has a height of its own once the roofs aren't all lined up
+  await open(s => { s.layout = "hybrid"; s.cornerShape = "curved"; s.corner = 3; s.roofAlign = true; s.bowl.tiers = [tier(20, 24)]; s.cornerCustom = [tier(20, 28)];
+    for (const c of ["NE","SE","SW","NW"]) s.corners[c] = {mode:"stand", roof:true};
+    for (const k of SIDES){ s.stands[k].tiers = [tier(20, 28)]; Object.assign(s.stands[k], {wrap0:0, wrap1:0}); Object.assign(s.stands[k].roof, {shape:"slope", support:"none", reach:2, tilt:-10, lift:6}); } });
+  const settle = async () => { await page.waitForTimeout(100); await idle(); };
+  await page.evaluate(() => document.querySelector('#tabs [data-tab="C"]').click()); await settle();
+  const corn = async (q, v) => { const there = await page.evaluate(([q, v]) => { const el = document.querySelector("#editor " + q); if (!el) return false; if (el.type === "checkbox") el.click(); else { el.value = v; if (el.type === "range") el.dispatchEvent(new Event("input", {bubbles:true})); el.dispatchEvent(new Event("change", {bubbles:true})); } return true; }, [q, v]); await settle();
+    return page.evaluate(there => { const L = window.__gw.last(), g = key => { const a = L.screenCtx.anchors.find(a => a.key === key), r = a.RR[Math.floor(a.RR.length/2)]; return {front:r.y(0), back:r.y(1), in:r.inner}; }; return {there, seats:L.total, NE:g("NE"), NW:g("NW"), N:g("N")}; }, there); };
+  const c0 = await corn("#nothing"), c1 = await corn('[data-croof="NE"][data-cf="tilt"]', "-10"), c2 = await corn('[data-croof="NE"][data-cf="reach"]', "8"), c3 = await corn('.cornerbox [data-p="roofAlign"]'), c4 = await corn('[data-corner="NE"][data-cf="match"]', ""), c5 = await corn('[data-croof="NE"][data-cf="lift"]', "14");
+  check([c1, c2, c3, c4, c5].every(c => c.there && c.seats === c0.seats) && c0.NE.front - c0.N.front > 4 && Math.abs(c1.NE.front - c1.N.front) < 1.5 && Math.abs(c1.NW.front - c0.NW.front) < .01 && c1.NE.in - c2.NE.in > 5 && c5.NE.back - c4.NE.back > 7 && Math.abs(c5.N.back - c4.N.back) < .01, `a corner stand's roof can be sloped to meet its neighbours', reach further out and sit higher, on its own (front edges ${(c0.NE.front - c0.N.front).toFixed(1)} m apart, then ${Math.abs(c1.NE.front - c1.N.front).toFixed(1)} m; ${(c5.NE.back - c4.NE.back).toFixed(1)} m higher)`);
   // a side with a roof but no tiers of its own, over a lower bowl: its roof wraps round the corners, up to the stands there, and no seats come or go
   const lone = {}; for (const [what, flat, mode] of [["stands with curved ends", false, "open"], ["stands with flat ends", true, "open"], ["corner stands", true, "stand"]]){
     const at = async wrap => { await open(s => { s.layout = "hybrid"; s.cornerShape = "curved"; s.corner = 12; s.bowl.tiers = [tier(20, 24)]; s.cornerCustom = [tier(8, 28)];
