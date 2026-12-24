@@ -67,16 +67,21 @@ function underGroundRoof(key){
 }
 /* For each slice of the roof's ring: whether it's there (on), and how much further it reaches, how much higher it sits and
    how much more it tilts (as a slope). Each slice goes by the outermost stand straight out along it (a corner stand by both
-   its stands), with the reach, height and tilt eased along so the roof doesn't step from one stand to the next. */
-function groundRoofPer(gr, n, o, v, anchors){
+   its stands), with the reach, height and tilt eased along so the roof doesn't step from one stand to the next. Where
+   there's only the lower bowl, it goes by the side with no tiers of its own that the slice is on: left out, it takes the
+   corners beside it out too, as a roof of its own can wrap round them. */
+function groundRoofPer(gr, n, o, v, anchors, tags, nc){
   const val = key => { const c = CORNERS.find(c2 => c2.key === key), sides = c ? [c.a, c.b] : key in S.stands ? [key] : [];
     const on = gr.cover === "closed" || sides.every(s => grSide(s).under !== false), avg = k => sides.length ? sides.reduce((t, s) => t + (+grSide(s)[k] || 0), 0)/sides.length : 0;
     return {on, reach: avg("reach"), lift: avg("lift"), tk: Math.tan(avg("tilt")*Math.PI/180)}; };
+  const bare = s => S.stands[s] && !S.stands[s].tiers.length;
+  const overBowl = i => { const pc = bowlPiece(tags[i], nc), sides = pc.corner ? [pc.before, pc.after] : [pc.key], own = sides.filter(bare), out = s => grSide(s).under === false, avg = k => own.reduce((t, s) => t + (+grSide(s)[k] || 0), 0)/sides.length;
+    return {on: gr.cover === "closed" || !(own.some(out) || sides.every(out)), reach: avg("reach"), lift: avg("lift"), tk: Math.tan(avg("tilt")*Math.PI/180)}; };
   const pts = []; for (const g of anchors) for (let i=0;i<g.m;i++){ const x = g.info[i]; if (x) pts.push([...g.pt(i, (x.front + x.back)/2), g.key]); }
   const raw = o.map((p, i) => { const l = Math.hypot(v[i][0], v[i][1]) || 1, u = [v[i][0]/l, v[i][1]/l]; let far = -Infinity, near = Infinity, kFar = "", kNear = "";
     for (const t of pts){ const r = [t[0]-p[0], t[1]-p[1]], along = r[0]*u[0] + r[1]*u[1], side = Math.abs(r[0]*u[1] - r[1]*u[0]); if (along <= 0) continue;
       if (side < 4){ if (along > far){ far = along; kFar = t[2]; } } else if (side < near){ near = side; kNear = t[2]; } }
-    return val(kFar || kNear); }); // (the outermost stand straight out along the slice: a stand on top of a bowl, not the bowl under it)
+    return (kFar || kNear) === "B" && isHybrid() ? overBowl(i) : val(kFar || kNear); }); // (the outermost stand straight out along the slice: a stand on top of a bowl, not the bowl under it)
   const k = Math.max(1, Math.round(n/30)), ease = f => raw.map((_, i) => { let t = 0; for (let j=-k;j<=k;j++) t += raw[(i + j + n) % n][f]; return t/(2*k + 1); });
   const reach = ease("reach"), lift = ease("lift"), tk = ease("tk");
   return raw.map((r, i) => ({on: r.on, reach: reach[i], lift: lift[i], tk: tk[i]}));
@@ -86,7 +91,7 @@ function groundRoofPer(gr, n, o, v, anchors){
 function groundRoofLift(drop, per, n, P, dOut){
   for (let i=0;i<n;i++) drop[i] -= per[i].lift;
   const nearest = (x, z) => { let best = Infinity, b = 0; for (let i=0;i<n;i++){ const q = P(i, dOut[i]), d = (q[0]-x)**2 + (q[1]-z)**2; if (d < best){ best = d; b = i; } } return b; };
-  drop.near = (x, z) => drop[nearest(x, z)]; drop.tk = (x, z) => per[nearest(x, z)].tk;
+  drop.near = (x, z) => drop[nearest(x, z)]; drop.tk = (x, z) => per[nearest(x, z)].tk; drop.on = (x, z) => per[nearest(x, z)].on;
   return drop;
 }
 /* Famous roofs to start the one roof from: its own settings, plus the signature architecture that goes with it. */
