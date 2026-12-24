@@ -130,6 +130,14 @@ const quick = process.argv.includes("--quick");
       return page.evaluate(() => ({seats: window.__gw.last().total, covered: Math.round(window.__gw.last().covered)})); };
     const off = await at(0), on = await at(1), more = on.covered - off.covered; lone[what] = {ok: on.seats === off.seats && (mode === "stand" ? more === 0 : more > 300), says: `${more} more covered, ${on.seats - off.seats} more seats`}; }
   check(Object.values(lone).every(r => r.ok), `a roof on a side with no tiers wraps round its corners, without taking anyone's seats or a corner stand's place (${Object.entries(lone).map(([k, r]) => k + ": " + r.says).join("; ")})`);
+  // a taller stand's roof set to match a lower one's: it angles down to it, the stand stays as it is, and it never hides a high ball
+  const dip = {}; for (const [what, rows, tilt] of [["a bit taller", 30, 4], ["much taller", 45, 4], ["with a steep tilt of its own", 35, -12]]){
+    const at = async match => { await open(s => { for (const k of SIDES){ s.stands[k].tiers = [tier(k === "N" ? rows : 20, 28)]; Object.assign(s.stands[k].roof, {shape:"slope", support:"none", reach:2, tilt:4, lift:5}); } Object.assign(s.stands.N.roof, {match, tilt}); });
+      return page.evaluate(() => { const L = window.__gw.last(), g = k => { const ys = []; // looking straight down, from the middle of the pitch out: the roof's front edge, then its back
+          for (let d=20;d<130;d+=.1){ const p = k === "N" ? [9, 0, -d] : [d, 0, 7], h = window.__gw.hit([p[0], 90, p[2]], p); if (h && /^roof/.test(h.what)) ys.push(h.at[1]); else if (ys.length) break; } return {front: ys[0], back: ys[ys.length - 1]}; }; return {seats: L.total, low: ((L.obstructed.stands.N || {}).causes || {}).roof || 0, N: g("N"), E: g("E"), said: (L.issues.find(i => i.key.startsWith("match:")) || {}).text || ""}; }); };
+    const own = await at(""), on = await at("E"), gap = on.N.front - on.E.front;
+    dip[what] = {ok: on.seats === own.seats && !on.low && on.N.back > on.E.back + .5 && (rows < 35 || on.N.front < on.N.back) && (Math.abs(gap) < .15 ? !on.said : gap > 0 && (gap < 1.1 || Math.abs(parseFloat((on.said.match(/stops ([\d.]+) m above/) || [])[1]) - gap) < .2)), gap, says: `front edges ${Math.abs(gap).toFixed(1)} m apart`}; }
+  check(Object.values(dip).every(r => r.ok) && Math.abs(dip["a bit taller"].gap) < .15, `a taller stand's roof angles down to match a lower one's, with the same seats and no high ball hidden (${Object.entries(dip).map(([k, r]) => k + ": " + r.says).join("; ")})`);
   check(errors.length === 0, "no errors" + (errors.length ? `:\n        ${errors.join("\n        ")}` : ""));
   await ctx.close();
 }
