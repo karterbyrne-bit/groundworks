@@ -184,6 +184,7 @@ function updateHud(){
   if (!LAST) return;
   showDelta(quiet);
   countTo($("hudCap"), LAST.total);
+  $("shareSave").hidden = !hasPlaces(); if (!hasPlaces()) shareMenu(false);
   const hard = toImprove(LAST.issues), geo = cardsOf(LAST.issues, "geo").length; // (cards, not single warnings)
   if (wasHard && !hard && !quiet) toast("✅ <b>Every check passes.</b> Fans can see the play and get out in time.");
   wasHard = hard; quiet = false;

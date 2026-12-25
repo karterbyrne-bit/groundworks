@@ -34,9 +34,13 @@ function setMode(simple){
 }
 $("modeSimple").addEventListener("click", () => setMode(true));
 $("modeAdvanced").addEventListener("click", () => setMode(false));
-/* Share & save: the link, the picture and saving a copy, behind one button in Simple. */
-$("shareSaveBtn").addEventListener("click", () => { const m = $("shareSaveMenu"), open = m.hidden; m.hidden = !open; $("shareSaveBtn").setAttribute("aria-expanded", String(open)); });
-$("shareSaveMenu").addEventListener("click", e => { const b = e.target.closest("[data-ss]"); if (!b) return; $("shareSaveMenu").hidden = true; $("shareSaveBtn").setAttribute("aria-expanded", "false");
+/* Share & save: the link, the picture and saving a copy, behind one button over the 3D view, there once something is built
+   (updateHud). The link and picture are made by two hidden buttons, so GoatCounter still counts them by the same names. */
+const shareMenu = open => { $("shareSaveMenu").hidden = !open; $("shareSaveBtn").setAttribute("aria-expanded", String(open)); };
+$("shareSaveBtn").addEventListener("click", () => shareMenu($("shareSaveMenu").hidden));
+addEventListener("pointerdown", e => { if (!e.target.closest("#shareSave")) shareMenu(false); }, true); // a tap anywhere else puts it away
+addEventListener("keydown", e => { if (e.key === "Escape") shareMenu(false); });
+$("shareSaveMenu").addEventListener("click", e => { const b = e.target.closest("[data-ss]"); if (!b) return; shareMenu(false);
   if (b.dataset.fly) return; // the flyover video: its own listener starts it
   if (b.hasAttribute("data-poster")) return; // the poster: its own listener makes it
   if (b.dataset.ss === "link") $("shareBtn").click();

@@ -37,7 +37,7 @@ body{font-synthesis:none;background:var(--paper);color:var(--ink);font-family:va
 .hud b{font-family:var(--f-display);font-weight:700;font-size:18px;line-height:1;font-variant-numeric:tabular-nums}
 .hud span{font-size:12px;color:var(--muted)}
 .hud span .pill{margin-left:4px}
-body.present .hud{display:none}
+body.present .hud,body.present .sharesave{display:none}
 .brand h1{font-family:var(--f-display);font-weight:700;font-size:26px;letter-spacing:.02em;text-transform:uppercase;margin:0;line-height:1}
 .brand p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
 [hidden]{display:none !important}
@@ -244,7 +244,7 @@ body.present .exitp{display:flex;gap:6px;position:absolute;top:12px;right:max(12
 .flytitle.on{opacity:1;transform:none}
 .flytitle b{display:block;font-family:var(--f-display);font-weight:700;font-size:clamp(22px,5.5vw,42px);line-height:1;letter-spacing:.02em;text-transform:uppercase}
 .flytitle span{display:block;font-family:var(--f-mono);font-size:clamp(14px,3.4vw,22px);margin-top:6px}
-body.flying .sidehints,body.present .sidehints,body.flying .plotdots,body.present .plotdots,body:not(.simple) .sidehints,body.flying .hud,body.flying .tip,body.flying .viewbar,body.flying .bookmarks{visibility:hidden}
+body.flying .sidehints,body.present .sidehints,body.flying .plotdots,body.present .plotdots,body:not(.simple) .sidehints,body.flying .hud,body.flying .sharesave,body.flying .tip,body.flying .viewbar,body.flying .bookmarks{visibility:hidden}
 .exitp button{font:inherit;font-size:12px;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 @media (max-width:860px){ body.present .app{grid-template-rows:100svh} body.present .stage{grid-template-rows:100svh} }
 @media (max-width:860px){ body.seatfull .app{grid-template-rows:100svh 0} body.seatfull .panel,body.seatfull .shows{display:none} body.seatfull .toasts{top:auto} }
@@ -404,9 +404,15 @@ body.simple .adv,.off{display:none !important}
 @media (max-width:350px){.panes{padding-inline:0} .panes button{padding-inline:2px}}
 .simple-only{display:none}
 body.simple .simple-only{display:block}
-.sharesave{position:relative}
-.sharesave .btn.hero{width:100%}
-.ssmenu{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+#shareSaveBtn{position:absolute;z-index:3;right:max(12px, env(safe-area-inset-right,0px));bottom:12px;height:34px;padding:0 12px;font:inherit;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:var(--accent-ink);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#shareSaveBtn::before{content:"";position:absolute;inset:-6px} /* easier to tap than it looks */
+#shareSaveBtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.ssmenu{position:absolute;z-index:3;right:max(12px, env(safe-area-inset-right,0px));bottom:54px;max-height:calc(100% - 62px);overflow-y:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.2)}
+.ssmenu button{flex:none}
+@media (max-width:860px){#shareSaveBtn{bottom:8px} .ssmenu{bottom:48px;max-height:calc(100% - 56px)}}
+.sharesave:not([hidden]) ~ .hud{max-width:calc(100% - 154px);text-align:left} /* never under the button: a long count wraps in its own box */
+@media (max-width:480px){#shareSaveBtn{padding:0 10px} #shareSaveBtn span{display:none} .sharesave:not([hidden]) ~ .hud{max-width:calc(100% - 132px);align-items:center} .hud span{line-height:1.6} .hud .pill{white-space:nowrap} .hud-delta{bottom:64px} .ssmenu{bottom:64px;max-height:calc(100% - 70px)}}
+@media (min-width:861px){body:not(.present) .stadium-title{bottom:56px}} /* the stadium's name sits above the button */
 .ssmenu button{font:inherit;font-size:13px;text-align:left;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer}
 .ssmenu button:hover{border-color:var(--accent)}
 .famous .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
@@ -426,7 +432,7 @@ body.simple .simple-only{display:block}
 .coach small{flex-basis:100%;color:var(--muted);font-size:11px}
 .coach p{flex:1 1 180px;margin:0;font-size:13px;line-height:1.4}
 .coach-acts{display:flex;gap:6px;margin-left:auto}
-body[data-coach="0"] #presets,body[data-coach="1"] #editor,body[data-coach="2"] [data-act="addTier"],body[data-coach="3"] .cams,body[data-coach="4"] #shareBtn,body[data-coach="4"] #shareSaveBtn{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
+body[data-coach="0"] #presets,body[data-coach="1"] #editor,body[data-coach="2"] [data-act="addTier"],body[data-coach="3"] .cams,body[data-coach="4"] #shareSaveBtn{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
 body[data-coach="wait"] .sidehints button,body[data-coach="wait"] [data-act="addTier"]{outline:2px solid var(--accent);outline-offset:3px}
 .coachpin{position:absolute;z-index:2;width:34px;height:34px;margin:-17px 0 0 -17px;border:3px solid var(--accent);border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px rgba(255,255,255,.7);animation:pinPulse 1.4s ease-in-out infinite}
 .coachpin[hidden]{display:none}
