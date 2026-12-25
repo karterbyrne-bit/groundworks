@@ -219,11 +219,13 @@ function renderEditor(){
           <input type="range" data-cr="${c.key}" min="0" max="40" step="1" value="${cc.r >= 0 ? cc.r : S.corner}" aria-label="Curve size of the ${c.name.toLowerCase()}"></div>` : ""}
         ${how === "fill" && both ? `<div class="row"><label>Where they meet</label><output>${meetText(c, P.wa)}</output>
           <input type="range" data-cmeet="${c.key}" min="0" max="100" step="5" value="${Math.round(P.wa*100)}" aria-label="Where the stands meet in ${c.name}"></div>` : ""}
-        ${how === "stand" ? `<label class="toggle"><input type="checkbox" data-corner="${c.key}" data-cf="roof"${cc.roof ? " checked" : ""}> Roof over the corner stand</label>` : ""}
-        ${how === "stand" && cc.roof && rsrc(c) ? cornerRoofRows(c, cc) : ""}
         <p class="hint">${cornerSummary(c)}</p>${CORNERS.filter(d => d !== c && [d.a, d.b].some(x => x === c.a || x === c.b)).map(d => `<button class="btn link" data-act="copyCorner" data-from="${c.key}" data-to="${d.key}">Copy to the ${d.name.toLowerCase()}</button>`).join(" ")}</div>`; }).join("")}
       <button class="btn link" id="allCorners">Make all four corners match the first</button>
-      ${anyStand ? `<div class="tier-h" style="margin-top:4px"><span>Corner stand tiers</span></div><p class="hint">Every corner stand uses these tiers.</p>${tierBlocks(S.cornerCustom, hyb, "cc")}<button class="btn small" data-act="addTier">Add a tier</button>` : ""}`;
+      ${anyStand ? `<div class="tier-h" style="margin-top:4px"><span>Corner stand tiers</span></div><p class="hint">Every corner stand uses these tiers.</p>${tierBlocks(S.cornerCustom, hyb, "cc")}<button class="btn small" data-act="addTier">Add a tier</button>` : ""}
+      ${CORNERS.filter(c => cornerHow(c, cornerPlan(c)) === "stand").map(c => { const cc = S.corners[c.key]; return `<div class="cornerbox roofside"><div class="tier-h"><span>${c.name}</span></div>
+        <label class="toggle"><input type="checkbox" data-corner="${c.key}" data-cf="roof"${cc.roof ? " checked" : ""}> Roof over the corner stand</label>
+        ${cc.roof && rsrc(c) ? cornerRoofRows(c, cc) : ""}</div>`; }).join("") || `<p class="hint roofside">No corner has a stand of its own yet, so there's no corner roof to change. Give one its own corner stand under <b>Seats</b>.</p>`}
+      <p class="hint outside">Corners have no wall settings of their own. Pick a stand to change its walls.</p>`;
   } else {
     const cfg = cfgForTab(), bowl = isBowl(), ring = hyb && tab === "B", above = hyb && !ring, side = !bowl && !ring;
     const sty = STYLES[cfg.style] || STYLES.modern, fac = cfg.facade || {};
@@ -231,11 +233,9 @@ function renderEditor(){
     ed.innerHTML = `<div class="summary" id="standSummary"></div>
       <div class="acts-row">
         <button class="btn small" data-act="addBoxes">+ Executive boxes</button>
-        ${ring || gUnder() ? "" : `<button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button>`}
         ${side && OPPOSITE[tab] ? `<details class="copyto"><summary class="btn small">Copy to…</summary><div><button class="btn small" data-act="mirror">The ${SIDE_NAMES[OPPOSITE[tab]].toLowerCase()}</button>${SIDES.filter(k => k !== tab && k !== OPPOSITE[tab]).map(k => `<button class="btn small" data-act="copyNext" data-to="${k}">The ${SIDE_NAMES[k].toLowerCase()}</button>`).join("")}<button class="btn small" data-act="toCorners">The corner stands</button></div></details>` : ""}
         <button class="btn small" data-act="copy">Copy settings</button>
         <button class="btn small" data-act="paste"${clipboard ? "" : " disabled"}>Paste settings</button>
-        ${ring || gUnder() ? "" : `<button class="btn small" data-act="altRoof">Try another roof</button>`}
         <button class="btn small" data-act="surprise">Surprise me</button>
         <button class="btn small" data-act="reset">Reset</button>
       </div>
@@ -263,8 +263,8 @@ function renderEditor(){
       ${bowl || ring ? bowlShapeBlock() : ""}
       ${tierBlocks(cfg.tiers, above, "", (bowl || ring) && S.bowl.varyRows, !bowl && !ring)}
       ${cfg.tiers.length < MAX_TIERS ? `<button class="btn small" data-act="addTier">Add a tier</button>` : `<p class="hint">${MAX_TIERS} tiers is as high as it goes.</p>`}
-      ${ring ? "" : roofBlock(cfg, bowl)}
-      ${ring ? "" : S.arch && S.arch.skin && S.arch.skin !== "none" ? `<p class="hint">This stand's outside is covered by the skin round the whole ground. Change it under <b>Look → Architecture → Outside of the ground</b>.</p>` : `<details class="sub" open><summary>Outside walls</summary><div class="inner">
+      ${ring ? `<p class="hint roofside">The lower bowl has no roof of its own. Pick a stand to change its roof.</p>` : (gUnder() ? "" : `<div class="acts-row roofside"><button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button><button class="btn small" data-act="altRoof">Try another roof</button></div>`) + roofBlock(cfg, bowl)}
+      ${ring ? `<p class="hint outside">The lower bowl has no outside walls of its own. Pick a stand to change its walls.</p>` : S.arch && S.arch.skin && S.arch.skin !== "none" ? `<p class="hint outside">This stand's outside is covered by the skin round the whole ground. Change it under <b>Architecture → Outside of the ground</b>, below.</p>` : `<details class="sub walls" open><summary>Outside walls</summary><div class="inner">
         ${pick("Look", "facade.look", FACADE_LOOKS[fac.look] ? fac.look : sty.look || "plain", FACADE_LOOKS)}
         ${colourPick("Wall colour", "facade.colour", fac.colour, "#" + (sty.clad || 0x888888).toString(16).padStart(6, "0"))}
         ${colourPick("Accent colour", "facade.accent", fac.accent, "#d9d2c2")}
@@ -279,7 +279,12 @@ function renderEditor(){
         ${pick("Stand clock", "facade.clock", fac.clock || "", {"":"None", roof:"On the roof, facing the pitch", wall:"On the back wall, facing the street"})}
         <button class="btn link" data-act="seeOutside">See it from the street</button></div></details>`}`;
   }
-  refreshOutputs(); renderSummary(); renderGroundRoof(); markEditor();
+  refreshOutputs(); renderSummary(); renderGroundRoof(); markEditor(); sortEditor();
+}
+/* Seats, Roof and Outside share this one editor: each tab shows its own part of it. */
+function sortEditor(){
+  const at = STAND_PANES.includes(pane) ? pane : "seats"; $("ringBox").classList.toggle("off", at !== "seats");
+  for (const el of $("editor").children) el.classList.toggle("off", at !== (el.matches("details.roof, .roofside") ? "roof" : el.matches("details.walls, .outside") ? "outside" : "seats"));
 }
 function renderSummary(){
   const el = $("standSummary"); if (!el || !LAST) return;

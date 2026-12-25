@@ -177,8 +177,8 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   check(await page.waitForFunction(() => document.getElementById("welcome").open, null, {timeout:5000}).then(() => true, () => false), "welcome card greets a first-time visitor"); // (it opens a moment after the first frame)
   await page.click("#welcome [value=\"go\"]");
   const cap = () => page.evaluate(() => window.__gw.last().total);
-  // the layout: six section tabs that fit without scrolling, folded groups of controls, Night match and the flyover in reach
-  check(await page.locator("#panes [data-pane]").count() === 6 && await page.$eval("#panes", n => n.scrollWidth <= n.clientWidth + 1), "the six section tabs fit without scrolling");
+  // the layout: seven section tabs that fit without scrolling, folded groups of controls, Night match and the flyover in reach
+  check(await page.locator("#panes [data-pane]").count() === 7 && await page.$eval("#panes", n => n.scrollWidth <= n.clientWidth + 1), "the seven section tabs fit without scrolling");
   check(await page.$$eval('details[data-keep^="look-"]', ds => ds.map(d => d.open).join()) === "true,false,false,false,false", "only the first group of the Look tab starts open");
   check(await page.$$eval('details[data-keep^="rules-"], #groundMore', ds => ds.length === 3 && ds.every(d => !d.open)), "the rules and the Ground tab's Advanced section start shut");
   check(await page.locator("#nightBtn").isVisible() && await page.locator('.shows [data-fly="play"]').isVisible(), "Night match and Kick-off flyover sit over the 3D view");
@@ -228,7 +228,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.click('label[for="of-low"]'); await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy()); const capLow = await cap();
   await page.click('label[for="of-ring"]'); await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy());
   check(capLow > capBefore && (await cap()) === capBefore, `the lower tier can grow out to meet the upper tiers on the outline, filling the gap (${capBefore} → ${capLow})`);
-  await page.click('#panes [data-pane="stands"]');
+  await page.click('#panes [data-pane="outside"]');
   await page.locator('select[data-p="facade.look"]').selectOption("glass"); await page.waitForTimeout(300);
   check((await page.evaluate(() => window.__gw.state().bowl.facade.look)) === "glass", "the outside-wall look can be changed");
   check(!(await page.locator('select[data-p="facade.winLook"]').count()), "a look with no windows of its own doesn't offer a Windows menu");
@@ -248,7 +248,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   check((await cap()) > 18000 && !(await last()).issues, 'preset "horseshoe" builds with no warnings');
   await page.click('[data-p="bowl"]'); await page.waitForTimeout(300);
   const fullBowl = await cap();
-  await page.click('#panes [data-pane="stands"]');
+  await page.click('#panes [data-pane="seats"]');
   await page.click('[data-act="bowlShape"][data-shape="horseshoe"]'); await page.waitForTimeout(300);
   const shoe = await cap();
   check(shoe > 0 && shoe < fullBowl * 0.9, "leaving the end out of a bowl makes a horseshoe");
@@ -265,7 +265,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
       worst = Math.max(worst, flips); }
     return worst; });
   check(zigs <= 4, `upper tiers of a bowl sweep smoothly round its corners, no kinks (${zigs} turns)`);
-  await page.click('[data-act="toggleRoof"]'); await page.waitForTimeout(300);
+  await page.click('#panes [data-pane="roof"]'); await page.click('[data-act="toggleRoof"]'); await page.waitForTimeout(300);
   const bare = (await last()).covered;
   await page.check("#grOn"); await page.waitForTimeout(300);
   for (const shape of ["oval", "circle", "follow"]) { await page.selectOption('select[data-p="gr.shape"]', shape); await page.waitForTimeout(300); }
@@ -277,7 +277,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   const rr = await last();
   check(rr.total > 15000 && rr.covered / rr.total > 0.9 && !rr.issues, 'preset "ringroof" builds under one roof with no warnings');
   // famous roofs: San Siro's red girders on towers bring its ramp towers; the Allianz swaps them for its cushions
-  { await page.click('#panes [data-pane="stands"]'); await page.waitForTimeout(300);
+  { await page.click('#panes [data-pane="roof"]'); await page.waitForTimeout(300);
     const famous = async k => { await page.selectOption('select[data-p="gr.famous"]', k); await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy()); };
     await famous("sansiro"); const ss = await last(), gS = await page.evaluate(() => window.__gw.state().groundRoof || {}), aS = await page.evaluate(() => window.__gw.state().arch || {});
     await famous("allianz"); const aA = await page.evaluate(() => window.__gw.state().arch || {});
@@ -303,7 +303,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.click('[data-p="ot"]'); await page.waitForTimeout(300);
   // Old Trafford keeps one warning on purpose: like the real ground, its square corners put the back seats past the 190 m guide
   check(await page.evaluate(() => window.__gw.last().issues.every(i => i.key === "far")), 'preset "ot" builds with no warnings but its furthest fan');
-  await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(300);
+  await page.click('#panes [data-pane="seats"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(300);
   await page.locator('.tier[data-k="2"] details[data-more] summary').click();
   await page.selectOption('.tier[data-k="2"] select[data-p="tiers.2.support"]', "towers"); await page.waitForTimeout(300);
   check((await page.evaluate(() => window.__gw.state().stands.N.tiers[2].hold)) === "towers", "a tier can be held up by towers at each end");
@@ -312,7 +312,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   { const c1 = await cap(); await page.selectOption('select[data-p="tiers.2.shape"]', "curve"); await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy());
     check((await page.evaluate(() => window.__gw.state().stands.N.tiers[2].taper)) > 0 && (await cap()) < c1 && await page.locator('input[type=range][data-p="tiers.2.endRows"]').count() > 0, "a tier can curve down towards both ends, with one menu for its shape");
     await page.click("#undoBtn"); await page.waitForTimeout(300); }
-  await page.fill("#facSign", "GROUNDWORKS"); await page.waitForTimeout(300);
+  await page.click('#panes [data-pane="outside"]'); await page.fill("#facSign", "GROUNDWORKS"); await page.waitForTimeout(300);
   check((await page.evaluate(() => window.__gw.state().stands.N.facade.sign)) === "GROUNDWORKS", "lettering can go on the outside wall");
   // stands own their length: wrapping round into a corner, and corners just fill what's left
   // wrapping needs a rounded corner to go round, so round this ground's corners and start the main stand from the pitch's end
@@ -321,7 +321,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   const beforeWrap = await cap();
   await page.locator('[data-wrap="1"]').evaluate(el => { el.value = "60"; el.dispatchEvent(new Event("input", {bubbles:true})); el.dispatchEvent(new Event("change", {bubbles:true})); }); await page.waitForTimeout(300);
   check((await page.evaluate(() => window.__gw.state().stands.N.wrap1)) === 0.6 && (await cap()) > beforeWrap, "a stand on a bowl can wrap part way round a corner");
-  await page.click('[data-tab="C"]'); await page.waitForTimeout(200);
+  await page.click('#panes [data-pane="seats"]'); await page.click('[data-tab="C"]'); await page.waitForTimeout(200);
   const beforeFill = await cap(); await page.selectOption('select[data-cmode="SE"]', "fill"); await page.waitForTimeout(300);
   const afterFill = await cap();
   // two stands that both come into a corner (here the west and main stands) meet wherever you choose
@@ -332,7 +332,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.selectOption('select[data-cmode="SE"]', "stand"); await page.waitForTimeout(300);
   check(afterFill >= beforeFill && (await cap()) > 0 && (await page.evaluate(() => window.__gw.state().corners.SE.mode)) === "stand", "a corner can be filled by the stands or given its own corner stand");
   await page.click('#panes [data-pane="start"]'); await page.click('[data-p="mixed"]'); await page.waitForTimeout(300);
-  await page.click('#panes [data-pane="stands"]'); await page.waitForTimeout(200); await page.click('[data-tab="S"]');
+  await page.click('#panes [data-pane="seats"]'); await page.waitForTimeout(200); await page.click('[data-tab="S"]');
   await page.waitForSelector('input[type=number][data-p="run0"]', {state:"visible"}); const shortS = await cap(); await page.fill('input[type=number][data-p="run0"]', "20"); await page.press('input[type=number][data-p="run0"]', "Tab"); await page.waitForTimeout(300);
   check((await page.evaluate(() => window.__gw.state().stands.S.run0)) === 20 && (await cap()) > shortS, "a stand can run on past the end of the pitch");
   await page.click('#panes [data-pane="ground"]'); await page.check("#plotOn"); await page.waitForTimeout(300);
@@ -348,10 +348,10 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   check(plan === "plan" && nDots === pp0.length && /^\d+ m$/.test(lab) && !same(pp1[1], pp0[1]) && same(pp1[0], pp0[0]) && same(pp1[2], pp0[2]) && pp1.flat().every(Number.isInteger)
     && !same(pp2[2], pp1[2]) && !same(pp2[3], pp1[3]) && same(pp2[0], pp1[0]) && same(pp2[1], pp1[1]) && (await page.locator("#plotDots [data-pv]").count()) > 0,
     `the plot opens From above with a dot on each corner and each side's length (${lab}); a dot drags its corner and a length label its whole side, in whole metres`);
-  await page.click('#panes [data-pane="stands"]'); await page.waitForTimeout(200); check((await page.locator("#plotDots [data-pv]").count()) === 0, "the plot's dots are only over the view on the Ground tab");
+  await page.click('#panes [data-pane="seats"]'); await page.waitForTimeout(200); check((await page.locator("#plotDots [data-pv]").count()) === 0, "the plot's dots are only over the view on the Ground tab");
   await page.click('#panes [data-pane="ground"]');
   // as many tiers as you like: no stopping at four
-  await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(200);
+  await page.click('#panes [data-pane="seats"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(200);
   const tiersCap = await cap(), tiers0 = await page.evaluate(() => window.__gw.state().stands.N.tiers.length);
   for (let i = 0; i < 4; i++){ await page.click('[data-act="addTier"]'); await page.waitForTimeout(250); }
   const nTiers = await page.evaluate(() => window.__gw.state().stands.N.tiers.length);
@@ -371,7 +371,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
       if (name === "phone") check(!(await full()), "Aerial brings the controls back"); }
     await page.click('#panes [data-pane="start"]'); await page.click('[data-p="mixed"]'); await page.waitForTimeout(300); }
   // a famous kind of stand, and saving a stand to reuse
-  await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="W"]'); await page.waitForTimeout(200);
+  await page.click('#panes [data-pane="seats"]'); await page.click('[data-tab="W"]'); await page.waitForTimeout(200);
   { const d = page.locator("details[data-standlib]"); if (!(await d.evaluate(x => x.open))) await d.locator("summary").click(); }
   await page.selectOption("#standPre", "p:yellowwall"); await page.waitForTimeout(400);
   check((await page.evaluate(() => window.__gw.state().stands.W.tiers[0].type)) === "terrace" && errors.length === 0, "a stand can start from a famous kind of stand");
@@ -384,7 +384,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   // a ring of separate stands
   await page.click('#panes [data-pane="ground"]'); await page.click('label[for="ly-ring"]');
   await page.waitForFunction(() => window.__gw.state().layout === "ring" && window.__gw.last().parts.length > 2); await page.waitForTimeout(200);
-  await page.click('#panes [data-pane="stands"]'); const nStands = await page.locator("#tabs button").count();
+  await page.click('#panes [data-pane="seats"]'); const nStands = await page.locator("#tabs button").count();
   await page.click('[data-ring="+"]'); await page.waitForTimeout(300);
   check((await page.locator("#tabs button").count()) === nStands + 1, "a ring can have another stand added");
   // a blank pitch, and football's hard stop at the pitch and its run-off
@@ -422,7 +422,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.click("#undoBtn"); await page.waitForTimeout(300);
   check((await page.evaluate(() => JSON.stringify(window.__gw.state()))) === beforeRandom, "Undo goes back to the previous design");
 
-  for (const pane of ["ground", "stands", "look", "results", "details", "start"]) await page.click(`#panes [data-pane="${pane}"]`);
+  for (const pane of ["ground", "seats", "roof", "outside", "look", "results", "start"]) await page.click(`#panes [data-pane="${pane}"]`);
   check(await page.locator('#panebody > [data-pane="start"].on').first().isVisible(), "section tabs switch");
 
   await page.click('#panes [data-pane="results"]');
@@ -487,8 +487,8 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.check("#dgOn"); await page.waitForTimeout(300);
   for (const style of ["sunk", "seats", "bubble"]){ await page.selectOption("#dgStyle", style); await page.waitForTimeout(300); }
   check(errors.length === 0 && (await page.evaluate(() => window.__gw.state().dugouts.style)) === "bubble", "dugouts can be perspex, sunk into the stand or padded seats");
-  await page.click('#panes [data-pane="details"]');
-  check((await page.$$eval('[data-pane="details"] input[type="range"], [data-pane="details"] input[type="number"]', els => els.map(e => e.id).filter(id => !/^(ac|vh)/.test(id)))).length === 0, "the Details tab has no seat-size, gangway or rule numbers to edit, only access and which guidance to check against");
+  await page.click('#panes [data-pane="results"]');
+  check((await page.$$eval('[data-keep="results-details"] input[type="range"], [data-keep="results-details"] input[type="number"]', els => els.map(e => e.id).filter(id => !/^(ac|vh)/.test(id)))).length === 0, "the Details section has no seat-size, gangway or rule numbers to edit, only access and which guidance to check against");
   // a quick draft while a slider is dragged: the crowd is left out until the finger lifts, and the numbers never change
   { await page.click('#panes [data-pane="ground"]'); await page.evaluate(() => { document.getElementById("groundMore").open = true; document.getElementById("setback").scrollIntoView({block:"center"}); }); await page.waitForTimeout(300);
     const sb = await page.locator("#setback").boundingBox(), y = sb.y + sb.height/2, set0 = await page.evaluate(() => window.__gw.state().setback), cap0 = await cap();
@@ -498,7 +498,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     const capDrag = await cap(), after = await page.evaluate(() => !!window.__gw.crowd());
     await page.evaluate(v => { const el = document.getElementById("setback"); el.value = v; el.dispatchEvent(new Event("input", {bubbles:true})); }, set0); await page.waitForTimeout(400);
     check(during.moved !== set0 && !during.crowd && after && capDrag !== cap0 && (await cap()) === cap0 && errors.length === 0, "dragging a slider draws a quick draft without the crowd, and the full stadium comes back when it's let go");
-    await page.click('#panes [data-pane="details"]'); }
+    await page.click('#panes [data-pane="results"]'); }
   // wheelchair spaces meet the guidance when switched on; emergency vehicles get a way onto the pitch
   const beforeAccess = await cap(); await page.check("#acOn"); await page.waitForTimeout(400);
   const acc = await page.evaluate(() => { const D = window.__gw.last(); return {wc:D.wheelchair, short:D.issues.some(i => i.key === "access:spaces")}; });
@@ -507,7 +507,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   check(errors.length === 0 && (await page.evaluate(() => window.__gw.state().vehicle.on)), "an emergency vehicle entrance can go through a stand");
   await page.uncheck("#acOn"); await page.uncheck("#vhOn");
   // how fans get into a tier
-  await page.click('#panes [data-pane="stands"]'); await page.waitForTimeout(200);
+  await page.click('#panes [data-pane="seats"]'); await page.waitForTimeout(200);
   const tierMore = page.locator('.tier[data-k="0"] details[data-more]').first(); if (!(await tierMore.evaluate(d => d.open))) await tierMore.locator("summary").click();
   const entrySel = page.locator('.tier[data-k="0"] select[data-p$=".entry"]').first();
   await entrySel.selectOption("back"); await page.waitForTimeout(300); const fromBack = await cap();
@@ -519,7 +519,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
 
   // the big truss over a roof can arch up and land its legs outside, like Stadium Australia's
   { await page.click('#panes [data-pane="start"]'); await page.click('[data-p="ot"]'); await page.waitForTimeout(300);
-    await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(300);
+    await page.click('#panes [data-pane="roof"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(300);
     const c0 = await cap(), h0 = await page.evaluate(() => window.__gw.last().maxH);
     await page.evaluate(() => { window.__gwCheck = true; }); const verts = () => page.evaluate(() => window.__gw.last().verts);
     await page.selectOption('select[data-p="roof.support"]', "toptruss"); await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy()); const r0 = await verts();
@@ -533,7 +533,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
 
   // a stand's roof can cover just part of its length
   { await page.click('#panes [data-pane="start"]'); await page.click('[data-p="mixed"]'); await page.waitForTimeout(300);
-    await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(300);
+    await page.click('#panes [data-pane="roof"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(300);
     const cov = () => page.evaluate(() => window.__gw.last().covered), v0 = await cov(), c0 = await cap();
     await page.locator('input[type=range][data-p="roof.cover"]').evaluate(el => { el.value = "50"; el.dispatchEvent(new Event("input", {bubbles:true})); el.dispatchEvent(new Event("change", {bubbles:true})); });
     await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy());
@@ -542,7 +542,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
 
   // roof pillars can stand at the front, further back or outside the stand, where they block nobody's view
   { await page.click('#panes [data-pane="start"]'); await page.click('[data-p="mixed"]'); await page.waitForTimeout(300);
-    await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(300);
+    await page.click('#panes [data-pane="roof"]'); await page.click('[data-tab="N"]'); await page.waitForTimeout(300);
     const r0 = await page.evaluate(() => window.__gw.last().restricted), c0 = await cap();
     await page.selectOption('select[data-p="roof.support"]', "col:outside"); await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy());
     const r1 = await page.evaluate(() => window.__gw.last().restricted);
@@ -551,7 +551,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
 
   // a bowl tier can slope down towards the corners, like the Emirates' upper tier
   { await page.click('#panes [data-pane="start"]'); await page.click('[data-p="bowl"]'); await page.waitForTimeout(300);
-    await page.click('#panes [data-pane="stands"]'); await page.waitForTimeout(300); const c0 = await cap();
+    await page.click('#panes [data-pane="seats"]'); await page.waitForTimeout(300); const c0 = await cap();
     await page.locator('input[type=range][data-p="tiers.2.taper"]').evaluate(el => { el.value = "50"; el.dispatchEvent(new Event("input", {bubbles:true})); el.dispatchEvent(new Event("change", {bubbles:true})); });
     await page.waitForTimeout(400); await page.waitForFunction(() => !window.__gw.busy()); const c1 = await cap();
     check(c1 < c0 && c1 > c0*0.7 && !(await page.evaluate(() => window.__gw.last().issues.length)) && errors.length === 0, `a bowl's upper tier can slope down towards the corners (${c0} → ${c1})`);
@@ -605,7 +605,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
 
   // a bowl with different seating on each side: each side's results list the seating that side really has
   await page.click('#panes [data-pane="start"]'); await page.click('[data-p="ot"]'); await page.waitForTimeout(400);
-  await page.click('#panes [data-pane="stands"]'); await page.click('#tabs [data-tab="B"]'); await page.waitForTimeout(300);
+  await page.click('#panes [data-pane="seats"]'); await page.click('#tabs [data-tab="B"]'); await page.waitForTimeout(300);
   await page.check('input[data-p="bowlVary"]'); await page.waitForTimeout(300);
   await page.selectOption('select[data-p="tiers.0.sideType.E"]', "terrace"); await page.waitForFunction(() => !window.__gw.busy()); await page.waitForTimeout(400);
   // (the east end's count takes in half of each corner beside it, and a corner between two kinds of seating is built as seats, so it isn't all terracing)
@@ -613,7 +613,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     check(k.east > 0.5 && k.main < 0.1 && k.adds && errors.length === 0, `with terracing on the east side of the bowl only, it's counted under the east end and not the main stand (${Math.round(k.east*100)}% and ${Math.round(k.main*100)}%)`); }
   // changing a stand's architecture changes its outside only: its tiers, roof and capacity stay as they were
   await page.click('#panes [data-pane="start"]'); await page.click('[data-p="ot"]'); await page.waitForTimeout(400);
-  await page.click('#panes [data-pane="stands"]'); await page.click('#tabs [data-tab="N"]'); await page.waitForTimeout(300);
+  await page.click('#panes [data-pane="seats"]'); await page.click('#tabs [data-tab="N"]'); await page.waitForTimeout(300);
   { const snap = () => page.evaluate(() => { const st = window.__gw.state().stands.N; return {style: st.style, keep: JSON.stringify([st.tiers, st.roof]), cap: window.__gw.last().total}; });
     const a = await snap(), other = await page.$eval("#sty", (el, cur) => [...el.options].map(o => o.value).find(v => v !== cur), a.style);
     await page.selectOption("#sty", other); await page.waitForFunction(() => !window.__gw.busy()); await page.waitForTimeout(400); const b2 = await snap();
@@ -629,7 +629,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   // the design that's open can be saved over with Save changes, instead of only being saved again as a new copy
   { const saves = () => page.evaluate(() => JSON.parse(localStorage.getItem("groundworks-designs") || "[]")), s0 = await saves(), asNew = (await page.textContent("#saveBtn")).trim();
     const was = s0.find(d => d.name === "Loose");
-    await page.click('#panes [data-pane="stands"]'); await page.locator('[data-act="addTier"]').first().click(); await page.waitForFunction(() => !window.__gw.busy()); await page.waitForTimeout(300);
+    await page.click('#panes [data-pane="seats"]'); await page.locator('[data-act="addTier"]').first().click(); await page.waitForFunction(() => !window.__gw.busy()); await page.waitForTimeout(300);
     const capNow = await cap(); await page.click('#panes [data-pane="start"]'); await page.locator("#saveList li.open [data-upd]").click(); await page.waitForTimeout(300);
     const s1 = await saves(), now = s1.find(d => d.name === "Loose");
     check(asNew === "Save as new" && s1.length === s0.length && now.at === was.at && now.cap === capNow && capNow !== was.cap && errors.length === 0, `the design that's open can be saved over with Save changes (${was.cap} to ${now.cap}, still ${s1.length} saved)`); }
@@ -750,7 +750,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.waitForFunction(() => document.documentElement.classList.contains("ready"));
   await page.waitForFunction(() => document.getElementById("welcome").open, null, {timeout:5000}).catch(() => {}); await page.click("#welcome [value=\"go\"]").catch(() => {});
   const shown = sel => page.evaluate(s => { const e = document.querySelector(s); return !!(e && e.offsetParent); }, sel);
-  check(await page.evaluate(() => document.body.classList.contains("simple")) && !(await shown('#panes [data-pane="details"]')), "\n  Simple mode hides the Details tab");
+  check(await page.evaluate(() => document.body.classList.contains("simple")) && await page.$eval('[data-keep="results-details"]', d => getComputedStyle(d).display === "none"), "\n  Simple mode hides the Details section");
   check((await page.locator("#help #reportLink").getAttribute("href")) === "mailto:stadio.stadiumapp@gmail.com", "Help has a Report a problem email link");
   check(!(await page.locator('[data-p="wrestle"]').count()) && !(await page.locator('[data-kind="wrestleball"]').count()), "Wrestleball isn't offered to an ordinary visitor (only with ?wrestleball on the address)");
   await page.click('#panes [data-pane="start"]');
@@ -760,8 +760,8 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     const h = page.locator("#sideHints button:not([hidden])").first(), n0 = await page.locator("#sideHints button").count(); await h.click(); await page.waitForTimeout(800); await page.waitForFunction(() => !window.__gw.busy());
     check(n0 >= 3 && (await page.evaluate(() => window.__gw.last().total)) > 0 && (await page.locator("#sideHints button").count()) === n0 - 1, `on a bare pitch in Simple, each empty side has an Add a stand button that builds a stand (${n0} sides, ${hints} in view at first)`);
     await page.click('#panes [data-pane="start"]'); await page.click('[data-p="ot"]'); await page.waitForTimeout(600); await page.waitForFunction(() => !window.__gw.busy()); } // back to a full ground for the checks below
-  await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]');
-  check(!(await shown('[data-act="addBoxes"]')) && await shown('[data-act="famousRoof"]'), "a stand shows its simple controls, with the famous roofs one tap away");
+  await page.click('#panes [data-pane="seats"]'); await page.click('[data-tab="N"]');
+  check(!(await shown('[data-act="addBoxes"]')) && (await page.click('#panes [data-pane="roof"]'), await shown('[data-act="famousRoof"]')), "a stand shows its simple controls, with the famous roofs one tap away");
   await page.click('[data-act="famousRoof"][data-f="cardiff"]');
   await page.waitForFunction(() => !window.__gw.busy());
   check(await page.evaluate(() => window.__gw.state().groundRoof.on && window.__gw.state().groundRoof.support === "cornermasts"), "one tap puts Cardiff's roof over the ground");
@@ -773,7 +773,8 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     const c1 = await cov(); check(c1 < c0 - 1000, `a stand on top of the bowl left out from under the one roof, with no roof of its own, is left open (${c0} covered, then ${c1})`);
     await page.click("#undoBtn"); await page.waitForTimeout(300); await page.click("#undoBtn"); await page.waitForTimeout(300); }
   await page.click("#modeAdvanced");
-  check(await shown('#panes [data-pane="details"]') && await shown('[data-act="addBoxes"]'), "Advanced brings every control back");
+  await page.click('#panes [data-pane="results"]'); const det = await shown('[data-keep="results-details"]'); await page.click('#panes [data-pane="seats"]');
+  check(det && await shown('[data-act="addBoxes"]'), "Advanced brings every control back");
   await ctx.close();
   // the quick tour: Show me round on the welcome card walks through a first build, each step moving on when it's done
   { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -833,7 +834,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await full(false); await page.click("#saveBtn"); await page.waitForTimeout(200); const t2 = await said(), s2 = await saves();
   await full(true); await page.locator("#saveList li.open [data-upd]").click(); await page.waitForTimeout(200); const t3 = await said();
   check(/Saved “Mine”/.test(t2) && s2.length === 1 && /Couldn.t save/.test(t3) && !/Saved your changes/.test(t3), "Save still works when it can, and Save changes is just as honest when it can't");
-  await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]'); await settle();
+  await page.click('#panes [data-pane="seats"]'); await page.click('[data-tab="N"]'); await settle();
   { const d = page.locator("details[data-standlib]"); if (!(await d.evaluate(x => x.open))) await d.locator("summary").click(); }
   await full(true); await page.fill("#standName", "Home end"); await page.click('[data-act="saveStand"]'); await page.waitForTimeout(200); const t4 = await said();
   check(/Couldn.t save/.test(t4) && !/Saved “/.test(t4), "Save to my stands doesn't say saved when it wasn't");
@@ -843,12 +844,12 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   const link = async st => { await page.evaluate(() => { document.getElementById("toasts").innerHTML = ""; }); await page.evaluate(c => { location.hash = "#d=j" + c; }, Buffer.from(JSON.stringify(st)).toString("base64url"));
     await page.waitForFunction(() => /shared stadium|didn't contain/.test(document.getElementById("toasts").innerText)); await settle(); return said(); };
   const kept = async () => (await saves()).filter(d => d.name === "Before opening a link");
-  await preset("wall"); await page.click('#panes [data-pane="stands"]'); await page.locator('[data-act="addTier"]').first().click(); await settle(); const mine = await state();
+  await preset("wall"); await page.click('#panes [data-pane="seats"]'); await page.locator('[data-act="addTier"]').first().click(); await settle(); const mine = await state();
   const say = await link(designs.bowl), k1 = await kept();
   check(k1.length === 1 && JSON.stringify(k1[0].state) === JSON.stringify(mine) && /Before opening a link/.test(say) && (await state()).layout === "bowl", "opening a shared link keeps the visitor's own design in Saved designs first");
   await page.reload(); await ready(page); await link(designs.leitch); const k2 = await kept();
   check(k2.length === 1 && JSON.stringify(k2[0].state) === JSON.stringify(mine), "a second link opened straight after doesn't push it out");
-  await page.click('#panes [data-pane="stands"]'); await page.locator('[data-act="addTier"]').first().click(); await settle(); const mine2 = await state(); await link(designs.bowl); const k3 = await kept();
+  await page.click('#panes [data-pane="seats"]'); await page.locator('[data-act="addTier"]').first().click(); await settle(); const mine2 = await state(); await link(designs.bowl); const k3 = await kept();
   check(k3.length === 1 && JSON.stringify(k3[0].state) === JSON.stringify(mine2), "there's only ever one of these: the next design kept replaces it");
   await preset("mixed"); await page.click('#panes [data-pane="start"]'); await page.fill("#saveName", "Safe already"); await page.click("#saveBtn"); await page.waitForTimeout(200); await page.reload(); await ready(page); await link(designs.bowl); const k4 = await kept();
   await preset("blank"); await link(designs.leitch); const k5 = await kept();
@@ -857,10 +858,10 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   check(/Couldn.t save/.test(say6) && (await state()).layout === "bowl", "if the visitor's own design can't be kept, it says so");
 
   // 3. silly sizes, typed or already saved
-  await preset("mixed"); await page.click('#panes [data-pane="stands"]'); await page.click('[data-tab="N"]'); await settle();
+  await preset("mixed"); await page.click('#panes [data-pane="seats"]'); await page.click('[data-tab="N"]'); await settle();
   await page.fill('#editor input[type=number][data-p="tiers.0.rows"]', "600"); await page.press('#editor input[type=number][data-p="tiers.0.rows"]', "Tab"); await settle();
   const rows = (await state()).stands.N.tiers[0].rows, box = await page.inputValue('#editor input[type=number][data-p="tiers.0.rows"]');
-  await page.fill('#editor input[type=number][data-p="roof.lift"]', "5000"); await page.press('#editor input[type=number][data-p="roof.lift"]', "Tab"); await settle(); const lift = (await state()).stands.N.roof.lift;
+  await page.click('#panes [data-pane="roof"]'); await page.fill('#editor input[type=number][data-p="roof.lift"]', "5000"); await page.press('#editor input[type=number][data-p="roof.lift"]', "Tab"); await settle(); const lift = (await state()).stands.N.roof.lift;
   await page.click('#panes [data-pane="ground"]'); await page.evaluate(() => { document.getElementById("groundMore").open = true; document.querySelector('[data-site="road"]').click(); }); await settle();
   await page.evaluate(() => { const el = document.querySelector('input[type=number][data-sf2="length"]'); el.value = "9000"; el.dispatchEvent(new Event("input", {bubbles:true})); }); await settle(); const long = (await state()).site[0].length;
   await page.evaluate(() => { const on = document.getElementById("plotOn"), w = document.getElementById("plotW"); on.checked = true; on.dispatchEvent(new Event("change")); w.value = "5000"; w.dispatchEvent(new Event("change")); }); await settle();

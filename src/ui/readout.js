@@ -140,16 +140,19 @@ if (navigator.serviceWorker){ let told = false;
 const UNDO = {label:"Undo", run:() => restore(hIdx - 1)};
 function flash(msg, action){ toast(msg, action === undefined && /Undo/.test(msg) ? UNDO : action); }
 /* ================= panes: one section of controls at a time, so the 3D view stays in sight ================= */
-let pane = "start";
+let pane = "start"; const STAND_PANES = ["seats", "roof", "outside"]; // the three tabs that share the stand picker
 try { pane = localStorage.getItem("groundworks-pane") || "start"; } catch(e) {}
+/* A lower bowl has no roof or walls of its own, so Roof and Outside open on the main stand instead. */
+const emptyBowl = () => (pane === "roof" || pane === "outside") && isHybrid() && tab === "B";
 function showPane(name, keepScroll){
-  if (name === "stats" || name === "rules") name = "details"; // the two tabs that became one
+  name = {stands:"seats", stats:"results", rules:"results", details:"results"}[name] || name; // tabs that have since been split or folded away
   if (!document.querySelector(`#panes [data-pane="${name}"]`)) name = "start";
-  pane = name;
+  const moved = name !== pane; pane = name;
   document.querySelectorAll("#panes [data-pane]").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.pane === name)); b.tabIndex = b.dataset.pane === name ? 0 : -1; });
-  document.querySelectorAll("#panebody > [data-pane]").forEach(el => el.classList.toggle("on", el.dataset.pane === name));
-  if (!keepScroll) $("panebody").scrollTop = 0;
-  M.picked.visible = name === "stands"; redraw(); // the stand being edited is only outlined while its controls are showing
+  document.querySelectorAll("#panebody > [data-pane]").forEach(el => el.classList.toggle("on", el.dataset.pane.split(" ").includes(name)));
+  if (moved && emptyBowl()) selectTab("N");
+  sortEditor(); if (!keepScroll) $("panebody").scrollTop = 0;
+  M.picked.visible = STAND_PANES.includes(name); redraw(); // the stand being edited is only outlined while its controls are showing
   try { localStorage.setItem("groundworks-pane", name); } catch(e) {}
 }
 document.getElementById("panes").addEventListener("click", e => { const b = e.target.closest("[data-pane]"); if (b) showPane(b.dataset.pane); });
@@ -187,11 +190,14 @@ function updateHud(){
   $("hudChecks").innerHTML = hard ? `capacity · <span class="pill bad">${hard} to improve</span>` : LAST.total ? `capacity · <span class="pill good">checks ok</span>` : `capacity · <span class="pill">add a stand to start</span>`;
   const bd = $("paneBadge"); bd.hidden = !(hard || geo); bd.textContent = hard || geo; bd.classList.toggle("geo", !hard);
 }
+/* Warnings put right with a roof's own settings (pillars holding up a tier are on Seats, and so is everything else). */
+function roofWarning(is){ const id = cardId(is);
+  return !(isHybrid() && is.tab === "B") && (["roof", "match", "bowl:closed", "site:roof"].includes(id) || (id === "pillar" && !(is.fix && /^Take the pillars/.test(is.fix.label)))); }
 function showIssue(is){
   if (!is || !is.tab) return;
-  selectTab(is.tab, true);
+  selectTab(is.tab, true); const roofy = roofWarning(is); showPane(roofy ? "roof" : "seats");
   requestAnimationFrame(() => {
-    const el = is.k !== undefined ? document.querySelector(`#editor .tier[data-k="${is.k}"]`) : document.getElementById("editor");
+    const el = is.k !== undefined ? document.querySelector(`#editor .tier[data-k="${is.k}"]`) : (roofy && document.querySelector("#editor > details.roof")) || document.getElementById("editor");
     if (!el) return;
     el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
     el.scrollIntoView({block:"nearest", behavior: reduce ? "auto" : "smooth"});
