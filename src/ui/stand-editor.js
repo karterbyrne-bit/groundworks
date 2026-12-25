@@ -18,7 +18,7 @@ function fixTab(){
 const nTiers = n => n + (n === 1 ? " tier" : " tiers");
 function renderTabs(){
   const el = $("tabs");
-  $("ringBox").hidden = !isRing();
+  $("ringBox").hidden = !isRing(); $("pickHead").hidden = isBowl(); // (one bowl: nothing to pick)
   if (isBowl()){ el.hidden = true; return; }
   el.hidden = false;
   const items = [];
@@ -228,6 +228,8 @@ function renderEditor(){
       <p class="hint outside">Corners have no wall settings of their own. Pick a stand to change its walls.</p>`;
   } else {
     const cfg = cfgForTab(), bowl = isBowl(), ring = hyb && tab === "B", above = hyb && !ring, side = !bowl && !ring;
+    // no tiers, so no roof or walls to change: Roof and Outside ask for the stand first. Over a lower bowl there are seats to roof, and that roof brings walls with it
+    const bare = side && !cfg.tiers.length, noRoof = bare && !(above && !bowlGone(tab)), noWalls = noRoof || (bare && cfg.roof.shape === "none"), first = at => `<p class="hint ${at}">Build this stand first.</p>`;
     const sty = STYLES[cfg.style] || STYLES.modern, fac = cfg.facade || {};
     const eras = {}; for (const [k,v] of Object.entries(STYLES)) (eras[v.era] = eras[v.era] || []).push([k,v]);
     ed.innerHTML = `<div class="summary" id="standSummary"></div>
@@ -262,9 +264,10 @@ function renderEditor(){
       ${above ? `<p class="hint">These tiers sit on top of the lower bowl and follow its shape. Remove them all to leave just the bowl here, with or without a roof.${bowlGone(tab) ? " The lower bowl is left out on this side, so they start at ground level." : ""}</p>` : ""}
       ${bowl || ring ? bowlShapeBlock() : ""}
       ${tierBlocks(cfg.tiers, above, "", (bowl || ring) && S.bowl.varyRows, !bowl && !ring)}
-      ${cfg.tiers.length < MAX_TIERS ? `<button class="btn small" data-act="addTier">Add a tier</button>` : `<p class="hint">${MAX_TIERS} tiers is as high as it goes.</p>`}
-      ${ring ? `<p class="hint roofside">The lower bowl has no roof of its own. Pick a stand to change its roof.</p>` : (gUnder() ? "" : `<div class="acts-row roofside"><button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button><button class="btn small" data-act="altRoof">Try another roof</button></div>`) + roofBlock(cfg, bowl)}
-      ${ring ? `<p class="hint outside">The lower bowl has no outside walls of its own. Pick a stand to change its walls.</p>` : S.arch && S.arch.skin && S.arch.skin !== "none" ? `<p class="hint outside">This stand's outside is covered by the skin round the whole ground. Change it under <b>Architecture → Outside of the ground</b>, below.</p>` : `<details class="sub walls" open><summary>Outside walls</summary><div class="inner">
+      ${noRoof ? first("roofside") : ""}${noWalls ? first("outside") : ""}
+      ${cfg.tiers.length < MAX_TIERS ? `<button class="btn small" data-act="addTier" data-also="${noRoof ? "roof " : ""}${noWalls ? "outside" : ""}">Add a tier</button>` : `<p class="hint">${MAX_TIERS} tiers is as high as it goes.</p>`}
+      ${ring ? `<p class="hint roofside">The lower bowl has no roof of its own. Pick a stand to change its roof.</p>` : noRoof ? "" : (gUnder() ? "" : `<div class="acts-row roofside"><button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button><button class="btn small" data-act="altRoof">Try another roof</button></div>`) + roofBlock(cfg, bowl)}
+      ${ring ? `<p class="hint outside">The lower bowl has no outside walls of its own. Pick a stand to change its walls.</p>` : noWalls ? "" : S.arch && S.arch.skin && S.arch.skin !== "none" ? `<p class="hint outside">This stand's outside is covered by the skin round the whole ground. Change it under <b>Architecture → Outside of the ground</b>, below.</p>` : `<details class="sub walls" open><summary>Outside walls</summary><div class="inner">
         ${pick("Look", "facade.look", FACADE_LOOKS[fac.look] ? fac.look : sty.look || "plain", FACADE_LOOKS)}
         ${colourPick("Wall colour", "facade.colour", fac.colour, "#" + (sty.clad || 0x888888).toString(16).padStart(6, "0"))}
         ${colourPick("Accent colour", "facade.accent", fac.accent, "#d9d2c2")}
@@ -281,10 +284,10 @@ function renderEditor(){
   }
   refreshOutputs(); renderSummary(); renderGroundRoof(); markEditor(); sortEditor();
 }
-/* Seats, Roof and Outside share this one editor: each tab shows its own part of it. */
+/* Seats, Roof and Outside share this one editor: each tab shows its own part of it (data-also: other tabs it shows on too). */
 function sortEditor(){
   const at = STAND_PANES.includes(pane) ? pane : "seats"; $("ringBox").classList.toggle("off", at !== "seats");
-  for (const el of $("editor").children) el.classList.toggle("off", at !== (el.matches("details.roof, .roofside") ? "roof" : el.matches("details.walls, .outside") ? "outside" : "seats"));
+  for (const el of $("editor").children) el.classList.toggle("off", !(el.dataset.also || "").includes(at) && at !== (el.matches("details.roof, .roofside") ? "roof" : el.matches("details.walls, .outside") ? "outside" : "seats"));
 }
 function renderSummary(){
   const el = $("standSummary"); if (!el || !LAST) return;
@@ -419,6 +422,7 @@ $("editor").addEventListener("click", e => {
   const act = b.dataset.act, cfg = cfgForTab(), arr = tiersEditable();
   const say = m => flash(m);
   if (act === "addTier"){ if (arr.length >= MAX_TIERS) return say(`<b>${MAX_TIERS} tiers is as high as a stand goes.</b>`);
+    if (pane !== "seats") showPane("seats"); // (pressed on Roof or Outside, on a stand not built yet)
     const k = arr.length; arr.push(t("seated", [18,14,12][k] || 10, Math.min(34, 22 + 4*k), true, k ? {over: k > 1 ? -2 : 3, gap:3.6} : {})); }
   if (act === "removeTier"){ arr.splice(+b.dataset.k, 1); if (!arr.length && (isBowl() || (isHybrid() && tab === "B"))) arr.push(t("seated",16,22)); }
   if (act === "moveTier"){ const k = +b.dataset.k, to = +b.dataset.to; if (to < 0 || to >= arr.length) return; // swap it with its neighbour: each keeps its own settings
