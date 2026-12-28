@@ -27,7 +27,7 @@ const TOUR = [
   ["seats", "#editor", "<b>Change this stand.</b> It's marked in the 3D view (tap another stand to switch). Move a slider or change a setting here.", e => e.target.closest("#editor, #tabs") && (e.type !== "click" || e.target.closest("[data-act], #tabs button"))],
   ["seats", '[data-act="addTier"]', "<b>Add a tier</b> to stack another level of seats on this stand.", e => e.type === "click" && e.target.closest('[data-act="addTier"]')],
   [null, ".cams", "<b>Look round.</b> Drag the 3D view to spin it, pinch or scroll to zoom, or see it <b>From a seat</b>.", e => e.type === "click" && e.target.closest(".cams button, .shows button") || e.type === "drag"],
-  ["start", "#shareBtn", "<b>Share it.</b> Copy a link anyone can open, or save it as a picture.", e => e.type === "click" && e.target.closest("#shareBtn, #imageBtn, #shareSaveMenu button")]];
+  [null, "#shareSaveBtn", "<b>Share it.</b> Tap <b>Share &amp; save</b> on the 3D view to copy a link anyone can open, or save a picture.", e => e.type === "click" && e.target.closest("#shareSaveMenu button")]];
 let tourAt = -1, tourWait = 0, tourFrom = null, tourPicked = false, pinFor = null; const pinAt = new THREE.Vector3(), pinV = new THREE.Vector3();
 const builtSide = () => SIDES.find(k => S.stands[k] && S.stands[k].tiers.length);
 const hasStand = () => !!LAST && (LAST.total > 0 || !!builtSide());
@@ -45,7 +45,7 @@ function tourStep(i){
   $("coachStep").textContent = `Quick tour · ${i + 1} of ${n}`; $("coachSay").innerHTML = say;
   next.hidden = i === 0 && !tourPicked; next.textContent = i === n - 1 ? "Finish" : "Next";
   if (p && pane !== p) showPane(p);
-  const el = document.querySelector(simpleMode && at === "#shareBtn" ? "#shareSaveBtn" : at); if (el && el.closest("#panebody")) el.scrollIntoView({block:"nearest", behavior:reduce ? "auto" : "smooth"});
+  const el = document.querySelector(at); if (el && el.closest("#panebody")) el.scrollIntoView({block:"nearest", behavior:reduce ? "auto" : "smooth"});
 }
 /* Each frame while the tour runs: move on once a stand goes up (or wait again if the last one comes down), and keep the
    marker over the stand being edited. */

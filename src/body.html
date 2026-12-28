@@ -63,14 +63,6 @@
       </div>
     </section>
 
-    <div class="quick" data-pane="start">
-      <button class="btn hero adv" id="shareBtn"><span class="dice" aria-hidden="true">🔗</span><span>Share this design<small>copies a link anyone can open</small></span></button>
-      <div class="sharesave simple-only"><button class="btn hero" id="shareSaveBtn" aria-expanded="false" aria-controls="shareSaveMenu"><span class="dice" aria-hidden="true">📤</span><span>Share &amp; save<small>a link, a picture or a saved copy</small></span></button>
-        <div class="ssmenu" id="shareSaveMenu" hidden><button data-ss="link">🔗 Copy a link anyone can open</button><button data-ss="image">🖼️ Save as image</button><button data-ss="video" data-fly="record">🎬 Flyover video for social media</button><button data-ss="poster" data-poster>📣 Poster for social media</button><button data-ss="save">💾 Save this design</button></div></div>
-      <button class="btn hero adv" id="imageBtn" data-saveimage><span class="dice" aria-hidden="true">🖼️</span><span>Save as image<small>a picture of this view to share</small></span></button>
-      <button class="btn hero adv" data-poster><span class="dice" aria-hidden="true">📣</span><span>Poster for social media<small>your stadium, its name and capacity</small></span></button>
-    </div>
-
     <section class="group" data-pane="ground">
       <h2>Playing area</h2>
       <div class="seg grid" role="radiogroup" aria-label="Sport">
@@ -394,6 +386,9 @@
       <div class="plotdots" id="plotDots"></div>
       <div class="coachpin" id="coachPin" aria-hidden="true" hidden><span>This stand</span></div>
       <div class="hud-delta" id="hudDelta" aria-live="polite" hidden></div>
+      <div class="sharesave" id="shareSave" hidden><button id="shareSaveBtn" aria-expanded="false" aria-controls="shareSaveMenu"><span aria-hidden="true">📤 </span>Share &amp; save</button>
+        <div class="ssmenu" id="shareSaveMenu" hidden><button data-ss="link">🔗 Copy a link anyone can open</button><button data-ss="image">🖼️ Save as image</button><button data-ss="video" data-fly="record">🎬 Flyover video for social media</button><button data-ss="poster" data-poster>📣 Poster for social media</button><button data-ss="save">💾 Save this design</button></div>
+        <button id="shareBtn" hidden></button><button id="imageBtn" data-saveimage hidden></button></div>
       <button class="hud" id="hud" aria-label="Open results"><b id="hudCap">0</b><span id="hudChecks"></span></button>
     </div>
   </main>

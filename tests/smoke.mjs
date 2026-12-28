@@ -413,7 +413,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.click('#panes [data-pane="start"]');
 
   // Save as image: a PNG of the view, at least 1600 pixels wide, with no errors (desktop downloads it)
-  if (name === "desktop"){ const dl = page.waitForEvent("download"); await page.click("#imageBtn"); const d = await dl;
+  if (name === "desktop"){ const dl = page.waitForEvent("download"); await page.click("#shareSaveBtn"); await page.click('[data-ss="image"]'); const d = await dl;
     const png = readFileSync(await d.path()), wide = png.length > 24 ? png.readUInt32BE(16) : 0;
     check(png.slice(1, 4).toString() === "PNG" && wide >= 1600 && /\.png$/.test(d.suggestedFilename()) && errors.length === 0, `Save as image makes a picture (${wide} pixels wide)`); }
   const beforeRandom = await page.evaluate(() => JSON.stringify(window.__gw.state()));
@@ -755,10 +755,22 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   check(!(await page.locator('[data-p="wrestle"]').count()) && !(await page.locator('[data-kind="wrestleball"]').count()), "Wrestleball isn't offered to an ordinary visitor (only with ?wrestleball on the address)");
   await page.click('#panes [data-pane="start"]');
   const inSimple = sel => page.evaluate(s => { const e = document.querySelector(s); return !!e && !e.closest(".adv"); }, sel);
-  check(await shown("#shareSaveBtn") && !(await shown("#shareBtn")) && !(await shown("#imageBtn")) && await inSimple('[data-keep="look-night"]') && await inSimple('[data-keep="look-night"] [data-fly="play"]'), "Simple shows one Share & save button, and Night and spectacle with the kick-off flyover");
-  { const hints = await page.locator("#sideHints button:not([hidden])").count(); await page.click('[data-p="blank"]'); await page.waitForTimeout(600);
+  check(await inSimple('[data-keep="look-night"]') && await inSimple('[data-keep="look-night"] [data-fly="play"]'), "Simple shows Night and spectacle with the kick-off flyover");
+  { const hints = await page.locator("#sideHints button:not([hidden])").count(); await page.click('[data-p="blank"]'); await page.waitForTimeout(600); const bareShare = await shown("#shareSaveBtn");
     const h = page.locator("#sideHints button:not([hidden])").first(), n0 = await page.locator("#sideHints button").count(); await h.click(); await page.waitForTimeout(800); await page.waitForFunction(() => !window.__gw.busy());
     check(n0 >= 3 && (await page.evaluate(() => window.__gw.last().total)) > 0 && (await page.locator("#sideHints button").count()) === n0 - 1, `on a bare pitch in Simple, each empty side has an Add a stand button that builds a stand (${n0} sides, ${hints} in view at first)`);
+    // Share & save: over the 3D view once a stand is built, on every tab, in Simple and Advanced, clear of the capacity
+    const tabs = await page.$$eval("#panes [data-pane]", bs => bs.map(b => b.dataset.pane)), missing = [];
+    const clear = () => page.evaluate(() => { const box = id => document.getElementById(id).getBoundingClientRect(), b = box("shareSaveBtn"), h = box("hud"), v = box("view");
+      return b.width > 0 && b.left >= h.right && b.right <= v.right && b.bottom <= v.bottom && Math.abs(b.bottom - h.bottom) < 2 && document.elementFromPoint(b.x + b.width/2, b.y + b.height/2).closest("#shareSaveBtn") !== null; });
+    for (const mode of ["Advanced", "Simple"]){ await page.click("#mode" + mode); for (const t of tabs){ await page.click(`#panes [data-pane="${t}"]`); if (!(await clear())) missing.push(mode + " " + t); } }
+    await page.setViewportSize({width:320, height:568}); await page.waitForTimeout(200); if (!(await clear())) missing.push("a small phone"); await page.setViewportSize({width:390, height:844});
+    check(!bareShare && !missing.length && tabs.length === 7, `Share & save shows over the 3D view once a stand is built, on every tab, beside the capacity (${bareShare ? "but it shows on a bare pitch too" : missing.length ? "NOT on " + missing.join(", ") : "all " + tabs.length + " tabs, in Simple and Advanced"})`);
+    await page.click("#shareSaveBtn"); const opts = await page.$$eval("#shareSaveMenu button", bs => bs.filter(b => b.offsetParent).map(b => b.dataset.ss).join(" "));
+    await page.evaluate(() => { navigator.clipboard.writeText = async t => { window.__copied = t; }; navigator.share = undefined; }); await page.click('[data-ss="link"]');
+    const copied = await page.waitForFunction(() => /#d=/.test(window.__copied || ""), null, {timeout:10000}).then(() => true, () => false), names = await page.evaluate(() => window.__gw.counted());
+    const away = await page.evaluate(() => { const out = []; for (const c of ["present", "flying"]){ document.body.classList.add(c); const s = document.getElementById("shareSaveBtn"); out.push(!s.offsetParent || getComputedStyle(s).visibility === "hidden"); document.body.classList.remove(c); } return out; });
+    check(opts === "link image video poster save" && copied && !(await shown("#shareSaveMenu")) && ["use/shareSaveBtn", "ss/link", "use/shareBtn"].every(n => names.includes(n)) && away.every(Boolean), `Share & save has its five options, copies a link, is counted by the same names as before, and hides for the flyover and presentation mode (${opts})`);
     await page.click('#panes [data-pane="start"]'); await page.click('[data-p="ot"]'); await page.waitForTimeout(600); await page.waitForFunction(() => !window.__gw.busy()); } // back to a full ground for the checks below
   await page.click('#panes [data-pane="seats"]'); await page.click('[data-tab="N"]');
   check(!(await shown('[data-act="addBoxes"]')) && (await page.click('#panes [data-pane="roof"]'), await shown('[data-act="famousRoof"]')), "a stand shows its simple controls, with the famous roofs one tap away");

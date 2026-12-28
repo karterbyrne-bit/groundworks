@@ -1,6 +1,6 @@
 /* ================= simple and advanced =================
    Two ways to see the controls, switched at the top right. Simple shows what a first-time fan needs (about twenty
-   controls: a starting design, the sport, the layout and corners, each stand's style, tiers, rows, roof and basic outside walls, the seat
+   controls: a starting design, the sport, the layout and corners, each stand's style, tiers, seating type, rows, roof and basic outside walls, the seat
    colours, letters, name, crowd, home end and floodlights, night and the kick-off flyover, and sharing the design or a
    picture of it) and keeps the safety count in view; Advanced shows the lot,
    just as before. New visitors start in Simple, and the choice is remembered. Anything left out of Simple is marked
@@ -14,14 +14,14 @@ function markStatic(){
   document.querySelectorAll('details.look[data-pane="look"]').forEach(d => { if (!["look-colours", "look-crowd", "look-night", "look-pitchside"].includes(d.dataset.keep)) d.classList.add("adv"); });
   const pitch = document.querySelector('[data-keep="look-pitchside"] .inner'); if (pitch) [...pitch.children].forEach(el => { if (!el.querySelector("#flood")) el.classList.add("adv"); });
 }
-/* The stand editor is drawn afresh every time, so it's sorted each time too: a stand's style, its tiers and rows, and its roof's shape, colour and the famous roofs, and its walls' look, colour and lettering stay. */
+/* The stand editor is drawn afresh every time, so it's sorted each time too: a stand's style, its tiers, their seating type and rows, and its roof's shape, colour and the famous roofs, and its walls' look, colour and lettering stay. */
 function markEditor(){
   const ed = $("editor"); if (!ed) return; const keepAct = ["addTier", "toggleRoof", "mirror", "toCorners", "copyNext", "copyCorner", "removeTier", "famousRoof"];
   for (const el of ed.children){ const keep = el.id === "standSummary" || el.matches(".acts-row, .tier, .cornerbox, details.roof, details.walls, .roofside, .outside") || !!el.querySelector("#sty")
       || (el.matches("p.hint") && el.previousElementSibling && !!el.previousElementSibling.querySelector("#sty")) || el.matches('[data-act="addTier"]');
     el.classList.toggle("adv", !keep); }
   ed.querySelectorAll(".acts-row > button").forEach(b => b.classList.toggle("adv", !keepAct.includes(b.dataset.act)));
-  ed.querySelectorAll(".tier > *").forEach(el => el.classList.toggle("adv", !(el.matches(".tier-h") || el.querySelector('input[data-p$=".rows"]'))));
+  ed.querySelectorAll(".tier > *").forEach(el => el.classList.toggle("adv", !(el.matches(".tier-h") || el.querySelector('input[data-p$=".rows"], select[data-p$=".type"]'))));
   ed.querySelectorAll("details.roof .inner > *").forEach(el => el.classList.toggle("adv", !(el.matches(".famous") || el.matches(".groof") || el.querySelector('[data-p="roof.shape"], [data-p="roof.colour"], [data-p="gr.sheet"], [data-p^="groof."]')))); // (and a stand's own say over the one roof over the whole ground)
   ed.querySelectorAll("details.walls .inner > *").forEach(el => el.classList.toggle("adv", !(el.matches('[data-act="seeOutside"]') || el.querySelector('[data-p="facade.look"], [data-p="facade.colour"], [data-p="facade.sign"]'))));
   document.querySelector('[data-keep="look-architecture"]').classList.toggle("adv", !(S.arch && S.arch.skin && S.arch.skin !== "none")); // (a skin hides the stands' own walls, so Simple needs its menu to change it or take it off)
@@ -34,9 +34,13 @@ function setMode(simple){
 }
 $("modeSimple").addEventListener("click", () => setMode(true));
 $("modeAdvanced").addEventListener("click", () => setMode(false));
-/* Share & save: the link, the picture and saving a copy, behind one button in Simple. */
-$("shareSaveBtn").addEventListener("click", () => { const m = $("shareSaveMenu"), open = m.hidden; m.hidden = !open; $("shareSaveBtn").setAttribute("aria-expanded", String(open)); });
-$("shareSaveMenu").addEventListener("click", e => { const b = e.target.closest("[data-ss]"); if (!b) return; $("shareSaveMenu").hidden = true; $("shareSaveBtn").setAttribute("aria-expanded", "false");
+/* Share & save: the link, the picture and saving a copy, behind one button over the 3D view, there once something is built
+   (updateHud). The link and picture are made by two hidden buttons, so GoatCounter still counts them by the same names. */
+const shareMenu = open => { $("shareSaveMenu").hidden = !open; $("shareSaveBtn").setAttribute("aria-expanded", String(open)); };
+$("shareSaveBtn").addEventListener("click", () => shareMenu($("shareSaveMenu").hidden));
+addEventListener("pointerdown", e => { if (!e.target.closest("#shareSave")) shareMenu(false); }, true); // a tap anywhere else puts it away
+addEventListener("keydown", e => { if (e.key === "Escape") shareMenu(false); });
+$("shareSaveMenu").addEventListener("click", e => { const b = e.target.closest("[data-ss]"); if (!b) return; shareMenu(false);
   if (b.dataset.fly) return; // the flyover video: its own listener starts it
   if (b.hasAttribute("data-poster")) return; // the poster: its own listener makes it
   if (b.dataset.ss === "link") $("shareBtn").click();
