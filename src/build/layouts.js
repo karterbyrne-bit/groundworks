@@ -54,6 +54,8 @@ function planLayout(ALL){
       else { const a0 = F.W/2 + lowB, b0 = F.H/2 + lowB, k = Math.max(1, ...pts.map(q => Math.hypot(q[0]/a0, q[1]/b0))); A = a0*k; B = b0*k; }
     }
     A += OUT.size || 0; B += OUT.size || 0;
+    if (OUT.fit !== "fill"){ // however small it's set, the whole outline stays clear of the front row (a tier above starts at least 1 m behind it, see profile), or its corners would be pushed out of the curve
+      const k = Math.max(1, ...ring0.o.map((o2, i) => Math.hypot((o2[0] + (set + 1.05)*ring0.v[i][0])/A, (o2[1] + (set + 1.05)*ring0.v[i][1])/B))); A *= k; B *= k; }
     const hit = (o2, v2) => ellipseHit(o2, v2, A, B); let lev = null; if (OUT.fit !== "fill") bendAt = (o2, v2) => ovalBend(o2, v2, hit(o2, v2), A, B); // distance along a slice to the outline; for "low", see levelLow
     shapeT = (tiers, o2, v2) => {
       if (tiers.length <= nLow) return tiers;
