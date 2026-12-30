@@ -83,6 +83,7 @@ Groundworks has to stay quick on a phone, so its size is capped.
 | `src/styles.css`, `src/body.html` | The page's look and layout |
 | `src/fonts/` | The typefaces built into the page, and their licences (numbers and small labels use each device's own typewriter-style font) |
 | `build.mjs` | Joins and minifies `src/`, three.js, the fonts and Vercel's visit counter into `index.html`, and makes `dist/` (what the live site serves), the sitemap and robots.txt |
+| `slim-three.mjs` | Used by `build.mjs`: leaves out the parts of three.js's drawing code (shaders) the app never uses, worked out from `src/`, and squeezes the rest |
 | `grounds/` | The real grounds: their list (`grounds.json`, which the Start tab reads too), pictures, and `pages.mjs`, which `build.mjs` runs to make one small web page per ground (e.g. Carrow Road) |
 | `api/` | Short share links: `share.js` stores a design and its picture, `s.js` opens the link |
 | `sw.js`, `manifest.webmanifest`, icons, `og.png` | Offline support, installing it as an app, and the picture shown when the site is shared |
