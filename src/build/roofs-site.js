@@ -16,7 +16,7 @@ function roofLights(anchors, bf, F){
   const anyRoof = anchors.some(g => g.RR && g.RR.some(Boolean));
   for (const g of anchors){
     let acc = 0, prev = null, last = null;
-    for (let i=0;i<g.m;i++){ const x = g.info[i], R = x && g.RR ? g.RR[i] : null; if (!x || (anyRoof && !R)) { last = null; continue; }
+    for (let i=0;i<g.m;i++){ const x = g.info[i], R = x && g.RR ? g.RR[i] : null; if (!x || (anyRoof && !R) || (!R && g.half && g.half[i] < 99)) { /* (nor in a gap at a corner) */ last = null; continue; }
       const edge = underGroundRoof(g.key) && S.groundRoof.support === "none" ? 2.4 : 1.6; // (how deep the roof's front edge is: the lamps hang just below it, where they can be seen)
       const d = R ? R.inner + 0.6 : x.back - 0.4, y = R ? R.y(0) - edge - .55 : x.top + 3, q = g.pt(i, d), p = [q[0], y, q[1]];
       if (last) quad(bf("steel"), [last[0], last[1] + .7, last[2]], [p[0], p[1] + .7, p[2]], [p[0], p[1] + 1.1, p[2]], [last[0], last[1] + 1.1, last[2]]); // the catwalk the lamps hang from

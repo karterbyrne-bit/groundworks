@@ -36,7 +36,7 @@ Claude Code sessions run the full `npm test` locally before opening a pull reque
 
 Groundworks has to stay quick on a phone, so its size is capped.
 
-- `index.html` must not grow past **1,175,000 bytes** (raised by the owner on 22 December to make room for the new outside walls) without the owner's OK. If a job would push it over, say by how much and why, and ask first.
+- `index.html` must not grow past **1,180,000 bytes** (raised by the owner on 30 December to make room for corner gaps and the stairs between seats and terracing) without the owner's OK. If a job would push it over, say by how much and why, and ask first.
 - `build()` in `src/build/stadium.js` must not grow past **29 lines** (its length since it was split into stages; it was 1,293). It only lists the stages in order: the work goes in the stage files, and new features go in their own files, called in one line.
 - Before adding any new control (a switch, slider, menu or button), check whether an existing one could do the job, and say which you checked.
 - At the end of every job, report `index.html`'s size and `build()`'s length:

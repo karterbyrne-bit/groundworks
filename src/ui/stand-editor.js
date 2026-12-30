@@ -47,10 +47,10 @@ const colourPick = (label, p, val, def) => `<div class="row colour"><label>${lab
   ${val ? `<button class="mini" data-act="clearColour" data-cp="${p}">Default</button>` : `<small>default</small>`}</span></div>`;
 /* The tier's own look, its length and what holds it up. */
 const openMore = new Set();
-const tierMore = (tr, pre, stacked, ends) => `<details class="sub" data-more="${tab}:${pre}"${openMore.has(tab + ":" + pre) ? " open" : ""}><summary>Look, entrances${ends ? ", length" : ""}${stacked ? " and support" : ""}</summary><div class="inner">
+const tierMore = (tr, pre, stacked, ends) => `<details class="sub" data-more="${tab}:${pre}"${openMore.has(tab + ":" + pre) ? " open" : ""}><summary>Look, entrances${ends ? ", length" : S.bowl.tiers.includes(tr) ? ", corner gaps" : ""}${stacked ? " and support" : ""}</summary><div class="inner">
   ${colourPick("Front colour", pre + "frontColour", tr.frontColour)}
   ${tr.type === "seated" || tr.type === "rail" ? colourPick("Seat colour", pre + "seatColour", tr.seatColour) : ""}
-  ${ends ? pair("Stops short of each end", pre + "trim", Math.max(tr.trim0 || 0, tr.trim1 || 0), 0, 80, 1, "m") : ""}
+  ${ends ? pair("Stops short of each end", pre + "trim", Math.max(tr.trim0 || 0, tr.trim1 || 0), 0, 80, 1, "m") : S.bowl.tiers.includes(tr) ? pair("Gap at each corner", pre + "split", tr.split || 0, 0, 12, 0.5, "m") : ""}
   ${pick("Fans get in", pre + "entry", ENTRY[tr.entry] ? tr.entry : "auto", ENTRY)}
   ${tr.entry === "middle" ? pair("How far up the tier", pre + "entryAt", Math.round((tr.entryAt || .42)*100), 15, 85, 5, "%") : ""}
   ${tr.entry && tr.entry !== "auto" ? pair("One entrance every", pre + "entryEvery", tr.entryEvery || S.design.exitEvery, 8, 60, 1, "m") : ""}
@@ -131,7 +131,7 @@ function bowlShapeBlock(){
     <div class="bowlplan">${cell("NW")}${cell("N")}${cell("NE")}${cell("W")}<span class="bp-floor">${field().custom ? "Floor" : "Pitch"}</span>${cell("E")}${cell("SW")}${cell("S")}${cell("SE")}</div>
     <div class="scales"><span>Quick shape:</span>${Object.entries(BOWL_SHAPES).map(([k,[label]]) => `<button class="btn small" data-act="bowlShape" data-shape="${k}">${label}</button>`).join("")}</div>
     ${check("Give each side its own seating and rows", "bowlVary", !!S.bowl.varyRows)}
-    ${S.bowl.varyRows ? `<p class="hint">Each side can have its own seating (a seated main stand with terraces round the rest, say) and depth; the corners blend from one side to the next. Set a tier to 0 rows on a side to leave it off there.</p>` : ""}
+    ${S.bowl.varyRows ? `<p class="hint">Each side can have its own seating (a seated main stand with terraces round the rest, say) and depth; the corners blend from one side to the next. Set a tier to 0 rows on a side to leave it off there.</p>${S.bowl.tiers.some(tr => SIDES.some(s => sideTypeOf(tr, s) !== sideTypeOf(tr, "N"))) ? pair("Width of the stairs between seats and terracing", "joinW", S.bowl.joinW || JOIN_WAY, .6, 3, .1, "m") + pair("Where those stairs go", "joinAt", S.bowl.joinAt || 0, -100, 100, 5, "%", "0 is where the corner starts. Higher moves them round the corner, lower along the side.") : ""}` : ""}
   </div></details>`;
 }
 /* Corner controls. A corner is what's left between two stands: each stand sets how far it runs or wraps into it, and the

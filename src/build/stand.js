@@ -56,7 +56,7 @@ function standSetUp(ALL, STAND){
   const fac = skinnedFacade(cfg.facade || sty.facade || {}), look = FACADE_LOOKS[fac.look] ? fac.look : sty.look || "plain"; // (under a skin round the ground, a stand's own walls are plain: see skinnedFacade)
   const cutOff = (i, d) => !!(bend[i] && bend[i].off && bend[i].off(d)), kinksOf = (i, d0, d1) => [d0, ...(bend[i] && bend[i].kinks || []).filter(d => d > d0 + .05 && d < d1 - .05), d1]; // (ends clipped at a corner: see clippedEnds)
   const setAt = i => st.setFor ? st.setFor(i) : st.set;
-  const bend = o.map((o2, i) => st.bend ? st.bend(o2, v[i]) : null), pt = (i,d) => slicePt(o[i], v[i], bend[i], d); // (bent on an oval outline: see ovalBend)
+  const bend = o.map((o2, i) => st.geo.bends ? st.geo.bends[i] : st.bend ? st.bend(o2, v[i]) : null), pt = (i,d) => slicePt(o[i], v[i], bend[i], d); // (bent on an oval outline: see ovalBend)
   const V = (i,d,y) => { const p = pt(i,d); return [p[0], y, p[1]]; };
   // where each slice's line passes over a road the stand is built over, as [enter, leave] distances out from the play
   const overBands = overRoads.length ? o.map((_, i) => overRoads.map(R => { const ts = [];
@@ -286,6 +286,6 @@ function recordStand(ALL, STAND){
   si.width += lenTotal; si.depth = Math.max(si.depth, STAND.standBack - s0); si.height = Math.max(si.height, STAND.topAll); si.seats += STAND.standSeats;
   if (STAND.standSeats) parts.push({label:st.name, key:st.key, seats:Math.round(STAND.standSeats), kinds:(st.styleLabel === false ? "" : sty.label + " · ") + [...kinds].join(" + ") + ` · empties in ${STAND.standEvac.toFixed(1)} min` + (STAND.standWc ? ` · ${STAND.standWc} wheelchair spaces` : ""), tiers:tierRecs, wheel:STAND.standWc});
   regions.push({key:st.key, o, v, closed, profs: profs.map(p => p.slice(st.drawFrom).filter(x => !x.ghost))});
-  anchors.push({key: st.ck || st.key, name: st.name, o, v, bend, pt, info, RR: RRout, m, closed, profs, drawFrom: st.drawFrom});
+  anchors.push({key: st.ck || st.key, name: st.name, o, v, bend, pt, info, RR: RRout, m, closed, profs, drawFrom: st.drawFrom, half: st.geo.half});
   for (const r of segRecs) r.an = anchors[anchors.length - 1];
 }
