@@ -73,7 +73,7 @@ function planLayout(ALL){
       else { const k = Math.max(1, ...pts.map(q => Math.hypot(q[0]/a0, q[1]/b0))); A = a0*k; B = b0*k; }
       A += OUT.size || 0; B += OUT.size || 0;
     } else ({A, B} = clearOutline(F, OUT, ring0, lows, set));
-    const hit = (o2, v2) => ellipseHit(o2, v2, A, B); let lev = null; if (OUT.fit !== "fill") bendAt = (o2, v2) => ovalBend(o2, v2, hit(o2, v2), A, B); // distance along a slice to the outline; for "low", see levelLow
+    const hit = (o2, v2) => ellipseHit(o2, v2, A, B); let lev = null; if (OUT.fit !== "fill") bendAt = (o2, v2) => ovalBend(o2, v2, hit(o2, v2), A, B, shapes.some(s => s !== "curved")); // distance along a slice to the outline; for "low", see levelLow
     shapeT = (tiers, o2, v2) => {
       if (tiers.length <= nLow) return tiers;
       const d = hit(o2, v2); if (!(d > 0)) return tiers;

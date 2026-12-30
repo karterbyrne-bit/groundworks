@@ -183,10 +183,11 @@ function ellipseHit(o, v, A, B){
 /* An upper tier on an oval (or round) outline rises from the outline, and runs on out square to it rather than along its
    slice from the play (slices fan out from the corners, so the tier would come out lumpy and its gangways splayed). So a
    slice bends where it meets the outline, b along it (from o, in steps of v), and runs on out along the outline's own
-   outward direction w, a metre at a time (v is longer than that in a square or angled corner, where the tier would bulge). */
-function ovalBend(o, v, b, A, B){
+   outward direction w, kept to v's length so a distance along the slice means the same either side of the bend; but a metre
+   at a time where any corner is square or angled (even), as v is a good deal longer than that there and the tier would bulge. */
+function ovalBend(o, v, b, A, B, even){
   if (!(b > 0)) return null;
-  const x = o[0] + b*v[0], z = o[1] + b*v[1], nx = x/(A*A), nz = z/(B*B), k = 1/(Math.hypot(nx, nz) || 1);
+  const x = o[0] + b*v[0], z = o[1] + b*v[1], nx = x/(A*A), nz = z/(B*B), k = (even ? 1 : Math.hypot(v[0], v[1]))/(Math.hypot(nx, nz) || 1);
   return {b, P:[x, z], w:[nx*k, nz*k]};
 }
 // a point d along a slice, bent or not; the slice's direction there; how far along a slice a point sits; where a slice meets a line (hit(o, v))
