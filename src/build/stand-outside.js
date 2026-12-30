@@ -140,17 +140,28 @@ function drawEntrances(ALL, STAND){
   const {st, v, closed, m, fac, pt, base, roofOn, endOpen, info, marks, tangent, wallKey, cum, lenTotal, midI} = STAND;
   // façade extras: stair towers, entrance gates and window mullions on the back wall
   const backAt = i => info[i] ? info[i].back + (roofOn ? 1.5 : 0) : null; if (st.sel && !DRY) outlineStand(buf, m, info, pt, closed); // the stand being edited, picked out
-  if (fac.towers){ const ts = closed ? [...marks(60)] : [0, m-1].filter(endOpen);
+  /* Round a whole bowl, stair towers and gates are spaced evenly along the outside wall itself (the front row, which most things
+     go by, can be quite another shape), from the middle of the main side, so the sides match: a tower every 60 to 120 m, with
+     the same run of gates between each two. Each place is {i: its slice, top, at(out, along, height)}. */
+  const W = closed ? info.map((q, i) => q && pt(i, backAt(i))) : [], even = W.length > 2 && W.every(Boolean), run = even ? wallRun(W, true) : [0], round = run[run.length-1], nT = 4*Math.max(1, Math.round(round/320));
+  const s0 = even ? Math.max(0, W.findIndex((p, i) => p[1] < 0 && p[0]*W[(i+1)%m][0] <= 0)) : 0, from = even ? run[s0] + (run[s0+1] - run[s0])*Math.abs(W[s0][0])/(Math.abs(W[s0][0]) + Math.abs(W[(s0+1)%m][0]) || 1) : 0;
+  const evenly = n => Array.from({length:n}, (_, k) => { const x = (from + (k + .5)*round/n) % round; let i = 0; while (i < m - 1 && run[i+1] <= x) i++;
+    const a = W[i], b = W[(i+1)%m], l = run[i+1] - run[i] || 1, u = (x - run[i])/l, t = [(b[0] - a[0])/l, (b[1] - a[1])/l], o = sliceOut(v[i]), sg = t[1]*o[0] - t[0]*o[1] < 0 ? -1 : 1, p = [a[0] + (b[0] - a[0])*u, a[1] + (b[1] - a[1])*u];
+    return {i: u > .5 ? (i+1)%m : i, top: info[i].top + (info[(i+1)%m].top - info[i].top)*u, at:(d, w, y) => [p[0] + t[0]*w + t[1]*sg*d, y, p[1] + t[1]*w - t[0]*sg*d]}; });
+  const box = (at, key, d, w, y0, y1) => { const B = buf(key); for (const [a, b] of [[[0,-w],[d,-w]], [[d,-w],[d,w]], [[d,w],[0,w]]]) quad(B, at(...a,y0), at(...b,y0), at(...b,y1), at(...a,y1)); quad(B, at(0,-w,y1), at(d,-w,y1), at(d,w,y1), at(0,w,y1)); };
+  if (fac.towers && even) for (const {at, top} of evenly(nT)){ box(at, "tower", 6.5, 3, 0, top); box(at, "glaze", 6.8, 1, 1, top - 1.5); box(at, "trim", 6.75, 3.25, top - .6, top); const g = at(3.5, 0, 0); grow(g[0], g[2]); }
+  else if (fac.towers){ const ts = closed ? [...marks(60)] : [0, m-1].filter(endOpen);
     for (const i of ts){ const b = backAt(i); if (b == null) continue; const tg = tangent(i), side = closed ? 0 : (i ? 4 : -4), q = pt(i, b + 3.5);
       post(buf("tower"), q[0] + tg[0]*side, q[1] + tg[1]*side, 0, info[i].top, 6); grow(q[0], q[1]);
       const n = sliceOut(v[i]), x = q[0] + tg[0]*side, z = q[1] + tg[1]*side; for (const d of closed ? [n] : [n, [tg[0]*Math.sign(side), tg[1]*Math.sign(side)]]) post(buf("glaze"), x + d[0]*2.3, z + d[1]*2.3, 1, info[i].top - 1.5, 2); post(buf("trim"), x, z, info[i].top - .6, info[i].top, 6.5); } } // a glazed bay up each outer face // level with the back of the stand, so it doesn't poke up behind the fans
   /* Entrances: turnstile blocks standing out from the back wall, each with a row of turnstile doors, an exit gate,
      a canopy and a band in the accent colour; plain gates in between. */
-  if (fac.gates){ const blocks = marks(36), clear = i => fac.mainEntrance && !closed && Math.abs(cum[i] - cum[midI]) < Math.min(20, lenTotal*.16) + 19, band = fac.accent ? tint("trim", fac.accent) : "trim";
-    for (const i of marks(12)){ const b = backAt(i); if (b == null || base(i, b) > 0 || clear(i)) continue; const tg = tangent(i); // (none where a road runs under, or in the way of the main entrance)
-      const at = (d, w, y) => { const q = pt(i, b + d); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; };
+  if (fac.gates){ const nB = Math.max(1, Math.round(round/nT/36)), blocks = marks(36), door = fac.mainEntrance && info[midI] ? pt(midI, backAt(midI)) : null, band = fac.accent ? tint("trim", fac.accent) : "trim", near = Math.min(20, lenTotal*.16) + 19;
+    const clear = (i, at) => door && (even ? Math.hypot(at(0,0,0)[0] - door[0], at(0,0,0)[2] - door[1]) : Math.abs(cum[i] - cum[midI])) < near;
+    const places = even ? evenly(nT*nB*3).map((p, k) => Object.assign(p, {block: k % 3 === 1})) : [...marks(12)].map(i => ({i, block:blocks.has(i), at:(d, w, y) => { const q = pt(i, backAt(i) + d), tg = tangent(i); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; }}));
+    for (const {i, at, block} of places){ const b = backAt(i); if (b == null || base(i, b) > 0 || clear(i, at)) continue; // (none where a road runs under, or in the way of the main entrance)
       const face = (key, d, w0, w1, y0, y1) => quad(buf(key), at(d,w0,y0), at(d,w1,y0), at(d,w1,y1), at(d,w0,y1));
-      if (!blocks.has(i)){ face("gate", .08, -1.6, 1.6, 0, 3.4); continue; }
+      if (!block){ face("gate", .08, -1.6, 1.6, 0, 3.4); continue; }
       const W = 5.5, D = 3.2, H = 3.6; // the block itself
       face(wallKey, D, -W, W, 0, H);
       for (const sd of [-1, 1]) quad(buf(wallKey), at(0,sd*W,0), at(D,sd*W,0), at(D,sd*W,H), at(0,sd*W,H));
@@ -159,7 +170,7 @@ function drawEntrances(ALL, STAND){
       for (const w of [-3.6, -1.8, 0, 1.8]) face("gate", D + .04, w - .55, w + .55, 0, 2.3);   // turnstiles
       face("gate", D + .04, 3.1, 4.9, 0, 2.8);                                                 // exit gate
       quad(buf("steel"), at(D,-W-.4,2.7), at(D,W+.4,2.7), at(D+1.4,W+.4,2.9), at(D+1.4,-W-.4,2.9));  // canopy
-      const g = pt(i, b + D + 1.4); grow(g[0], g[1]); } }
+      const g = at(D + 1.4, 0, 0); grow(g[0], g[2]); } }
   Object.assign(STAND, {backAt});
 }
 

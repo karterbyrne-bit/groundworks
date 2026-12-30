@@ -722,6 +722,14 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   for (const lay of ["bowl", "hybrid"]){ await open(s => { s.layout = lay; }); plain[lay] = await seats(); await open(s => { s.layout = lay; corners(s); }); odd[lay] = await seats(); }
   check(plain.bowl === odd.bowl && plain.hybrid !== odd.hybrid && (await state()).corners.NE.shape === "square", `corner shapes set in another layout don't change a bowl, and are kept for switching back (bowl ${plain.bowl}, ${odd.bowl})`);
 
+  // stair towers round a bowl whose outside is another shape from its front row: found by looking in at the wall from all round, above the trees
+  await open(s => { s.layout = "bowl"; s.crowd = false; s.town = "fields"; s.corner = 0; s.bowl.tiers = [tier(26), tier(30, {gap:4})]; s.bowl.roof.shape = "none"; s.outer = {shape:"oval", fit:"low", size:0}; s.arch = {skin:"none"}; s.bowl.facade = {look:"plain", towers:true, gates:true}; });
+  { const spots = await page.evaluate(() => { const out = [], N = 1440; for (let k=0;k<N;k++){ const q = k/N*2*Math.PI, h = window.__gw.hit([Math.cos(q)*400, 15, Math.sin(q)*400], [0, 15, 0]); out.push(h && /^(tower|glaze)$/.test(h.what) ? [h.at[0], h.at[2]] : null); }
+      const runs = []; let from = out.findIndex(x => !x); for (let k=0;k<N;k++){ const x = out[(from + k)%N]; if (x){ if (!runs.length || !runs[runs.length-1].open) runs.push(Object.assign([], {open:true})); runs[runs.length-1].push(x); } else if (runs.length) runs[runs.length-1].open = false; }
+      return runs.map(r => [0, 1].map(j => r.reduce((a, x) => a + x[j], 0)/r.length)); });
+    const gaps = spots.map((p, i) => { const q = spots[(i+1)%spots.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]); }), most = Math.max(...gaps), least = Math.min(...gaps);
+    check(spots.length >= 4 && spots.length % 4 === 0 && most < least*1.15, `stair towers stand evenly round the outside of a bowl (${spots.length} of them, ${least.toFixed(0)} to ${most.toFixed(0)} m apart)`); }
+
   // the running track guide: a picture laid over a football or rugby ground, and nothing more
   { const guide = async () => page.evaluate(() => ({on: document.getElementById("trackGuide").checked, offered: !document.getElementById("trackBox").hidden})), sums = async () => page.evaluate(() => { const L = window.__gw.last(); return [L.total, L.issues.length, L.covered, L.maxH].join(); });
     const shot = async () => { await page.waitForTimeout(400); return (await page.screenshot()).toString("base64"); }, moved = (a, b) => page.evaluate(async two => { // how much of the picture changed
