@@ -201,9 +201,9 @@ function drawRows(ALL, STAND, TIER){
           const segL = (closed && j1 === 0 ? lenTotal : cum[j1]) - cum[i], row = nRows(best) - 1 - j; let used = 0;
           for (const [fa, fb, md] of PC || [[f0, f1, null]]){
             if (md === "cut") continue;
-            const bits = LG && md == null ? Math.max(1, Math.round((fb - fa)*len/0.5)) : 1, lt = []; // (lt: which of its seats are part of a letter, for the fans sat in them)
+            const bits = LG && md == null ? Math.max(1, Math.round((fb - fa)*len/0.5)) : 1, lt = []; // (lt: which of its seats are part of a letter (true), right beside one (false) or clear of them (null), for the fans sat in them)
             for (let q=0;q<bits;q++){ const ga = fa + (fb - fa)*q/bits, gb = fa + (fb - fa)*(q + 1)/bits;
-              let on = false; if (LG && md == null){ let ds = cum[i] + (ga + gb)/2*segL - letterAt.s0; if (closed) ds -= Math.round(ds/lenTotal)*lenTotal; on = LG(Math.floor(letterAt.cols/2 + letterAt.dir*ds/0.5), row); lt.push(on); }
+              let on = false; if (LG && md == null){ let ds = cum[i] + (ga + gb)/2*segL - letterAt.s0; if (closed) ds -= Math.round(ds/lenTotal)*lenTotal; const col = Math.floor(letterAt.cols/2 + letterAt.dir*ds/0.5); on = LG(col, row); lt.push(on || (LG.near(col, row) ? false : null)); }
               const sq = (key, d0, y0, d1, y1, e0, z0, e1, z1) => quad(buf(key), E(d0,y0,d1,y1,ga), E(d0,y0,d1,y1,gb), E(e0,z0,e1,z1,gb), E(e0,z0,e1,z1,ga));
               sq(md === "padded" ? padKey : on || (alt && !LG) ? "seatAlt" : seatKey, a0,h0,a1,h1, a0+T,h0,a1+T,h1);
               if (j>0) sq("riser", a0,p0.hs[j-1],a1,p1.hs[j-1], a0,h0,a1,h1);
