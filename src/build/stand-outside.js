@@ -43,7 +43,7 @@ function drawRoof(ALL, STAND){
       // the front beam: a deep box girder with a lip underneath
       quad(buf("roofEdge"), V(i,a.inner,a.y(0)-1.6), V(j1,b.inner,b.y(0)-1.6), V(j1,b.inner,b.y(0)+.15), V(i,a.inner,a.y(0)+.15));
       quad(buf("roofEdge"), V(i,a.inner,a.y(0)-1.6), V(j1,b.inner,b.y(0)-1.6), V(j1,b.inner+.7,b.y(0)-1.6), V(i,a.inner+.7,a.y(0)-1.6));
-      quad(clad, V(i,a.outer,base(i,a.outer)), V(j1,b.outer,base(j1,b.outer)), V(j1,b.outer,b.y(1)), V(i,a.outer,a.y(1)));
+      STAND.clads.push([clad, clad.length, i]); quad(clad, V(i,a.outer,base(i,a.outer)), V(j1,b.outer,base(j1,b.outer)), V(j1,b.outer,b.y(1)), V(i,a.outer,a.y(1)));
       if (look === "plain" && a.y(1) > 14 && b.y(1) > 14 && sty.wall !== "glassClad"){ const y0 = a.y(1)*0.42, y1 = b.y(1)*0.42; quad(buf("band"), V(i,a.outer+.08,y0), V(j1,b.outer+.08,y1), V(j1,b.outer+.08,y1+2.4), V(i,a.outer+.08,y0+2.4)); }
       if (rf.support === "truss" && !closed) latticeAlong(buf("steel"), i, j1, (k, off) => { const r = k === i ? a : b; return [V(k, r.inner + off, r.y(Math.max(0, off)/(r.outer - r.inner)))]; });
       roofQuads.push([pt(i,a.inner), pt(j1,b.inner), pt(j1,b.outer), pt(i,a.outer)]);
@@ -187,10 +187,13 @@ function drawWalls(ALL, STAND){
     const ra = RRout && RRout[i], rb = RRout && RRout[j1], roofed = roofOn && ra && rb;
     const d0 = roofed ? ra.outer : x0.back, d1 = roofed ? rb.outer : x1.back, y0 = roofed ? ra.y(1) : x0.top, y1 = roofed ? rb.y(1) : x1.top;
     const va = sliceDir(v[i], bend[i], d0), vb = sliceDir(v[j1], bend[j1], d1), nv = [va[0] + vb[0], va[1] + vb[1]], nl = Math.hypot(nv[0], nv[1]) || 1;
-    const lift = Math.max(base(i, d0), base(j1, d1)); if (probe === "piece") return {at:wAt[i], w:wAt[i+1] - wAt[i], y0, y1, lift, a:pt(i, d0), b:pt(j1, d1), n:[nv[0]/nl, nv[1]/nl]};
+    const lift = Math.max(base(i, d0), base(j1, d1)); if (probe === "piece") return {at:wAt[i], w:wAt[i+1] - wAt[i], y0, y1, lift, a:pt(i, d0), b:pt(j1, d1), n:[nv[0]/nl, nv[1]/nl], na:va, nb:vb};
     dressWall(buf, look, wallKey, pt(i, d0), pt(j1, d1), y0, y1, [nv[0]/nl, nv[1]/nl], Object.assign({na:va, nb:vb, along: wAt[i], span: wAt[i+1] - wAt[i], total: wAt[wAt.length-1], lift, probe}, wallOpt));
   }, wallOut = (s, half, y0, y1) => { const z = {d0:s - half, d1:s + half, y0, y1, out:0}; for (let i=0;i<segs;i++) wallAt(i, z); return z.out; }; // how far the wall's dressing stands out over a patch of it
-  if (!DRY){ wallOpt.pieces = Array.from({length:segs}, (_, i) => wallAt(i, "piece")).filter(Boolean); wallOpt.gaps = roadGaps(wallOpt.pieces); for (let i=0;i<segs;i++) wallAt(i); } // (the behind-the-scenes rebuilds for fixes only need the numbers)
+  if (!DRY){ wallOpt.pieces = Array.from({length:segs}, (_, i) => wallAt(i, "piece")).filter(Boolean); wallOpt.gaps = roadGaps(wallOpt.pieces); wallOpt.curved = wallOpt.pieces.some(p => p.n[0]*wallOpt.pieces[0].n[0] + p.n[1]*wallOpt.pieces[0].n[1] < .9999);
+    if (wallOpt.curved) for (const [A, at, i] of STAND.clads){ const p = wallAt(i, "piece"); if (p) (A.curve = A.curve || []).push([at, [p.na, p.nb, p.nb, p.na, p.nb, p.na].flatMap(q => { const l = Math.hypot(...q) || 1; return [q[0]/l, 0, q[1]/l]; }), [0, 1, 1, 0, 1, 0].map(f => p.at + f*p.w)]); } // the plain wall behind the dressing curves too
+    if (closed){ let b = null; for (const p of wallOpt.pieces) if (p.n[1] < -.95 && (!b || Math.abs(p.a[0] + p.b[0]) < Math.abs(b.a[0] + b.b[0]))) b = p; if (b) wallOpt.mid = b.at + b.w/2; } // round a whole bowl, the grand entrance is in the middle of the main side
+    for (let i=0;i<segs;i++) wallAt(i); } // (the behind-the-scenes rebuilds for fixes only need the numbers)
   Object.assign(STAND, {wallOpt, wAt, wallOut});
 }
 
