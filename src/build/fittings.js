@@ -59,7 +59,7 @@ function planScreens(F, anchors, closedAt, outerTop, set, issue){
     const c = cands.reduce((a,b) => Math.abs(b.lat - target) < Math.abs(a.lat - target) ? b : a), g = c.g, i = c.i, x = g.info[i], R = g.RR ? g.RR[i] : null;
     const vl = Math.hypot(g.v[i][0], g.v[i][1]) || 1, n = [-g.v[i][0]/vl, -g.v[i][1]/vl];
     const P = d => g.pt(i, d);
-    const lay2 = layoutOf(), cfgRef = g.key[0] === "R" ? ringOf().stands[+g.key.slice(1)] : sc.at in S.stands && (lay2 === "stands" || lay2 === "hybrid") ? S.stands[sc.at] : (g.key === "B" ? S.bowl : null);
+    const lay2 = layoutOf(), cfgRef = sc.at in S.stands && (lay2 === "stands" || lay2 === "hybrid") ? S.stands[sc.at] : (g.key === "B" ? S.bowl : null);
     const gRoof = underGroundRoof(g.key), roofRef = gRoof ? S.groundRoof : cfgRef && cfgRef.roof;
     let h = w*0.42, mount = sc.mount || "gap";
     if (mount === "ribbon"){ // aim the camera at the front of the tiers, halfway along

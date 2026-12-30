@@ -91,7 +91,7 @@ function drawObstructed(recs, bf){
 }
 /* A one-tap fix for a stand losing too many views, where there is one for what's mostly in the way. */
 function viewFix(key, cause){
-  const cfg = key === "B" ? S.bowl : key === "C" ? null : /^R\d+$/.test(key) ? (S.ring && S.ring.stands[+key.slice(1)]) : S.stands[key];
+  const cfg = key === "B" ? S.bowl : key === "C" ? null : S.stands[key];
   if (cause === "pillar" && cfg){
     if (!underGroundRoof(key) && cfg.roof && cfg.roof.support === "columns") return {label:"Cantilever the roof", run:() => { cfg.roof.support = "none"; return true; }}; // (under the one roof over the ground, the stand's own roof isn't there to change)
     if (cfg.tiers.some(t => t.pillars)) return {label:"Take the pillars out from under the tier above", run:() => { cfg.tiers.forEach(t => { t.pillars = false; }); return true; }}; }

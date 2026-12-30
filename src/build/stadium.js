@@ -10,8 +10,6 @@ function build(){
   planLayout(ALL);
   if (ALL.lay === "bowl"){
     layoutBowl(ALL);
-  } else if (ALL.lay === "ring"){
-    layoutRing(ALL);
   } else if (ALL.lay === "stands"){
     layoutStands(ALL);
   } else {

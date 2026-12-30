@@ -79,12 +79,6 @@ const quick = process.argv.includes("--quick");
   const fixes = key => page.evaluate(k => { const is = window.__gw.last().issues.find(i => i.key === k); return is ? [is.fix, ...(is.alts || [])].filter(Boolean).map(f => f.label) : null; }, key);
   const press = async (key, label) => { await page.evaluate(([k, l]) => { const L = window.__gw.last().issues, i = L.findIndex(x => x.key === k), j = L[i].alts ? L[i].alts.findIndex(a => a.label === l) : -1; document.querySelector(`#safety [data-fix="${i}"]${j < 0 ? ":not([data-alt])" : `[data-alt="${j}"]`}`).click(); }, [key, label]); await page.waitForTimeout(80); await idle(); };
 
-  // the same ring of stands, with a name each and then all called the same
-  const views = async names => { await open(s => { s.layout = "ring"; s.ring.stands.forEach((r, i) => { r.name = names[i % names.length]; r.tiers = [tier(24, 24), tier(16, 32, {over:6, pillars: i % 2 === 0})]; r.roof.shape = "none"; }); });
-    return page.evaluate(() => { const O = window.__gw.last().obstructed; return {seats: O.seats, stands: Object.keys(O.stands).length, rows: document.querySelectorAll(".obs-st").length}; }); };
-  const apart = await views(["One", "Two", "Three", "Four", "Five", "Six"]), same = await views(["The End"]);
-  check(apart.seats > 0 && same.seats === apart.seats && same.stands === apart.stands && same.rows === apart.rows, `stands with the same name have their restricted views counted separately (${apart.seats} seats in ${apart.stands} stands, and ${same.seats} in ${same.stands} once they share a name)`);
-
   // how many gangways an emergency counts on: worked out from how much quicker it is with gates at the front than without
   const gangways = async run => { const t = []; for (const gates of [true, false]){ await open(s => { for (const k of SIDES) s.stands[k].tiers = [tier(k === "N" ? 30 : 6, 24)]; s.design.pitchGates = gates;
       if (run){ for (const k of SIDES) Object.assign(s.stands[k], {run0:run, run1:run}); for (const k in s.corners) s.corners[k].cut = "gap"; } }); t.push(await page.evaluate(() => { const D = window.__gw.last(), S = window.__gw.state(); return {total: D.total, per: 1/(D.slowestEm*S.limits.flow*S.design.gangWidth), N: D.slowestEm}; })); }
@@ -381,12 +375,6 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await page.selectOption("#standPre", "m:0"); await page.waitForTimeout(400);
   check((await page.evaluate(() => window.__gw.state().stands.E.tiers[0].type)) === "terrace", "a saved stand can be put on another side");
   await page.click('#panes [data-pane="start"]');
-  // a ring of separate stands
-  await page.click('#panes [data-pane="ground"]'); await page.click('label[for="ly-ring"]');
-  await page.waitForFunction(() => window.__gw.state().layout === "ring" && window.__gw.last().parts.length > 2); await page.waitForTimeout(200);
-  await page.click('#panes [data-pane="seats"]'); const nStands = await page.locator("#tabs button").count();
-  await page.click('[data-ring="+"]'); await page.waitForTimeout(300);
-  check((await page.locator("#tabs button").count()) === nStands + 1, "a ring can have another stand added");
   // a blank pitch, and football's hard stop at the pitch and its run-off
   await page.click('#panes [data-pane="start"]'); await page.click('[data-p="blank"]'); await page.waitForTimeout(300);
   check((await cap()) === 0 && !(await last()).issues, "the blank pitch has nothing built");
@@ -702,9 +690,6 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   await press('[data-tab="N"]'); await press('[data-act="reset"]'); const reset = (await state()).stands.N;
   check(reset.tiers.length >= 1, `and so does Reset, for a style with one tier (${reset.tiers.length} left)`);
 
-  const got = {}; for (const id of ["tnOn", "dgOn", "vhOn"]){ await open(s => { s.layout = "ring"; s.dugouts = {style:"sunk"}; }); const was = await seats(); await press("#" + id); got[id] = was - await seats(); }
-  check(Object.values(got).every(v => v > 0), `in a ring of stands, the tunnel, dugouts and emergency vehicle entrance go in as soon as they're switched on (seats they take: ${Object.values(got).join(", ")})`);
-
   await open(s => { s.sport = "athletics"; s.layout = "stands"; for (const k in s.stands) s.stands[k].tiers = []; });
   await press("#modeSimple"); await page.waitForTimeout(500); const over = await page.locator("#sideHints button").count(), cap = await seats();
   check(over === 0 && cap > 0, `in Simple, a finished athletics bowl has no Add a stand buttons over it (${over}, with ${cap} seats)`); await press("#modeAdvanced");
@@ -734,8 +719,8 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   { const p = (await state()).stands.S; check(p.tiers.length === 1 && p.tiers[0].rows === 11 && [p.dist, p.run0, p.run1, p.name].join() === "14,-6,-7,The Pasted End", `Paste settings brings the tiers and leaves the stand's distance, length and name alone (${[p.dist, p.run0, p.run1, p.name].join(", ")})`); }
 
   const corners = s => { for (const k in s.corners) Object.assign(s.corners[k], {shape:"square", r:0}); }, plain = {}, odd = {};
-  for (const lay of ["bowl", "ring", "hybrid"]){ await open(s => { s.layout = lay; }); plain[lay] = await seats(); await open(s => { s.layout = lay; corners(s); }); odd[lay] = await seats(); }
-  check(plain.bowl === odd.bowl && plain.ring === odd.ring && plain.hybrid !== odd.hybrid && (await state()).corners.NE.shape === "square", `corner shapes set in another layout don't change a bowl or a ring, and are kept for switching back (bowl ${plain.bowl}, ${odd.bowl}; ring ${plain.ring}, ${odd.ring})`);
+  for (const lay of ["bowl", "hybrid"]){ await open(s => { s.layout = lay; }); plain[lay] = await seats(); await open(s => { s.layout = lay; corners(s); }); odd[lay] = await seats(); }
+  check(plain.bowl === odd.bowl && plain.hybrid !== odd.hybrid && (await state()).corners.NE.shape === "square", `corner shapes set in another layout don't change a bowl, and are kept for switching back (bowl ${plain.bowl}, ${odd.bowl})`);
   check(errors.length === 0, "no errors" + (errors.length ? `:\n        ${errors.join("\n        ")}` : ""));
   await ctx.close();
 }
@@ -887,12 +872,20 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   const bad = JSON.parse(JSON.stringify(designs.ot)); Object.assign(bad, {layout:"pyramid", cornerShape:"wavy", setback:1e7, site:Array.from({length:500}, (_, i) => ({kind:i % 2 ? "houses" : "road", x:0, z:-200, angle:0, length:1e7, width:1e7, height:1e7}))}); bad.corners.NE.shape = "wavy"; bad.stands.N.style = "castle";
   const t7 = await link(bad), b = await state();
   check(/shared stadium/.test(t7) && b.layout === "stands" && b.cornerShape === "curved" && !b.corners.NE.shape && b.stands.N.style === "modern" && b.site.length <= 100 && b.site.every(f => f.length <= 2000 && f.width <= 200 && (f.height || 0) <= 200) && b.setback <= 200, `a hand-made link is brought back to sensible sizes and real choices (${b.site.length} surroundings kept)`);
+  // a design laid out as a ring of stands, from before the ring was taken out
+  const ringed = more => { const d = JSON.parse(JSON.stringify(designs.mixed)); d.layout = "ring"; const N = JSON.parse(JSON.stringify(d.stands.N)); Object.assign(N.roof, {shape:"gable"}); N.tiers[0].rows = 17;
+    d.ring = {turn:0, gap:6, stands:[Object.assign(JSON.parse(JSON.stringify(N)), {name:"Gap", share:1, tiers:[]}), Object.assign(N, {name:"Pavilion", share:2})]}; d.tunnel = {on:true, side:"R1"}; return Object.assign(d, more); };
+  const tr = await link(ringed()), r1 = await state(), seats1 = await page.evaluate(() => window.__gw.last().total);
+  check(/switched to a bowl/i.test(tr) && r1.layout === "bowl" && !r1.ring && r1.bowl.tiers[0].rows === 17 && r1.bowl.roof.shape === "slope" && !r1.bowl.name && seats1 > 0, `an old ring of stands opens as a bowl like its first stand, and says so (${seats1} seats)`);
+  const odd = []; for (const ring of [undefined, null, {stands:"x"}, {stands:[null, {tiers:[]}]}]){ await link(ringed({ring})); const s = await state(); odd.push(s.layout === "bowl" && !s.ring); }
+  check(odd.every(Boolean), "and so does one whose ring is missing, empty or damaged");
   const same = []; for (const k in designs){ await link(designs[k]); same.push(JSON.stringify(await state()) === JSON.stringify(designs[k])); }
   check(same.every(Boolean), "links to ordinary designs open exactly as they were");
 
   // 5. nothing anyone typed is counted
-  const ring = JSON.parse(JSON.stringify(designs.leitch)); ring.layout = "ring"; ring.ring.stands.forEach((r, i) => { Object.assign(r, JSON.parse(JSON.stringify(designs.leitch.stands.N)), {name:"Zebedee" + i}); });
-  await link(ring); await page.click('#panes [data-pane="results"]'); await page.evaluate(() => { document.querySelector("#breakdown details.obs").open = true; }); await page.evaluate(() => document.querySelector("[data-obs]").click()); await settle();
+  // (named in a saved design, though the app no longer asks for a stand's name)
+  const named = JSON.parse(JSON.stringify(designs.leitch)); for (const k in named.stands) named.stands[k].name = "Zebedee" + k;
+  await link(named); await page.click('#panes [data-pane="results"]'); await page.evaluate(() => { document.querySelector("#breakdown details.obs").open = true; }); await page.evaluate(() => document.querySelector("[data-obs]").click()); await settle();
   const names = await page.evaluate(() => window.__gw.counted());
   check(names.some(n => /^obs\/[a-z]+$/.test(n)) && !names.some(n => /zebedee/i.test(n)), "Show me on a restricted view is counted without the stand's name");
 

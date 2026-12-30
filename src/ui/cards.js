@@ -62,7 +62,7 @@ function cardHTML({id, items}){
 }
 /* Whether any stand in the ground is built in one of the Traditional styles. */
 function oldStyle(){
-  const lay = layoutOf(), cfgs = lay === "bowl" ? [S.bowl] : lay === "ring" ? ringOf().stands : SIDES.map(k => S.stands[k]).concat(lay === "hybrid" ? [S.bowl] : []);
+  const lay = layoutOf(), cfgs = lay === "bowl" ? [S.bowl] : SIDES.map(k => S.stands[k]).concat(lay === "hybrid" ? [S.bowl] : []);
   return cfgs.some(c => c.tiers.length && (STYLES[c.style] || {}).era === "Traditional");
 }
 /* Everything under the capacity on the Results tab: Views, Safety, then Unusual shapes. */

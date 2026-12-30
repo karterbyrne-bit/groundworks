@@ -194,7 +194,7 @@ function drawNames(ALL, STAND){
   if (nameHalf && twin){ const q = pt(midI, backAt(midI)); ALL.anchors.door = {x:q[0], half:Math.max(8, Math.min(20, lenTotal*.16))}; nameHalf = Math.max(nameHalf, ALL.anchors.door.half + 13); }
   if (STAND.vehOut && !DRY) vehicleWayOut(buf, STAND.vehOut, info, RRout, roofOn, profs, sty.under, cum); // and on out through the back of the stand
   // the stadium's name (naming rights) goes along the main stand's roof front, unless that stand has lettering of its own
-  const SP = sponsorsOf(), named = !fac.sign && SP.title && SP.onStand !== false && st.key === (lay === "bowl" ? "B" : lay === "ring" ? "R0" : "N");
+  const SP = sponsorsOf(), named = !fac.sign && SP.title && SP.onStand !== false && st.key === (lay === "bowl" ? "B" : "N");
   const HEn = homeEndOf(), homeNamed = !fac.sign && !named && HEn.name && (HEn.at === st.key || HEn.at === st.ck); // the home end's name, like the Kop's
   const signText = fac.sign || (named ? SP.title : homeNamed ? HEn.name : ""), signAts = signSpots(fac, named, homeNamed, look);
   for (const signAt of signAts) if (signText && !DRY){ // lettering on the outside wall, or along the roof front facing the play (or both, for the ground's name)

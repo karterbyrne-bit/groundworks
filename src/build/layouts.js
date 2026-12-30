@@ -112,27 +112,6 @@ function layoutBowl(ALL){
     {tab:"B", fix:{label:"Use one roof over the whole ground", run:() => { S.groundRoof = Object.assign({}, GROUND_ROOF, S.groundRoof, {on:true, cover:"closed", opening:0}); return true; }}});
 }
 
-/* A ring of separate stands. */
-function layoutRing(ALL){
-  const {set, standSet, ringGeo, total4} = ALL;
-  /* A ring of separate stands: each takes its share of the way round, with a gap either side of it. */
-  const ring = ringGeo(), n = ring.o.length, RG = ringOf(), list = RG.stands, gap = Math.max(0, RG.gap || 0);
-  const at = i => [ring.o[i][0] + set*ring.v[i][0], ring.o[i][1] + set*ring.v[i][1]], cum = [0];
-  for (let i=1;i<=n;i++){ const a = at(i-1), b = at(i % n); cum.push(cum[i-1] + Math.hypot(b[0]-a[0], b[1]-a[1])); }
-  const Lt = cum[n], tagAt = sArc => { const x = ((sArc % Lt) + Lt) % Lt; let i = 0; while (i < n - 1 && cum[i+1] <= x) i++;
-    const f = (x - cum[i])/Math.max(1e-9, cum[i+1] - cum[i]), t0 = ring.tag[i], t1 = i + 1 < n ? ring.tag[i+1] : total4; return t0 + (t1 - t0)*f; };
-  // the turn is measured from the middle of the main stand side, so 0 puts the first stand there
-  const mainMid = (() => { const minZ = Math.min(...ring.o.map((_, i) => at(i)[1])); let bi = 0, bx = Infinity;
-    for (let i=0;i<n;i++){ const p = at(i); if (p[1] <= minZ + 0.5 && Math.abs(p[0]) < bx){ bx = Math.abs(p[0]); bi = i; } } return cum[bi]; })();
-  const shares = list.map(r => Math.max(0.05, r.share || 1)), total = shares.reduce((a, b) => a + b, 0) || 1;
-  let s0 = mainMid + ((RG.turn || 0)/360)*Lt - shares[0]/total*Lt/2;
-  list.forEach((cfg, i) => {
-    const len = shares[i]/total*Lt, a = s0 + gap/2, b = s0 + len - gap/2; s0 += len;
-    if (!cfg.tiers.length || b - a < 2) return;
-    const geo = subGeo(ring, tagAt(a), tagAt(b), total4);
-    buildSliced(ALL, {name:cfg.name || `Stand ${i+1}`, key:"R" + i, cfg, set: standSet(cfg), tiersFor:() => cfg.tiers, tierRef:k => cfg.tiers[k], drawFrom:0, sel: tab === "R" + i, geo});
-  });
-}
 
 /* Four separate stands, and whatever fills their corners. */
 function layoutStands(ALL){
