@@ -13,7 +13,7 @@ const dev = process.argv.includes("--dev"); // unminified, easier to debug
 // The app's code, joined in this order into one shared scope: each file can use what the files before it define.
 const FILES = [
   "data.js", "core.js",
-  "build/basics.js", "build/atmosphere.js", "build/architecture.js", "build/fittings.js", "build/walls.js", "build/roofs-site.js", "build/ground-roof.js", "build/neighbourhood.js", "build/views.js", "build/leveller.js",
+  "build/basics.js", "build/atmosphere.js", "build/architecture.js", "build/fittings.js", "build/walls.js", "build/roofs-site.js", "build/trusses.js", "build/ground-roof.js", "build/neighbourhood.js", "build/views.js", "build/leveller.js",
   "build/setup.js", "build/gangways.js", "build/tiers.js", "build/stand-outside.js", "build/stand.js", "build/layouts.js", "build/totals.js", "build/finish.js", "build/stadium.js",
   "ui/cards.js", "ui/readout.js", "ui/camera.js", "ui/stand-editor.js", "ui/ground.js", "ui/saving.js", "ui/simple.js", "ui/welcome.js", "ui/analytics.js",
 ];

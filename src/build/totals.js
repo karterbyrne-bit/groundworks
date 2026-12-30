@@ -24,7 +24,7 @@ function addUp(ALL){
     issue(`The furthest fan${ALL.farRef ? " (back of the " + ALL.farRef.name.toLowerCase() + ")" : ""} is ${Math.round(ALL.far)} m from the ${farName}. The limit is ${L.maxView} m.`, "far", "view",
       {fix: farFixes[0], alts: farFixes.slice(1)});
   }
-  drawTrussRuns(outline, buf, bounds, ALL.outerTop); const sext = [Math.max(-bounds[0], bounds[1]), Math.max(-bounds[2], bounds[3])];
+  ALL.maxH = Math.max(ALL.maxH, drawTrusses(ALL)); const sext = [Math.max(-bounds[0], bounds[1]), Math.max(-bounds[2], bounds[3])];
   { const AC = accessOf(), need = wheelchairNeed(ALL.total); // enough wheelchair spaces for a ground this size
     if (AC.on && ALL.total > 500 && ALL.wheelchair < need) issue(`Wheelchair spaces: ${ALL.wheelchair}, but guidance asks for about ${need} at a ground holding ${fmt(ALL.total)}.`, "access:spaces", "rules",
       {fix:{label:"Add more wheelchair platforms", run:() => { const at0 = accessOf().at, sizes = [[2,9],[3,9],[4,9],[4,12],[6,12],[6,15],[8,12],[6,18],[8,15],[6,24],[10,15],[8,20],[8,24],[12,18],[12,24]];

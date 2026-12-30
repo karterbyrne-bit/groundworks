@@ -57,6 +57,7 @@ Groundworks has to stay quick on a phone, so its size is capped.
 | `src/build/walls.js` | The outside walls: façade looks, brick/concrete/metal/timber textures, lettering, windows |
 | `src/build/roofs-site.js` | Roof-edge floodlights, the surroundings (roads, rivers, houses), roof trusses and lamp heads, roof sheeting |
 | `src/build/ground-roof.js` | The one roof over the whole ground: its rafters, trusses and girders, and the famous roofs to start from |
+| `src/build/trusses.js` | The big trusses that carry a stand's own roof: the goalpost truss along its front edge, and the one along the top (on posts, on legs outside, or a great arch), all dead straight from above |
 | `src/build/neighbourhood.js` | The streets, terraced houses, car park, trees and bigger buildings round the ground (decoration only), and roads that snap to the plot's edge |
 | `src/build/views.js` | Obstructed views: which seats have pillars, overhangs, masts or screens in the way, and how badly, plus the amber/red colouring |
 | `src/build/leveller.js` | The tier leveller: an upper tier set to line up with the same tier of another stand |
