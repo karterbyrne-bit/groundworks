@@ -233,14 +233,16 @@ function addArchitecture(F, A, outline, outerTop, poly, standInfo, set, sext, bf
   }
   // raised plaza with steps
   if (A.plaza){
-    const outerD = P.map((p,i) => { let d = 14; if (poly){ const e = exitDist(poly, p, N[i], 0); d = Math.max(0, Math.min(d, e - 0.5)); } return d; });
+    const fx = F.W/2 + 2, fz = F.H/2 + 2, outerD = P.map((p,i) => { let d = 14; for (let s=0;s<=16;s++) if (Math.abs(p[0] + N[i][0]*s) < fx && Math.abs(p[1] + N[i][1]*s) < fz){ d = 0; break; } /* it stops short of the pitch */ if (poly){ const e = exitDist(poly, p, N[i], 0); d = Math.max(0, Math.min(d, e - 0.5)); } return d; });
     const ring = (d0f, y) => P.map((p,i) => [p[0] + N[i][0]*d0f(i), y, p[1] + N[i][1]*d0f(i)]);
-    const steps = 3, hP = 1.5;
+    for (let k=0;k<2*n;k++) for (const j of [1, n - 1]){ const i = j === 1 ? k%n : (2*n - k)%n; outerD[i] = Math.min(outerD[i], outerD[(i + j)%n] + 4); } // (narrowing to nothing, rather than cut off)
+    const steps = 3, hP = .45, on = i => outerD[i] > 0 || outerD[(i+1)%n] > 0;
     const topIn = ring(() => 0, hP), topOut = ring(i => Math.max(0, outerD[i] - steps*0.9), hP);
-    for (let i=0;i<n;i++){ const j = (i+1)%n; quad(bf("concrete"), topIn[i], topIn[j], topOut[j], topOut[i]); }
+    for (let i=0;i<n;i++) if (on(i)){ const j = (i+1)%n, a = edge[i], b = edge[j]; quad(bf("concrete"), topIn[i], topIn[j], topOut[j], topOut[i]);
+      if ((!A.skin || A.skin === "none") && a[3] < 30 && b[3] < 30) quad(bf("concrete"), [a[0], hP, a[2]], [b[0], hP, b[2]], topIn[j], topIn[i]); } // paved right up to the walls
     for (let s=0;s<steps;s++){ const y0 = hP*(1 - s/steps), y1 = hP*(1 - (s+1)/steps);
       const a = ring(i => Math.max(0, outerD[i] - (steps - s)*0.9), y0), b = ring(i => Math.max(0, outerD[i] - (steps - s - 1)*0.9), y1), a2 = ring(i => Math.max(0, outerD[i] - (steps - s)*0.9), y1);
-      for (let i=0;i<n;i++){ const j = (i+1)%n; quad(bf("riser"), a[i], a[j], a2[j], a2[i]); quad(bf("concrete"), a2[i], a2[j], b[j], b[i]); } }
+      for (let i=0;i<n;i++) if (on(i)){ const j = (i+1)%n; quad(bf("riser"), a[i], a[j], a2[j], a2[i]); quad(bf("concrete"), a2[i], a2[j], b[j], b[i]); } }
     for (let i=0;i<n;i+=Math.max(1, Math.round(n/40))){ const p = topOut[i]; if (outerD[i] > 5) post(bf("column"), p[0] - N[i][0]*1.2, p[2] - N[i][1]*1.2, hP, hP + 4.5, .2); }
     P.forEach((p,i) => { const q = [p[0] + N[i][0]*outerD[i], p[1] + N[i][1]*outerD[i]]; ext[0] = Math.max(ext[0], Math.abs(q[0])); ext[1] = Math.max(ext[1], Math.abs(q[1])); });
   }
@@ -283,7 +285,8 @@ function addArchitecture(F, A, outline, outerTop, poly, standInfo, set, sext, bf
      curves, joined to the stand by a glazed link. */
   if (A.towers){
     const hT = Math.max(24, H + 13), skin = A.skin && A.skin !== "none";
-    for (const sx of [-1, 1]){ const x = sx*Math.max(14, (F.W/2)*.35);
+    const door = anchors && anchors.door; // either side of the main entrance, if there is one
+    for (const sx of [-1, 1]){ const x = door ? door.x + sx*(door.half + 7) : sx*Math.max(14, (F.W/2)*.35);
       let i = -1; for (let k=0;k<n;k++) if (N[k][1] < -.3 && (i < 0 || Math.abs(P[k][0] - x) < Math.abs(P[i][0] - x))) i = k; if (i < 0) continue;
       const m = N[i], t = [-m[1], m[0]], c = [P[i][0] + m[0]*5.5, P[i][1] + m[1]*5.5], at = (u, d, y) => [c[0] + t[0]*u + m[0]*d, y, c[1] + t[1]*u + m[1]*d];
       if (poly && ![[-6,-6],[6,-6],[6,6],[-6,6]].every(([u, d]) => inPoly([at(u, d, 0)[0], at(u, d, 0)[2]], poly))) continue;

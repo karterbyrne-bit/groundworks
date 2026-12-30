@@ -362,7 +362,7 @@ function standJoinedAt(key, e){
    most of the wall's height, framed in steel with a floor every 4.5 m, wide steps up to its doors under a slim canopy in
    the club colour, the stadium's name in big letters above it (unless the stand has its own lettering), and a ticket office and a club shop as shopfronts in the wall
    either side. at(d, w, y): a point d out from the wall, w along it, y up; top: the wall's height; half: the atrium's half-width. */
-function mainEntrance(buf, at, wallKey, top, half, name, reach){
+function mainEntrance(buf, at, wallKey, top, half, name, reach, twin){
   /* reach(w, y0, y1): how far the wall's own columns, ramps and ledges stand out, up to w either side of the middle. Each
      part of the entrance is brought forward of them (by out), so nothing is left standing in front of it. */
   // (with the club's name over the doors, it returns half the width to keep clear for the name and the glass front)
@@ -382,7 +382,8 @@ function mainEntrance(buf, at, wallKey, top, half, name, reach){
   panel("gate", 1.3, -W*.4, W*.4, F, F + 3.4);                                                            // the doors
   box(club, 1.4, 5.5, -W*.7, W*.7, F + 4, F + 4.4); panel("soffit", 5.5, -W*.7, W*.7, F + 3.95, F + 4); // the canopy over them
   for (let k=0;k<2;k++) box("concrete", 0, 4 - k*1.6, -W*.8, W*.8, 0, F*(k + 1)/2);                      // wide steps up
-  const ahead = out; out = Math.max(out, reach(W*1.3, H + 1.2, H + 5.7) - 1.3); const named = name && sign(name, 1.5, -W*1.3, W*1.3, H + 1.2, H + 1.2 + Math.max(2.2, Math.min(4.5, top*.09)));             // the club's name above
+  const ahead = out; out = Math.max(out, reach(W*1.3, H + 1.2, H + 5.7) - 1.3); const named = name && sign(name, 1.5, -W*1.3, W*1.3, H + 1.2, H + 1.2 + Math.max(2.2, Math.min(5, top*.13)));             // the club's name above
+  if (twin) return Math.max(named || 0, W + .6); // (the entrance towers stand where the ticket office and shop would be)
   const beside = reach(W + 12.4, 0, 4.2); out = beside > .3 ? Math.max(beside, ahead) : 0;
   for (const sd of [-1, 1]){ const w0 = sd > 0 ? W + 2 : -W - 12, w1 = sd > 0 ? W + 12 : -W - 2; if (out) box(wallKey, 0, .05, w0 - .4, w1 + .4, 0, 4.2);         // ticket office and club shop, in the wall
     panel("window", .12, w0, w1, .3, 3); panel("frame", .16, w0, w1, 2.95, 3.1); panel(club, .14, w0, w1, 3.1, 4); sign(sd > 0 ? "CLUB SHOP" : "TICKETS", .2, w0 + .5, w1 - .5, 3.2, 3.9); }

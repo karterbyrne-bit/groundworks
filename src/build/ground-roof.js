@@ -10,8 +10,8 @@ function groundRoofStructure(R){
   const at = (i, f, y) => { const q = P(i, lerp(dIn[i], dOut[i], f)); return [q[0], y, q[1]]; };
   const every = step => { const out = []; let next = step/2; for (let i=0;i<n;i++) if (cum[i] >= next){ if (on(i)) out.push(i); next += step; } return out; };
   let top = 0;
-  const cornerSlices = () => [[1,1],[1,-1],[-1,1],[-1,-1]].map(([sx, sz]) => { let best = 0, bd = -2; // the slice pointing most nearly at each corner
-    for (let i=0;i<n;i++){ const p0 = P(i, dIn[i]), p1 = P(i, dOut[i]), dx = p1[0]-p0[0], dz = p1[1]-p0[1], l = Math.hypot(dx, dz) || 1, d = (dx*sx + dz*sz)/(l*Math.SQRT2); if (d > bd){ bd = d; best = i; } } return best; }).filter(on);
+  const cornerSlices = all => [[1,1],[1,-1],[-1,1],[-1,-1]].map(([sx, sz]) => { let best = 0, bd = -2; // the slice pointing most nearly at each corner
+    for (let i=0;i<n;i++){ const p0 = P(i, dIn[i]), p1 = P(i, dOut[i]), dx = p1[0]-p0[0], dz = p1[1]-p0[1], l = Math.hypot(dx, dz) || 1, d = (dx*sx + dz*sz)/(l*Math.SQRT2); if (d > bd){ bd = d; best = i; } } return best; }).filter(i => all || on(i));
   if (kind !== "none") for (const i of every(kind === "trusses" ? 6 : 8)){ const a = Y(i); // rafters under the sheeting
     for (let k=0;k<4;k++) bar(sb, at(i, k/4, a(k/4) - .25), at(i, (k+1)/4, a((k+1)/4) - .25), .22); }
   if (kind === "trusses") for (const i of every(12)){ const a = Y(i), K = 6, t = f => a(f) - .3, b = f => a(f) - 1.1 - 3.4*f; // deepest at the back, where it's held
@@ -20,14 +20,16 @@ function groundRoofStructure(R){
       bar(sb, at(i, f1, t(f1)), at(i, f1, b(f1)), .18); bar(sb, k % 2 ? at(i, f0, t(f0)) : at(i, f0, b(f0)), k % 2 ? at(i, f1, b(f1)) : at(i, f1, t(f1)), .16); }
     bar(sb, at(i, 0, t(0)), at(i, 0, b(0)), .18);
     const c = P(i, dOut[i] - .6); post(buf("column"), c[0], c[1], 0, b(1), .7); }
-  if (kind === "girders"){ // San Siro: a deep lattice girder right round the top of the roof, on great towers at the corners, with trusses reaching in from it
-    const gb = sb, lo = i => Y(i)(1) + .35, hi = i => Y(i)(1) + 8;
-    for (let i=0;i<n;i++){ const j = (i+1)%n; if (!on(i) || !on(j)) continue; const p = at(i, 1, 0), q = at(j, 1, 0), A = y => [p[0], y, p[2]], B = y => [q[0], y, q[2]];
-      bar(gb, A(lo(i)), B(lo(j)), .55); bar(gb, A(hi(i)), B(hi(j)), .55); bar(gb, A(lo(i)), A(hi(i)), .3); bar(gb, i % 2 ? A(lo(i)) : A(hi(i)), i % 2 ? B(hi(j)) : B(lo(j)), .26); }
-    for (const i of every(18)){ const a = Y(i), K = 6, t = f => a(f) + .35 + (hi(i) - a(1) - .35)*f; // down from the girder to the roof's inner edge
-      for (let k=0;k<K;k++){ const f0 = k/K, f1 = (k+1)/K; bar(gb, at(i, f0, t(f0)), at(i, f1, t(f1)), .4); bar(gb, at(i, f1, a(f1) + .35), at(i, f1, t(f1)), .2); } }
-    for (const i of cornerSlices()){ const q = P(i, Math.min(dOut[i] + 5, room(i) - 4)), yT = hi(i) + 2; post(buf("concrete"), q[0], q[1], 0, yT, 7); bar(gb, at(i, 1, hi(i)), [q[0], yT - 1, q[1]], .6); grow(q[0], q[1]); top = Math.max(top, yT); }
-    top = Math.max(top, ...Array.from({length:n}, (_, i) => on(i) ? hi(i) : 0)); }
+  if (kind === "girders"){ // San Siro: four deep box girders, dead straight, from one great corner tower to the next, with trusses reaching in from them
+    const D = 7.5, tw = cornerSlices(true).map(i => P(i, Math.min(dOut[i] + 5, room(i) - 4))), tops = [0, 0, 0, 0];
+    for (const [a, b] of [[0, 1], [1, 3], [3, 2], [2, 0]]){ const p = tw[a], q = tw[b], d = [q[0]-p[0], q[1]-p[1]], hits = [];
+      for (let i=0;i<n;i++){ const p0 = P(i, dIn[i]), p1 = P(i, dOut[i]), v = [p1[0]-p0[0], p1[1]-p0[1]], w = [p[0]-p0[0], p[1]-p0[1]], den = v[0]*d[1] - v[1]*d[0]; if (Math.abs(den) < 1e-6 || !on(i)) continue;
+        const f = (w[0]*d[1] - w[1]*d[0])/den, u = (w[0]*v[1] - w[1]*v[0])/den; if (f > .1 && f < 3 && u > 0 && u < 1) hits.push({i, f, u}); } // where the girder crosses over each slice of the roof
+      if (!hits.length || !hits.some(h => Math.abs(h.u - .5) < .2)) continue; // (nothing under it: that stand's left out)
+      const y = Math.max(...hits.map(h => Math.max(Y(h.i)(0), Y(h.i)(1)))) + .5; boxTruss(sb, p, q, y, D, 1.9); tops[a] = Math.max(tops[a], y + D); tops[b] = Math.max(tops[b], y + D);
+      let next = -1; for (const h of hits.sort((x, z) => x.u - z.u)){ const s = h.u*Math.hypot(d[0], d[1]); if (s < next) continue; next = s + 18; const Yi = Y(h.i), K = 6, t = k => at(h.i, h.f*k, lerp(Yi(0) + .35, y + D, k)); // down from the girder to the roof's inner edge
+        for (let k=0;k<K;k++){ const a1 = t(k/K), b1 = t((k+1)/K), g = Math.min(1, h.f*(k+1)/K), r = at(h.i, g, Yi(g) + .35); bar(sb, a1, b1, .4); if (h.f*(k+1)/K <= 1.02){ bar(sb, b1, r, .2); bar(sb, a1, r, .16); } } } }
+    tw.forEach((q, k) => { if (tops[k]){ post(buf("concrete"), q[0], q[1], 0, tops[k] + 1.5, 7); grow(q[0], q[1]); top = Math.max(top, tops[k] + 1.5); } }); }
   if (kind === "cornermasts"){ // Cardiff: four great masts just outside the corners, each holding the roof up on a fan of cables, with a backstay to the ground
     const cb = buf("cable"), k = Math.max(2, Math.round(n/14));
     for (const i of cornerSlices()){ const d = Math.min(dOut[i] + 8, room(i) - 2), q = P(i, d), mt = Y(i)(1) + 38, tip = [q[0], mt, q[1]];

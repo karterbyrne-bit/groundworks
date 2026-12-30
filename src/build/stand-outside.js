@@ -22,8 +22,8 @@ function drawRoof(ALL, STAND){
     const RR = info.map((x, i) => { if (!x || !roofCovers(rf, cum[i], lenTotal, closed)) return null; const outer = x.back + 1.5, inner = Math.min(outer - 2, x.front - rf.reach);
       const span = level ? spanRef : outer - inner, base = level ? levelBase : x.top + lift;
       if (gable){ const ridge = base + Math.tan(24*Math.PI/180)*span/2; return {inner, outer, y:f => f < .5 ? lerp(base, ridge, f*2) : lerp(ridge, base, (f-.5)*2), yIn:base, yOut:base}; }
-      const yIn = front != null ? front : base + tilt*span, amp = (rf.curve || 0)*span*0.2, rise = rf.support === "toptruss" || rf.topTruss ? trussRise(rf, closed, cum[i], lenTotal) : 0; // an arched truss lifts the roof's front edge with it
-      return {inner, outer, y:f => lerp(yIn, base, f) + amp*Math.sin(Math.PI*f), yIn, yOut:base, rise}; }); // (the arch rises over the roof; the roof hangs from it at its own height)
+      const yIn = front != null ? front : base + tilt*span, amp = (rf.curve || 0)*span*0.2;
+      return {inner, outer, y:f => lerp(yIn, base, f) + amp*Math.sin(Math.PI*f), yIn, yOut:base}; });
     RRout = RR;
     const nS = gable ? 2 : (rf.curve > 0.01 ? 6 : 1);
     const at = (a, f) => lerp(a.inner, a.outer, f);
@@ -45,7 +45,6 @@ function drawRoof(ALL, STAND){
       quad(buf("roofEdge"), V(i,a.inner,a.y(0)-1.6), V(j1,b.inner,b.y(0)-1.6), V(j1,b.inner+.7,b.y(0)-1.6), V(i,a.inner+.7,a.y(0)-1.6));
       STAND.clads.push([clad, clad.length, i]); quad(clad, V(i,a.outer,base(i,a.outer)), V(j1,b.outer,base(j1,b.outer)), V(j1,b.outer,b.y(1)), V(i,a.outer,a.y(1)));
       if (look === "plain" && a.y(1) > 14 && b.y(1) > 14 && sty.wall !== "glassClad"){ const y0 = a.y(1)*0.42, y1 = b.y(1)*0.42; quad(buf("band"), V(i,a.outer+.08,y0), V(j1,b.outer+.08,y1), V(j1,b.outer+.08,y1+2.4), V(i,a.outer+.08,y0+2.4)); }
-      if (rf.support === "truss" && !closed) latticeAlong(buf("steel"), i, j1, (k, off) => { const r = k === i ? a : b; return [V(k, r.inner + off, r.y(Math.max(0, off)/(r.outer - r.inner)))]; });
       roofQuads.push([pt(i,a.inner), pt(j1,b.inner), pt(j1,b.outer), pt(i,a.outer)]);
     }
     const ribAt = marks(12), colAt = marks(rf.colEvery || 14), mastAt = marks(32), rafterAt = !mkey.startsWith("roofConcrete") ? marks(7) : new Set(); if (!closed && rf.endScreens !== false) roofEndScreens(RR, info, V, buf, st.key);
@@ -53,21 +52,8 @@ function drawRoof(ALL, STAND){
       const f0 = Math.max(.02, edge), steps = Math.max(2, nS*2);
       for (let q=0;q<steps;q++){ const fa = lerp(f0, .98, q/steps), fb = lerp(f0, .98, (q+1)/steps), da = .35 + 1.7*fa, db = .35 + 1.7*fb;
         quad(buf("column"), V(i,at(a,fa),a.y(fa)-.3), V(i,at(a,fb),a.y(fb)-.3), V(i,at(a,fb),a.y(fb)-.3-db), V(i,at(a,fa),a.y(fa)-.3-da)); } }
-    /* A big steel girder along the top of the roof, the full length of the stand, like Old Trafford's: a box truss with
-       four chords, bracing zigzagging along its front and back faces and across its top, carried down to the ground at
-       the ends of an open stand. A roof support style of its own, or added to any roof on top of its usual support. */
-    if (rf.support === "toptruss" || rf.topTruss){
-      const sb = buf("steel"), fT = trussEndsOf(rf) === "arch" ? .04 : .38, D = 5.5, half = 1.7, live = []; for (let i=0;i<m;i++) if (RR[i]) live.push(i);
-      const CH = trussEndsOf(rf) === "arch" && !closed && live.length > 1 ? trussChord(pt(live[0], at(RR[live[0]], fT)), pt(live[live.length-1], at(RR[live[live.length-1]], fT)), cum[live[0]], cum[live[live.length-1]]) : null, P3 = (i, up, side) => { const a = RR[i], q = CH ? CH.at(cum[i], side*half) : pt(i, at(a, fT) + side*half); return [q[0], a.y(fT) + (a.rise || 0) + .3 + up, q[1]]; }; // (an arch rises over the roof, and is straight in plan)
-      for (let n=0;n<live.length;n++){ const i = live[n], j = live[n+1] != null ? live[n+1] : (closed ? live[0] : null); if (j == null || (!closed && j !== i + 1)) continue;
-        for (const sd of [-1, 1]){ bar(sb, P3(i, 0, sd), P3(j, 0, sd), .5); bar(sb, P3(i, D, sd), P3(j, D, sd), .5); // the four chords
-          bar(sb, n % 2 ? P3(i, 0, sd) : P3(i, D, sd), n % 2 ? P3(j, D, sd) : P3(j, 0, sd), .3); } // diagonals down each face
-        bar(sb, P3(i, 0, -1), P3(i, D, -1), .25); bar(sb, P3(i, 0, 1), P3(i, D, 1), .25); if (CH && n % 2 === 0){ const r = pt(i, at(RR[i], fT)), h = P3(i, 0, 0); if (Math.hypot(r[0] - h[0], r[1] - h[2], RR[i].y(fT) - h[1]) > 1.5) bar(buf("cable"), h, [r[0], RR[i].y(fT), r[1]], .08); } // verticals (and hangers from the arch down to the roof's edge)
-        bar(sb, P3(i, D, -1), P3(i, D, 1), .22); bar(sb, n % 2 ? P3(i, D, -1) : P3(i, D, 1), n % 2 ? P3(j, D, 1) : P3(j, D, -1), .18); bar(sb, P3(i, 0, -1), P3(i, 0, 1), .22); } // and across
-      if (!closed) for (const i of [live[0], live[live.length-1]]) if (i != null){ const s2 = 1, tg = CH ? CH.out(i === live[0]) : trussOut(k => pt(k, at(RR[k], fT)), live, i, tangent(i).map(c => c*(i === live[0] ? -1 : 1))), q = P3(i, D, 0), b0 = pt(i, at(RR[i], fT)); if (trussEndsOf(rf) === "legs") TRUSS_RUNS.push({b0, dir:[tg[0]*s2, tg[1]*s2], P:[P3(i, 0, -1), P3(i, D, -1), P3(i, 0, 1), P3(i, D, 1)]}); // straight on out (see drawTrussRuns)
-        else if (trussEndsOf(rf) === "arch") TRUSS_RUNS.push({b0, dir:[tg[0]*s2, tg[1]*s2], P:[P3(i, 0, -1), P3(i, D, -1), P3(i, 0, 1), P3(i, D, 1)], arch:Object.assign([P3(i, D/2, -1), P3(i, D/2, 1)], {run:Math.min(70, q[1]/.44)})}); else post(sb, b0[0] + tg[0]*s2*2.5, b0[1] + tg[1]*s2*2.5, 0, q[1] + .5, 1.8); } // end posts (or the arch's legs) carry it to the ground
-      STAND.topAll = Math.max(STAND.topAll, ...live.map(i => P3(i, D, 0)[1] + .5)); if (trussEndsOf(rf) === "arch" && !closed) roofDiagrid(sb, V, RR, cum); // Stadium Australia's criss-cross of steel over the sheets
-    }
+    if (rf.support === "truss") TRUSSES.push({RR, pt, v, closed, midI, kind:"front"});
+    if (rf.support === "toptruss" || rf.topTruss){ const kind = trussEndsOf(rf); TRUSSES.push({RR, pt, v, closed, midI, kind}); if (kind === "arch" && !closed) roofDiagrid(buf("steel"), V, RR, cum); } // (drawn at the end: see trusses.js)
     for (let i=0;i<m;i++){ const a = RR[i]; if (!a) continue;
       const peak = gable ? a.y(.5) : Math.max(a.y(0), a.y(1), a.y(.5));
       ALL.outerTop = Math.max(ALL.outerTop, a.y(0), a.y(1));
@@ -84,8 +70,7 @@ function drawRoof(ALL, STAND){
     }
     if (!closed){
       for (const i of [RR.findIndex(Boolean), RR.length - 1 - RR.slice().reverse().findIndex(Boolean)]){ const a = RR[i]; if (!a) continue;
-        if (gable) tri(clad, V(i,a.inner,a.y(0)), V(i,at(a,.5),a.y(.5)), V(i,a.outer,a.y(1)));
-        if (rf.support === "truss"){ const tg = tangent(i), s = i ? 1.6 : -1.6, q = pt(i, a.inner + .8); post(buf("steel"), q[0] + tg[0]*s, q[1] + tg[1]*s, 0, a.y(0) + 3.2, 1.6); viewPosts.push({x:q[0] + tg[0]*s, z:q[1] + tg[1]*s, r:.8, y0:0, y1:a.y(0) + 3.2, cause:"pillar"}); } }
+        if (gable) tri(clad, V(i,a.inner,a.y(0)), V(i,at(a,.5),a.y(.5)), V(i,a.outer,a.y(1))); }
       const leitchGable = fac.gable && sty.era === "Traditional" && RR[midI];
       if (gable && RR[midI] && !leitchGable){ // central pediment facing the play (the Leitch gable takes its place)
         const a = RR[midI], tg = tangent(midI), c = pt(midI, a.inner), hw = Math.min(14, lenTotal*0.18), apex = a.yIn + hw*0.55, cm = pt(midI, at(a,.5));
@@ -148,19 +133,21 @@ function deckTowers(ALL, STAND){
   }
 }
 
+const sliceOut = w => { const l = Math.hypot(w[0], w[1]) || 1; return [w[0]/l, w[1]/l]; };
 /* Stair towers, entrance gates and exits on the back wall. */
 function drawEntrances(ALL, STAND){
   const {buf, grow} = ALL;
-  const {st, closed, m, fac, pt, base, roofOn, endOpen, info, marks, tangent, wallKey} = STAND;
+  const {st, v, closed, m, fac, pt, base, roofOn, endOpen, info, marks, tangent, wallKey, cum, lenTotal, midI} = STAND;
   // façade extras: stair towers, entrance gates and window mullions on the back wall
   const backAt = i => info[i] ? info[i].back + (roofOn ? 1.5 : 0) : null; if (st.sel && !DRY) outlineStand(buf, m, info, pt, closed); // the stand being edited, picked out
   if (fac.towers){ const ts = closed ? [...marks(60)] : [0, m-1].filter(endOpen);
     for (const i of ts){ const b = backAt(i); if (b == null) continue; const tg = tangent(i), side = closed ? 0 : (i ? 4 : -4), q = pt(i, b + 3.5);
-      post(buf("tower"), q[0] + tg[0]*side, q[1] + tg[1]*side, 0, info[i].top, 6); grow(q[0], q[1]); } } // level with the back of the stand, so it doesn't poke up behind the fans
+      post(buf("tower"), q[0] + tg[0]*side, q[1] + tg[1]*side, 0, info[i].top, 6); grow(q[0], q[1]);
+      const n = sliceOut(v[i]), x = q[0] + tg[0]*side, z = q[1] + tg[1]*side; for (const d of closed ? [n] : [n, [tg[0]*Math.sign(side), tg[1]*Math.sign(side)]]) post(buf("glaze"), x + d[0]*2.3, z + d[1]*2.3, 1, info[i].top - 1.5, 2); post(buf("trim"), x, z, info[i].top - .6, info[i].top, 6.5); } } // a glazed bay up each outer face // level with the back of the stand, so it doesn't poke up behind the fans
   /* Entrances: turnstile blocks standing out from the back wall, each with a row of turnstile doors, an exit gate,
      a canopy and a band in the accent colour; plain gates in between. */
-  if (fac.gates){ const blocks = marks(36), band = fac.accent ? tint("trim", fac.accent) : "trim";
-    for (const i of marks(12)){ const b = backAt(i); if (b == null || base(i, b) > 0) continue; const tg = tangent(i); // (none where a road runs under)
+  if (fac.gates){ const blocks = marks(36), clear = i => fac.mainEntrance && !closed && Math.abs(cum[i] - cum[midI]) < Math.min(20, lenTotal*.16) + 19, band = fac.accent ? tint("trim", fac.accent) : "trim";
+    for (const i of marks(12)){ const b = backAt(i); if (b == null || base(i, b) > 0 || clear(i)) continue; const tg = tangent(i); // (none where a road runs under, or in the way of the main entrance)
       const at = (d, w, y) => { const q = pt(i, b + d); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; };
       const face = (key, d, w0, w1, y0, y1) => quad(buf(key), at(d,w0,y0), at(d,w1,y0), at(d,w1,y1), at(d,w0,y1));
       if (!blocks.has(i)){ face("gate", .08, -1.6, 1.6, 0, 3.4); continue; }
@@ -202,7 +189,9 @@ function drawNames(ALL, STAND){
   const {lay, buf} = ALL;
   const {st, v, closed, m, sty, fac, look, pt, base, nx, roofOn, cum, lenTotal, profs, info, tangent, wallKey, midI, rightAt, RRout, backAt, wallOpt, wAt, wallOut} = STAND;
   let nameAt = wAt[midI], nameHalf = 0; // the name on the outside wall, if there is one: how far along, and half its width (a clock there goes beside it)
-  if (fac.mainEntrance && info[midI] && !DRY && !(base(midI, backAt(midI)) > 0)) nameHalf = mainEntrance(buf, (d, w, y) => { const q = pt(midI, backAt(midI) + d), tg = tangent(midI); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; }, wallKey, roofOn && RRout && RRout[midI] ? RRout[midI].y(1) : info[midI].top, Math.min(20, lenTotal*.16), fac.sign || sponsorsOf().title || "", (w, y0, y1) => wallOut(wAt[midI], w, y0, y1)) || 0;
+  const twin = !!(S.arch && S.arch.towers) && !closed && sliceOut(v[midI])[1] < -.7; // the twin entrance towers go either side of it
+  if (fac.mainEntrance && info[midI] && !DRY && !(base(midI, backAt(midI)) > 0)) nameHalf = mainEntrance(buf, (d, w, y) => { const q = pt(midI, backAt(midI) + d), tg = tangent(midI); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; }, wallKey, roofOn && RRout && RRout[midI] ? RRout[midI].y(1) : info[midI].top, Math.min(20, lenTotal*.16), fac.sign || sponsorsOf().title || "", (w, y0, y1) => wallOut(wAt[midI], w, y0, y1), twin) || 0;
+  if (nameHalf && twin){ const q = pt(midI, backAt(midI)); ALL.anchors.door = {x:q[0], half:Math.max(8, Math.min(20, lenTotal*.16))}; nameHalf = Math.max(nameHalf, ALL.anchors.door.half + 13); }
   if (STAND.vehOut && !DRY) vehicleWayOut(buf, STAND.vehOut, info, RRout, roofOn, profs, sty.under, cum); // and on out through the back of the stand
   // the stadium's name (naming rights) goes along the main stand's roof front, unless that stand has lettering of its own
   const SP = sponsorsOf(), named = !fac.sign && SP.title && SP.onStand !== false && st.key === (lay === "bowl" ? "B" : lay === "ring" ? "R0" : "N");

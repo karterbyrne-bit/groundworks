@@ -30,7 +30,7 @@ function startBuild(ALL){
     sweepMats(); CLOCK_FACES.length = 0;
     group = new THREE.Group(); scene.add(group);
   }
-  const Bf = {}; const buf = k => (Bf[k] = Bf[k] || []); TRUSS_RUNS.length = 0;
+  const Bf = {}; const buf = k => (Bf[k] = Bf[k] || []); TRUSSES.length = 0;
   const issues = [], byType = {seated:0,exec:0,rail:0,bench:0,terrace:0}, parts = [], standInfo = {}, handles = [];
   /* Every check result has a category (geometry note, viewing issue, rule break), a key so a fix can test it worked, and an optional fix. */
   const issue = (text, key, cat, extra) => issues.push(Object.assign({text, key, cat}, extra || {}));
