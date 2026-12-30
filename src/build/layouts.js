@@ -19,6 +19,29 @@ function courtsideSeats(ALL){
   }
 }
 
+/* The smallest oval or circle (half-sizes A by B) that clears the back of the lower tier all the way round, made bigger or
+   smaller as asked. However small it's set, the whole outline stays clear of the front row (a tier above starts at least
+   1 m behind it, see profile), or its corners would be pushed out of the curve: held says when that stops it. */
+function clearOutline(F, OUT, ring, lows, set){
+  const over = (at, a, b) => Math.max(1, ...ring.o.map((o, i) => { const x = o[0] + at(i)*ring.v[i][0], z = o[1] + at(i)*ring.v[i][1]; return Math.hypot(x/a, z/b); }));
+  const lowB = Math.max(...lows), round = OUT.shape === "circle", a0 = round ? 1 : F.W/2 + lowB, b0 = round ? 1 : F.H/2 + lowB, k = over(i => lows[i], a0, b0);
+  const A = a0*k + (OUT.size || 0), B = b0*k + (OUT.size || 0), h = over(() => set + 1.05, A, B);
+  return {A:A*h, B:B*h, held:h > 1};
+}
+/* Would an oval fit? Its size, and how many rows of the lower tier it has room for in front of it at the corners (the
+   tightest spot), along the sides and at the ends; also how far its upper tiers would run past the plot. Shown under
+   Upper tiers whether or not an outline is in use (an oval is tried when it isn't). */
+function ovalFit(ALL, OUT, nLow){
+  const {F, set, lay, nc, ringGeo, lastBack, roomAt} = ALL, ring = ringGeo(), lows = ring.o.map((_, i) => lastBack(profile(bowlTiersAt(ring.tag[i], nc).slice(0, nLow), set)) || set), O = OUT.shape === "follow" ? {shape:"oval", size:0} : OUT, {A, B, held} = clearOutline(F, O, ring, lows, set);
+  const T = S.types[S.bowl.tiers[0].type].row, rows = {corner:Infinity, N:0, E:0}; let past = 0;
+  ring.o.forEach((o, i) => { const v = ring.v[i], d = ellipseHit(o, v, A, B); if (d == null) return;
+    const n = Math.max(0, Math.floor((d - set)/T + 1e-6)), s = Math.abs(v[0]) > Math.abs(v[1]) ? (v[0] > 0 ? "E" : "W") : v[1] > 0 ? "S" : "N";
+    rows.corner = Math.min(rows.corner, n); const k = s === "N" || s === "S" ? "N" : "E"; rows[k] = Math.max(rows[k], n);
+    const low = bowlTiersAt(ring.tag[i], nc), all = lay === "bowl" ? low : low.concat(S.stands[s].tiers);
+    past = Math.max(past, d + Math.max(0, (lastBack(profile(all, set)) || 0) - (lastBack(profile(all.slice(0, nLow), set)) || set)) - roomAt(o, v, set)); });
+  return {round:O.shape === "circle", tried:OUT.shape === "follow", W:2*A, H:2*B, held, rows, past};
+}
+
 /* The shape the stands follow: corners, upper tiers on their own outline, and how a bowl's sides join up. */
 function planLayout(ALL){
   const {F, lay, shape, set, radOf, shapes} = ALL;
@@ -48,14 +71,8 @@ function planLayout(ALL){
       const a0 = F.W/2 + Math.max(bk.E, bk.W), b0 = F.H/2 + Math.max(bk.N, bk.S);
       if (OUT.shape === "circle") A = B = Math.max(...pts.map(q => Math.hypot(q[0], q[1])));
       else { const k = Math.max(1, ...pts.map(q => Math.hypot(q[0]/a0, q[1]/b0))); A = a0*k; B = b0*k; }
-    } else { // the smallest outline that clears the back of the lower tier all the way round
-      const pts = ring0.o.map((o2, i) => [o2[0] + lows[i]*ring0.v[i][0], o2[1] + lows[i]*ring0.v[i][1]]);
-      if (OUT.shape === "circle") A = B = Math.max(...pts.map(q => Math.hypot(q[0], q[1])));
-      else { const a0 = F.W/2 + lowB, b0 = F.H/2 + lowB, k = Math.max(1, ...pts.map(q => Math.hypot(q[0]/a0, q[1]/b0))); A = a0*k; B = b0*k; }
-    }
-    A += OUT.size || 0; B += OUT.size || 0;
-    if (OUT.fit !== "fill"){ // however small it's set, the whole outline stays clear of the front row (a tier above starts at least 1 m behind it, see profile), or its corners would be pushed out of the curve
-      const k = Math.max(1, ...ring0.o.map((o2, i) => Math.hypot((o2[0] + (set + 1.05)*ring0.v[i][0])/A, (o2[1] + (set + 1.05)*ring0.v[i][1])/B))); A *= k; B *= k; }
+      A += OUT.size || 0; B += OUT.size || 0;
+    } else ({A, B} = clearOutline(F, OUT, ring0, lows, set));
     const hit = (o2, v2) => ellipseHit(o2, v2, A, B); let lev = null; if (OUT.fit !== "fill") bendAt = (o2, v2) => ovalBend(o2, v2, hit(o2, v2), A, B); // distance along a slice to the outline; for "low", see levelLow
     shapeT = (tiers, o2, v2) => {
       if (tiers.length <= nLow) return tiers;
@@ -77,6 +94,7 @@ function planLayout(ALL){
   const sideAt = geo => i => { const pc = bowlPiece(geo.tag[i], nc); return pc.corner ? null : pc.key; };
   const levelBySide = geo => S.bowl.varyRows ? i => bowlPiece(geo.tag[i], nc) : null; // only matters when the bowl's sides differ
   Object.assign(ALL, {nc, ringGeo, cornerCfg, shapeT, bendAt, lastBack, total4, runs, bowlGeos, sideAt, levelBySide});
+  if (!DRY && (lay === "bowl" || lay === "hybrid") && S.bowl.tiers.length && (OUT.shape === "follow" || OUT.fit !== "fill")) ALL.ovalFit = ovalFit(ALL, OUT, nLow);
 }
 
 /* One bowl, whole or in the stretches left when parts of it are taken out. */
