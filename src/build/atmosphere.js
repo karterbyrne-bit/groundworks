@@ -80,7 +80,7 @@ function standRecs(recs, at){
 function allocateAway(recs){
   for (const r of recs){ r.away = false; r.empty = false; r.home = false; }
   const HE = homeEndOf(); if (HE.at) for (const r of standRecs(recs, HE.at)) r.home = true; // the stand and its side of the bowl below
-  const A = awayOf(), out = {seats:0, gap:0, corners: isRing() ? [] : CORNERS.filter(c => standRecs(recs, c.key).length).map(c => c.key)}; if (!A.on) return out;
+  const A = awayOf(), out = {seats:0, gap:0, corners: CORNERS.filter(c => standRecs(recs, c.key).length).map(c => c.key)}; if (!A.on) return out;
   const list = standRecs(recs, A.at); if (!list.length) return out;
   const us = list.map(r => r.u), lo = Math.min(...us), hi = Math.max(...us), u0 = A.anchor === "left" ? lo : A.anchor === "right" ? hi : (lo + hi)/2;
   const total = recs.reduce((a, r) => a + (r.seats || 0), 0), want = A.count != null ? A.count : Math.min(3000, Math.round(total*0.1));

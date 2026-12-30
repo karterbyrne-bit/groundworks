@@ -1,8 +1,7 @@
 /* ================= stand editor ================= */
 const $ = id => document.getElementById(id);
-const ringIdx = () => /^R\d+$/.test(tab) ? +tab.slice(1) : -1;
-const cfgForTab = () => isRing() ? ringOf().stands[Math.max(0, ringIdx())] : isBowl() || (isHybrid() && tab === "B") ? S.bowl : (tab === "C" ? null : S.stands[tab]);
-const tabName = key => /^R\d+$/.test(key) ? ((ringOf().stands[+key.slice(1)] || {}).name || "Stand " + (+key.slice(1) + 1)) : key === "B" ? (isHybrid() ? "Lower bowl" : "Bowl") : SIDE_NAMES[key] || "Corners";
+const cfgForTab = () => isBowl() || (isHybrid() && tab === "B") ? S.bowl : (tab === "C" ? null : S.stands[tab]);
+const tabName = key => key === "B" ? (isHybrid() ? "Lower bowl" : "Bowl") : SIDE_NAMES[key] || "Corners";
 const tiersEditable = () => (!isBowl() && tab === "C") ? S.cornerCustom : cfgForTab().tiers;
 let clipboard = null;
 /* What stays a stand's own when another's settings are copied onto it: its distance from the pitch, length, corners and name. */
@@ -10,24 +9,16 @@ const OWN_PLACE = ["dist","run0","run1","wrap0","wrap1","name","share"], without
 /* A stand's tiers when it's built on a lower bowl: the bowl stands in for the lowest tier, but a stand with only one keeps it. */
 const overBowl = tiers => tiers.length > 1 ? tiers.slice(1) : tiers;
 function fixTab(){
-  if (isRing()){ if (!ringOf().stands.length) S.ring.stands.push(ringStand(0)); if (ringIdx() < 0 || ringIdx() >= S.ring.stands.length) tab = "R0"; return; }
-  if (/^R\d+$/.test(tab)) tab = "N";
   if (isBowl()) tab = "B";
   else if (tab === "B" && !isHybrid()) tab = "N";
 }
 const nTiers = n => n + (n === 1 ? " tier" : " tiers");
 function renderTabs(){
   const el = $("tabs");
-  $("ringBox").hidden = !isRing(); $("pickHead").hidden = isBowl(); // (one bowl: nothing to pick)
+  $("pickHead").hidden = isBowl(); // (one bowl: nothing to pick)
   if (isBowl()){ el.hidden = true; return; }
   el.hidden = false;
   const items = [];
-  if (isRing()){ const RG = ringOf();
-    if (!$("ringBox").contains(document.activeElement)) $("ringBox").innerHTML = `<div class="row"><label>Stands round the ground</label><span class="num"><button class="mini" data-ring="-" aria-label="One fewer stand">−</button> <b>${RG.stands.length}</b> <button class="mini" data-ring="+" aria-label="One more stand">+</button></span></div>
-      <div class="row"><label for="ringGap">Gap between stands</label><output>${RG.gap} m</output><input type="range" id="ringGap" data-rg="gap" min="0" max="40" step="1" value="${RG.gap}"></div>
-      <div class="row"><label for="ringTurn">Turn the ring</label><output>${RG.turn}°</output><input type="range" id="ringTurn" data-rg="turn" min="0" max="359" step="1" value="${RG.turn}"></div>`;
-    el.innerHTML = RG.stands.map((r, i) => `<button role="tab" aria-selected="${tab === "R" + i}" data-tab="R${i}">${esc(r.name || "Stand " + (i+1))}<span class="n">${r.tiers.length ? nTiers(r.tiers.length) : "gap"}</span></button>`).join("");
-    return; }
   if (isHybrid()) items.push(["B","Lower bowl", nTiers(S.bowl.tiers.length)]);
   SIDES.forEach(s => items.push([s, SIDE_NAMES[s], S.stands[s].tiers.length ? nTiers(S.stands[s].tiers.length) : "none"]));
   items.push(["C","Corners", CORNERS.filter(c => { const P = cornerPlan(c); return P.wa || P.wb || P.ra > 0 || P.rb > 0 || P.stand; }).length + "/4"]);
@@ -81,7 +72,7 @@ function tierBlocks(arr, above, base, bySide, ends){
       ${bySide ? "" : `<div class="row"><label>Type</label><select data-p="${pre}type" aria-label="Seating type">${Object.entries(TYPES).map(([v,o]) => `<option value="${v}"${v===tr.type?" selected":""}>${o.label}</option>`).join("")}</select></div>`}
       ${bySide ? sideRowsBox(tr, pre) : pair(isT ? "Steps" : "Rows", pre + "rows", tr.rows, 1, 90, 1, "", `${depth.toFixed(1)} m deep`)}
       ${tab === "B" && !base ? pair("Slopes down towards the corners", pre + "taper", Math.round((tr.taper || 0)*100), 0, 80, 5, "%", "Like the Emirates' upper tier: deepest at the middle of each side, with fewer rows towards the corners.")
-        : !base && !bySide && (SIDES.includes(tab) || /^R\d/.test(tab)) ? (() => { const sh = tr.taper > 0 ? "curve" : tr.rowsEnd != null && tr.rowsEnd !== tr.rows ? "wedge" : "even";
+        : !base && !bySide && (SIDES.includes(tab)) ? (() => { const sh = tr.taper > 0 ? "curve" : tr.rowsEnd != null && tr.rowsEnd !== tr.rows ? "wedge" : "even";
           return pick("Along the stand", pre + "shape", sh, TIER_SHAPES) + (sh === "curve" ? pair("Rows left at each end", pre + "endRows", Math.round(tr.rows*(1 - tr.taper)), 0, tr.rows, 1, "", "Like the upper tiers at the Emirates, Benfica or the Vélodrome. The roof and the back of the stand sweep down with it.")
             : sh === "wedge" ? pair("Rows at the right-hand end", pre + "rowsEnd", tr.rowsEnd, 1, 90, 1, "", "Seen from the pitch.") : ""); })() : ""}
       <div class="row"><label class="toggle"><input type="checkbox" data-p="${pre}auto"${tr.auto ? " checked" : ""}> Auto steepness</label><output id="o-rk-${k}"></output>
@@ -258,9 +249,6 @@ function renderEditor(){
         <p class="hint">${above ? "How far round into each corner this stand's tiers carry on over the bowl." : "How far this stand runs past the pitch, or wraps round into the corner, at each end. Two stands that wrap in meet up."}</p>
         ${[0, 1].map(e => endControls(cfg, tab, e)).join("")}
         ${above ? check("Square off the ends (rows run straight to an open end rather than fanning out; where it meets another stand it still curves round to join it)", "squareEnds", !!cfg.squareEnds) : ""}</div></details>` : ""}
-      ${isRing() ? `<details class="sub" open><summary>Place in the ring</summary><div class="inner">
-        <div class="row"><label for="ringName">Name</label><input type="text" id="ringName" data-p="name" maxlength="30" value="${esc(cfg.name || "")}" aria-label="Stand name"></div>
-        ${pair("Share of the way round", "share", cfg.share || 1, 0.2, 4, 0.1, "×", "Bigger stands take more of the ring; take all its tiers away to leave a gap.")}</div></details>` : ""}
       ${above ? `<p class="hint">These tiers sit on top of the lower bowl and follow its shape. Remove them all to leave just the bowl here, with or without a roof.${bowlGone(tab) ? " The lower bowl is left out on this side, so they start at ground level." : ""}</p>` : ""}
       ${bowl || ring ? bowlShapeBlock() : ""}
       ${tierBlocks(cfg.tiers, above, "", (bowl || ring) && S.bowl.varyRows, !bowl && !ring)}
@@ -286,7 +274,7 @@ function renderEditor(){
 }
 /* Seats, Roof and Outside share this one editor: each tab shows its own part of it (data-also: other tabs it shows on too). */
 function sortEditor(){
-  const at = STAND_PANES.includes(pane) ? pane : "seats"; $("ringBox").classList.toggle("off", at !== "seats");
+  const at = STAND_PANES.includes(pane) ? pane : "seats";
   for (const el of $("editor").children) el.classList.toggle("off", !(el.dataset.also || "").includes(at) && at !== (el.matches("details.roof, .roofside") ? "roof" : el.matches("details.walls, .outside") ? "outside" : "seats"));
 }
 function renderSummary(){
@@ -341,12 +329,6 @@ function setPath(obj, path, val){
   o[last] = val;
 }
 $("editor").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.more){ if (d.open) openMore.add(d.dataset.more); else openMore.delete(d.dataset.more); } }, true);
-$("ringBox").addEventListener("click", e => { const b = e.target.closest("[data-ring]"); if (!b) return; const RG = ringOf();
-  if (b.dataset.ring === "+"){ if (RG.stands.length >= 16) return flash("<b>Sixteen stands is the most a ring can have.</b>"); RG.stands.push(ringStand(RG.stands.length)); tab = "R" + (RG.stands.length - 1); }
-  else { if (RG.stands.length <= 1) return; RG.stands.pop(); if (ringIdx() >= RG.stands.length) tab = "R" + (RG.stands.length - 1); }
-  $("ringBox").innerHTML = ""; renderEditor(); changed(); });
-$("ringBox").addEventListener("input", e => { const el = e.target; if (!el.dataset.rg) return; ringOf()[el.dataset.rg] = +el.value;
-  el.parentElement.querySelector("output").textContent = el.value + (el.dataset.rg === "turn" ? "°" : " m"); changed(false, true); });
 $("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; selectTab(b.dataset.tab, false); });
 $("editor").addEventListener("input", e => {
   const el = e.target, p = el.dataset.p;

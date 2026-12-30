@@ -81,12 +81,11 @@ function safeState(st){
    drawn. (Unknown wall looks, materials and the like already fall back by themselves.) */
 function realChoices(st){
   const fix = (o, k, opts, usual) => { if (o && typeof o === "object" && o[k] != null && !opts.includes(o[k])) o[k] = usual; }, shapes = ["curved", "angled", "square"];
-  fix(st, "layout", ["stands", "bowl", "hybrid", "ring"], BASE.layout); fix(st, "cornerShape", shapes, BASE.cornerShape);
+  fix(st, "layout", ["stands", "bowl", "hybrid"], BASE.layout); fix(st, "cornerShape", shapes, BASE.cornerShape);
   for (const k in st.corners || {}) fix(st.corners[k], "shape", ["", ...shapes], "");
   fix(st.outer, "shape", ["follow", "oval", "circle"], "follow"); fix(st.outer, "fit", ["ring", "fill", "low"], "ring");
   fix(st.groundRoof, "shape", Object.keys(GROUND_ROOF_SHAPES), "follow"); fix(st.groundRoof, "support", Object.keys(GROUND_ROOF_SUPPORTS), "columns"); fix(st.custom, "kind", Object.keys(KINDS), "plain");
-  const rs = st.ring && st.ring.stands; if (Array.isArray(rs) && rs.length > 16) rs.length = 16; // (the most the app allows)
-  for (const c of [st.bowl, ...Object.values(st.stands), ...(Array.isArray(rs) ? rs : [])]){ fix(c, "style", Object.keys(STYLES), "modern");
+  for (const c of [st.bowl, ...Object.values(st.stands)]){ fix(c, "style", Object.keys(STYLES), "modern");
     if (c) fix(c.roof, "shape", Object.keys(ROOF_SHAPES), "none"); }
 }
 /* A shared link can arrive damaged: cut off when it was pasted, or edited by hand. Before opening one, fill in
@@ -101,7 +100,6 @@ function soundState(st){
   const trial = x => { try { const r = statsOf(x); return !!r && num(r.total) && num(r.maxH); } catch(e) { return false; } };
   if (!trial(st)){ for (const k in BASE) if (st[k] === undefined) st[k] = clone(BASE[k]); } // an older design missing something newer
   if (!standOk(st.bowl) || !SIDES.every(k => standOk(st.stands[k]))) return false;
-  if (!st.ring || !Array.isArray(st.ring.stands) || !st.ring.stands.every(standOk)) return false;
   if (st.cornerCustom != null && !tiersOk(st.cornerCustom)) return false;
   if (!st.corners || typeof st.corners !== "object") return false;
   for (const k in BASE.types) if (!st.types[k] || !num(st.types[k].row)) return false;

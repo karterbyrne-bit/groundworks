@@ -66,7 +66,7 @@ Groundworks has to stay quick on a phone, so its size is capped.
 | `src/build/tiers.js` | One tier of a stand: its checks, its rows, gangways and exits, and the tunnel, dugouts and platforms cut into it |
 | `src/build/stand-outside.js` | The outside of a stand: its own roof, towers, entrances, walls and names |
 | `src/build/stand.js` | One stand, bowl or corner: the order it's built in, and working out its tiers before anything is drawn |
-| `src/build/layouts.js` | Lays out the whole ground: a bowl, a ring, four stands or a mix, and the one roof over it all |
+| `src/build/layouts.js` | Lays out the whole ground: a bowl, four stands or a mix, and the one roof over it all |
 | `src/build/totals.js` | Adds up capacity, cover and views, and makes the checks on the ground as a whole |
 | `src/build/finish.js` | The last stages of `build()`: turns it all into 3D, with the floor, crowd, surroundings and lights |
 | `src/build/stadium.js` | `build()`: the list of stages, in order, plus the one-tap fix search |

@@ -118,7 +118,7 @@ $("plotAdd").addEventListener("click", () => { // a new corner halfway along the
 $("seatColour").addEventListener("input", e => { S.seat = e.target.value; setSeatColours(); changed(false, true); });
 function bindRadio(name, fn){ document.querySelectorAll(`input[name=${name}]`).forEach(r => r.addEventListener("change", () => fn(r.value))); }
 bindRadio("sport", v => { S.sport = v; S.setback = v === "custom" ? (KINDS[S.custom.kind] || KINDS.plain).set : SPORTS[v].set; S.plot.pts = null; S.plot.on = false; renderEditor(); changed(true); });
-bindRadio("layout", v => { S.layout = v; if (v === "hybrid") tab = "B"; if (v === "ring") tab = "R0"; renderEditor(); changed(true); });
+bindRadio("layout", v => { S.layout = v; if (v === "hybrid") tab = "B"; renderEditor(); changed(true); });
 bindRadio("cshape", v => { S.cornerShape = v; changed(); });
 const bindRange = (id, fn, cam) => $(id).addEventListener("input", e => { fn(+e.target.value); changed(cam, true); });
 bindRange("setback", v => S.setback = v);
@@ -165,8 +165,7 @@ $("fieldShape").innerHTML = Object.entries(FIELD_SHAPES).map(([k, v]) => `<optio
 $("fieldShape").addEventListener("change", e => { S.fieldShape = Object.assign(fieldShapeOf(), {shape:e.target.value}); changed(true); });
 bindRange("fieldMargin", v => { S.fieldShape = Object.assign(fieldShapeOf(), {margin:v}); }, true);
 /* Tunnel and dugouts: which stands they can go in, and their settings. */
-const tdSides = () => isRing() ? ringOf().stands.map((r, i) => ["R" + i, r.name || "Stand " + (i+1)]).filter((x, i) => ringOf().stands[i].tiers.length)
-  : SIDES.filter(k => isBowl() || isHybrid() || S.stands[k].tiers.length).map(k => [k, SIDE_NAMES[k].toLowerCase()]);
+const tdSides = () => SIDES.filter(k => isBowl() || isHybrid() || S.stands[k].tiers.length).map(k => [k, SIDE_NAMES[k].toLowerCase()]);
 /* The stand something goes in: the one it was set to or, if this ground hasn't got that one, the first that it has (as the menu shows). */
 const standFor = at => { const have = tdSides(); return have.length && !have.some(([k]) => k === at) ? have[0][0] : at; };
 const tnSet = (k, v) => { S.tunnel = Object.assign(tunnelOf(), {[k]: v}); }, dgSet = (k, v) => { S.dugouts = Object.assign(dugoutsOf(), {[k]: v}); };
@@ -227,8 +226,7 @@ $("nightBtn").addEventListener("click", () => { S.night = !S.night; changed(); }
 $("seatPattern").addEventListener("change", e => { S.seatPattern = e.target.value; changed(); });
 $("seat2").addEventListener("input", e => { S.seat2 = e.target.value; setSeatColours(); save(true); });
 /* Lettering in the seats: on the stand facing the main camera by default, in the second seat colour. */
-const seatTextStands = () => isRing() ? ringOf().stands.map((r, i) => ["R" + i, r.name || "Stand " + (i+1)]).filter((x, i) => ringOf().stands[i].tiers.length)
-  : isBowl() ? [["B", "Bowl (main side)"]] : (isHybrid() ? [["B", "Lower bowl (main side)"]] : []).concat(SIDES.filter(k => S.stands[k].tiers.length).map(k => [k, SIDE_NAMES[k]]));
+const seatTextStands = () => isBowl() ? [["B", "Bowl (main side)"]] : (isHybrid() ? [["B", "Lower bowl (main side)"]] : []).concat(SIDES.filter(k => S.stands[k].tiers.length).map(k => [k, SIDE_NAMES[k]]));
 const seatTextOf = () => (S.seatText = Object.assign({text:"", at:""}, S.seatText || {}));
 $("seatText").addEventListener("input", e => { const T = seatTextOf(); T.text = cleanName(e.target.value).toUpperCase();
   const opts = seatTextStands(); if (!opts.some(o => o[0] === T.at) && opts.length) T.at = opts[0][0]; changed(false, true); });

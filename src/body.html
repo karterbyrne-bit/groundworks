@@ -75,7 +75,7 @@
       <div id="fieldShapeBox">
         <div class="row"><label for="fieldShape">Field shape</label><select id="fieldShape" aria-label="Field shape"></select></div>
         <div class="row" id="fieldMarginRow"><label for="fieldMargin">Grass beyond the pitch corners</label><output id="o-fieldMargin"></output><input type="range" id="fieldMargin" min="0" max="30" step="0.5"></div>
-        <p class="hint" id="fieldShapeHint" hidden>The pitch keeps its size and markings; the field round it, and the stands, follow the new shape. A bowl or a ring of stands (under Layout) follows it best.</p>
+        <p class="hint" id="fieldShapeHint" hidden>The pitch keeps its size and markings; the field round it, and the stands, follow the new shape. A bowl (under Layout) follows it best.</p>
       </div>
       <div id="customFloor" class="group">
         <div class="seg grid" id="kinds" role="group" aria-label="Arena floor"></div>
@@ -89,7 +89,6 @@
         <input type="radio" name="layout" id="ly-stands" value="stands"><label for="ly-stands">Separate stands</label>
         <input type="radio" name="layout" id="ly-bowl" value="bowl"><label for="ly-bowl">Bowl</label>
         <input type="radio" name="layout" id="ly-hybrid" value="hybrid"><label for="ly-hybrid">Bowl + stands</label>
-        <input type="radio" name="layout" id="ly-ring" value="ring"><label for="ly-ring">Ring of stands</label>
       </div>
       <p class="hint" id="layoutNote"></p>
       <div class="seg" role="radiogroup" aria-label="Corner shape">
@@ -173,7 +172,6 @@
 
     <section class="group" id="standsGroup" data-pane="seats roof outside">
       <h2 id="pickHead">Pick a stand</h2>
-      <div class="ringbox" id="ringBox" hidden></div>
       <div class="tabs" id="tabs" role="tablist" aria-label="Stand to edit"></div>
       <div class="editor" id="editor"></div>
     </section>

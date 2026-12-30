@@ -13,7 +13,7 @@ function startBuild(ALL){
   const hard = hardStop(), set = Math.max(S.setback, floorNeed, hard);
   const standSet = cfg => Math.max(floorNeed, hard, cfg && cfg.dist != null ? cfg.dist : S.setback);
   const radius = F.pitch ? F.r : (F.custom || F.noStands) ? (F.r > 0 ? F.r : S.corner) : S.corner; // a shaped field sets its own curve
-  const own = k => (F.pitch || lay === "bowl" || lay === "ring" ? null : S.corners[k]) || {}, shapeOf = k => own(k).shape || shape, radOf = k => F.pitch || ((F.custom || F.noStands) && F.r > 0) || !(own(k).r >= 0) ? radius : own(k).r, shapes = GROUP_KEY.map(shapeOf); // each corner can have its own shape and curve, or follow the rest (always, in a layout with no Corners tab to set them in)
+  const own = k => (F.pitch || lay === "bowl" ? null : S.corners[k]) || {}, shapeOf = k => own(k).shape || shape, radOf = k => F.pitch || ((F.custom || F.noStands) && F.r > 0) || !(own(k).r >= 0) ? radius : own(k).r, shapes = GROUP_KEY.map(shapeOf); // each corner can have its own shape and curve, or follow the rest (always, in a layout with no Corners tab to set them in)
   const poly = S.plot.on && S.plot.pts ? S.plot.pts : null;
   const site = (Array.isArray(S.site) ? S.site : []).filter(f => SITE_KINDS[f.kind] && f.length > 0 && f.width > 0);
   /* Stands keep a metre clear of roads, water and buildings, except a road a stand is built over (like Villa Park's
@@ -63,7 +63,6 @@ function checkRules(ALL){
   const used = new Set();
   const addUsed = arr => arr.forEach(x => used.add(x.type));
   if (lay !== "stands"){ addUsed(S.bowl.tiers); if (S.bowl.varyRows) for (const s2 of SIDES) if (!bowlGone(s2)) addUsed(bowlSideTiers(s2)); }
-  if (lay === "ring") ringOf().stands.forEach(r => addUsed(r.tiers));
   else if (lay !== "bowl"){ SIDES.forEach(s => addUsed(S.stands[s].tiers)); if (CORNERS.some(c => cornerPlan(c).stand)) addUsed(S.cornerCustom); }
   if (floorRows) used.add("seated");
   const typeBad = {};

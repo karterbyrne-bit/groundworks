@@ -180,11 +180,6 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const mk = (style, tiers, roof) => ({style, tiers: tiers || STYLES[style].tiers(), roof: Object.assign(STYLES[style].roof(), roof || {}), dist:null, run0:0, run1:0, wrap0:0, wrap1:0, facade:Object.assign({}, STYLES[style].facade)});
 const corner = (mode, tiers, roof) => ({mode, tiers: tiers || "all", roof: roof !== false});
 const allCorners = (mode, tiers) => ({NE:corner(mode,tiers), SE:corner(mode,tiers), SW:corner(mode,tiers), NW:corner(mode,tiers)});
-/* A ring of separate stands round the ground: each has its own design, a name, and a share
-   of the way round; gap is the space left between neighbours and turn swings the whole ring round (degrees). */
-const mkR = (name, style, tiers, roof, share) => Object.assign(mk(style, tiers, roof), {name, share: share || 1});
-const RING_NAMES = ["Pavilion","Grand Stand","East Stand","Nursery End","Members’ Stand","West Stand","Family Stand","Media Centre","Mound Stand","Tavern Stand","North Stand","South Stand"];
-const ringStand = i => mkR(RING_NAMES[i % RING_NAMES.length], i === 0 ? "pavilion" : "regular", i === 0 ? null : [t("seated", 14, 22)]);
 const BASE = {
   version:6, sport:"football", custom:{kind:"plain",W:100,H:64,r:0,surface:"grass",floor:0}, layout:"stands", cornerShape:"curved", setback:8, corner:14,
   bowl:mk("modern",[t("seated",26,20),t("exec",4,22,true,{over:2,gap:3.6}),t("seated",14,28,true,{over:3})]),
@@ -198,7 +193,7 @@ const BASE = {
   crowd:true, night:false, seeThrough:false, keepClose:true, roofAlign:false,
   arch:{skin:"none", skinShape:"round", arch:false, ramps:false, towers:false, plaza:false, pylons:false}, seatPattern:"solid", seat2:"#f2f2f2", focusIn:null,
   outer:{shape:"follow", fit:"ring", size:0}, groundRoof:Object.assign({}, GROUND_ROOF),
-  ring:{turn:0, gap:6, stands:[0,1,2,3,4,5].map(ringStand)}, runoff:3
+  runoff:3
 };
 const Pz = o => Object.assign(clone(BASE), o);
 const fac = (cfg, f) => Object.assign(cfg, {facade:Object.assign({}, cfg.facade, f)}); // a stand with its own walls
@@ -332,16 +327,19 @@ function migrate(old){
    wrapping halfway in to meet; stands that met in a corner of a bowl meet where they did; a corner with its own tiers
    keeps them as a corner stand; extra length beside an open corner becomes the stand running on past the pitch. */
 /* Cricket, baseball, tennis and the bullring were taken out in October 2026: a saved design or link using one opens as
-   football, with a note saying so. */
+   football, with a note saying so. The ring of separate stands went at the end of December 2026: a design laid out that way
+   opens as a bowl, made like the first stand it had. */
 let swappedSport = null;
 function dropRemovedSports(s){
   if (!s || typeof s !== "object") return s;
   const gone = {cricket:"cricket", baseball:"baseball"}[s.sport] || (s.sport === "custom" && s.custom && {tennis:"tennis", bullring:"a bullring"}[s.custom.kind]);
   if (gone){ s.sport = "football"; s.custom = clone(BASE.custom); swappedSport = gone; }
-  delete s.cricket; delete s.ballpark; delete s.convert; return s; // (convertible grounds were taken out in November 2026: a design that had one opens set up for its own sport)
+  if (s.layout === "ring"){ const r = [].concat((s.ring || {}).stands || []).find(c => c && c.roof && c.tiers && c.tiers.length); s.layout = "bowl"; swappedSport = swappedSport || "ring";
+    if (r){ if (r.roof.shape === "gable") r.roof.shape = "slope"; delete r.name; delete r.share; s.bowl = Object.assign(r, {dist:null}); } }
+  delete s.ring; delete s.cricket; delete s.ballpark; delete s.convert; return s; // (convertible grounds were taken out in November 2026: a design that had one opens set up for its own sport)
 }
 const noteSwappedSport = () => { if (!swappedSport) return;
-  toast(swappedSport === "tennis" ? "<b>Converting to tennis is switched off.</b> Stadio no longer has tennis." : `<b>Switched to football.</b> This design used ${swappedSport}, which Stadio no longer has.`); swappedSport = null; };
+  toast(swappedSport === "ring" ? "<b>Switched to a bowl.</b> This design used a ring of stands, which Stadio no longer has." : swappedSport === "tennis" ? "<b>Converting to tennis is switched off.</b> Stadio no longer has tennis." : `<b>Switched to football.</b> This design used ${swappedSport}, which Stadio no longer has.`); swappedSport = null; };
 /* The biggest a size can be, whatever a design says (one typed in before the boxes had limits, or a damaged or hand-made
    link): far past anything you'd build, but short of what would leave the app grinding away for good. Changes nothing in an
    ordinary design. The rest of a design's numbers stop at 1,000 either way (seat and gangway sizes, angles and so on are far

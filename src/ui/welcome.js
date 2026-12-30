@@ -94,11 +94,10 @@ document.addEventListener("keydown", e => {
 function syncUI(){
   const F = field(), lay = layoutOf();
   document.querySelector(`input[name=sport][value=${S.sport}]`).checked = true;
-  $("ly-stands").disabled = !!F.noStands; $("ly-bowl").disabled = false; $("ly-hybrid").disabled = false; $("ly-ring").disabled = false;
+  $("ly-stands").disabled = !!F.noStands; $("ly-bowl").disabled = false; $("ly-hybrid").disabled = false;
   document.querySelector(`input[name=layout][value=${lay}]`).checked = true;
   document.querySelector(`input[name=cshape][value=${S.cornerShape || "curved"}]`).checked = true;
   $("layoutNote").textContent = lay === "hybrid" ? "A continuous lower bowl, with each side free to have its own tiers and roof above it."
-    : lay === "ring" ? "Any number of separate stands round the ground, each its own design. Set how many under Seats."
     : lay === "bowl" ? "One continuous bowl. Under Seats you can leave out a side, for a horseshoe, or give each side its own depth." : "Four separate stands, joined by corners if you want them.";
   $("sportNote").textContent = F.note;
   $("customFloor").hidden = $("floorExact").hidden = !F.custom;
@@ -116,7 +115,7 @@ function syncUI(){
   so("setback", S.setback, S.setback + " m" + (effSet > S.setback + 0.01 ? ` (${+effSet.toFixed(1)} m to fit floor seats)` : ""));
   so("corner", S.corner, S.corner + " m");
   const OU = Object.assign({shape:"follow", fit:"ring", size:0}, S.outer || {}), upper = lay === "bowl" ? S.bowl.tiers.length > 1 : SIDES.some(s => S.stands[s].tiers.length);
-  $("outerBox").hidden = lay === "stands" || lay === "ring";
+  $("outerBox").hidden = lay === "stands";
   document.querySelector(`input[name=outerShape][value=${OU.shape}]`).checked = true;
   document.querySelector(`input[name=outerFit][value=${OU.fit}]`).checked = true;
   $("outerMore").hidden = OU.shape === "follow" || !upper;
@@ -195,7 +194,6 @@ function keepPitchClear(){
   const F = field(), hx = F.W/2 + hard, hz = F.H/2 + hard, zone = [[-hx,-hz],[hx,-hz],[hx,hz],[-hx,hz]];
   if (S.setback < hard) S.setback = hard;
   for (const s2 of SIDES) if (S.stands[s2].dist != null && S.stands[s2].dist < hard) S.stands[s2].dist = hard;
-  for (const r of (S.ring && S.ring.stands) || []) if (r.dist != null && r.dist < hard) r.dist = hard;
   // surroundings: slide each one straight out from the middle until it's clear
   const overlaps = f => { const P = featurePoly(f, 0); return P.some(q => inPoly(q, zone)) || zone.some(q => inPoly(q, P)) ||
     P.some((a, i) => { const b = P[(i+1)%4]; return zone.some((c, j) => { const d = zone[(j+1)%4], den = cross([b[0]-a[0], b[1]-a[1]], [d[0]-c[0], d[1]-c[1]]); if (Math.abs(den) < 1e-9) return false;
