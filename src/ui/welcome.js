@@ -121,9 +121,15 @@ function syncUI(){
   document.querySelector(`input[name=outerFit][value=${OU.fit}]`).checked = true;
   $("outerMore").hidden = OU.shape === "follow" || !upper;
   so("outerSize", OU.size, (OU.size > 0 ? "+" : "") + OU.size + " m");
-  $("outerFitNote").textContent = OU.fit === "fill" ? "The upper tiers grow back until their back row, outer wall and roof trace the outline, so the corners get deeper." : OU.fit === "low" ? "The lower tier grows back until it meets the upper tiers on the outline, filling the gap, like the Monumental's seats over its old running track." : "The front of the upper tiers sits on the outline, floating back from the lower tier along the sides.";
+  $("outerFitNote").textContent = OU.fit === "fill" ? "The upper tiers grow back until their back row, outer wall and roof trace the outline, so the corners get deeper." : OU.fit === "low" ? "The lower tier grows back until it meets the upper tiers on the outline, filling the gap, like the Monumental's seats over its old running track. Auto steepness fits it snugly under them; set your own and the upper tiers rise to suit." : "The front of the upper tiers sits on the outline, floating back from the lower tier along the sides.";
   $("outerNone").textContent = upper ? "" : (lay === "bowl" ? "Add a second tier to the bowl (under Seats) to use this." : "Give a stand some tiers above the lower bowl (under Seats) to use this.");
   $("outerNone").hidden = upper;
+  { const f = upper && LAST && LAST.ovalFit, n = v => v === 1 ? "1 row" : v + " rows"; $("ovalFitNote").hidden = !f;
+    if (f){ const what = f.round ? "circle" : "oval", size = f.round ? `${Math.round(f.W)} m across` : `${Math.round(f.W)} × ${Math.round(f.H)} m`;
+      $("ovalFitNote").textContent = (f.past > .5 ? `${f.tried ? "An oval would be" : `This ${what} is`} too big for your plot by about ${Math.ceil(f.past)} m.` : f.tried ? "An oval would fit." : `This ${what} fits.`)
+        + ` It's ${size}, with room inside it for ${n(f.rows.corner)} of the lower tier at the tightest corner, ${f.rows.N} along the sides and ${f.rows.E} at the ends.`
+        + (f.held ? ` It's as small as it can go: any smaller and it would cut into the front row.` : "")
+        + (S.sport === "athletics" ? "" : f.track ? ` It's too small to have had a 400 m running track inside: it would need to be about ${f.track} m bigger all round.` : " A 400 m running track would fit inside it."); } }
   $("grOn").checked = groundRoofOn();
   $("plotOn").checked = S.plot.on; $("plotBox").hidden = !S.plot.on; $("plotClip").checked = S.plot.clip;
   if (S.plot.pts && plotDrawn !== JSON.stringify(S.plot.pts)) renderPlot();

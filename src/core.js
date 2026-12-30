@@ -154,7 +154,7 @@ function profile(tiers, set, lift){
     }
     const steep = n > 1 ? Math.atan(maxN/T)*180/Math.PI : (tr.auto ? 0 : tr.rake);
     out.push({k, type:tr.type, T, rake:tr.rake, auto:!!tr.auto, steep, hs, rows, front, back, hF, hB: hs.length ? hs[hs.length-1] : hF, stacked,
-      over: stacked ? prevBack - front : 0, gap: stacked ? hF - prevBackH : 0, ghost:!!tr.ghost, pillars:!!tr.pillars,
+      over: stacked ? prevBack - front : 0, gap: stacked ? hF - prevBackH : 0, ghost:!!tr.ghost, pillars:!!tr.pillars, frontWall:!!tr.frontWall,
       lowerBack:prevBack, lowerBackH:prevBackH, lowerFront:prevFront, lowerGhost: stacked && prevGhost});
     if (rows > 0.5){ if (!started) firstFront = front; started = true; prevBack = back; prevBackH = hs.length ? hs[hs.length-1] : hF; prevFront = front; prevGhost = !!tr.ghost; }
   });
@@ -164,10 +164,11 @@ function profile(tiers, set, lift){
    stands above keep one height all the way round, and the lower tier fills the space under them: deep and gentle where
    the outline is far from the play, short and steep where it's close. growLow grows a slice's lower tier back to the
    outline (distance d) and returns the lower tiers' new profile, or null if they have no rows. levelLow looks at every
-   slice once and picks one height for the back of the lower tier (the highest the shortest slice can reach at the
-   steepness limit), then, tier by tier above it, one height for its front and one for its back (the highest any slice
-   needs); levelTiers applies that to a slice, giving each tier above just enough extra climb per row to reach its back
-   height (its rows still get steeper towards the back, as usual). A deep part of the lower tier that can't then see well
+   slice once and picks one height for the back of the lower tier on Auto steepness (the highest the shortest slice can
+   reach at the steepness limit). A lower tier with a steepness of its own keeps it all the way round, so its rows run
+   level, and where it has fewer of them the front wall of the tier above shows behind it (frontWall). Then, tier by tier
+   above it, one height for its front and one for its back (the highest any slice needs); levelTiers applies that to a
+   slice, giving each tier above just enough extra climb per row to reach its back height (its rows still get steeper towards the back, as usual). A deep part of the lower tier that can't then see well
    enough over the rows in front is reported by the checks, as usual. */
 function growLow(tt, nLow, d, set){
   const lp = profile(tt.slice(0, nLow), set), lw = lp[nLow - 1], q = lp.filter(p => p.rows > 0.5).pop(), lb = q && q.back; if (!q) return null;
@@ -176,7 +177,7 @@ function growLow(tt, nLow, d, set){
 }
 function levelTiers(tiers, nLow, set, lev){
   const tt = tiers.map(x => Object.assign({}, x)), lw = tt[nLow - 1], p = lw && profile(tt.slice(0, nLow), set)[nLow - 1], n = lw ? Math.ceil(lw.rows - 1e-6) : 0;
-  if (p && n > 1){ lw.auto = false; lw.rake = Math.atan(Math.max(0, lev.h - p.hF)/((n - 1)*p.T))*180/Math.PI; }
+  if (lw && !lw.auto){ if (tt[nLow]) tt[nLow].frontWall = true; } else if (p && n > 1){ lw.auto = false; lw.rake = Math.atan(Math.max(0, lev.h - p.hF)/((n - 1)*p.T))*180/Math.PI; }
   lev.hf.forEach((h, k) => { const t = tt[k], back = e => { t.extra = e; return profile(tt.slice(0, k + 1), set)[k].hB; }; if (!t) return; t.minHF = Math.max(t.minHF || 0, h);
     if (t.auto && back(0) < lev.hb[k]){ let lo = 0, hi = 1; for (let i = 0; i < 16; i++){ const m = (lo + hi)/2; back(m) < lev.hb[k] ? lo = m : hi = m; } t.extra = hi; } }); // halve the gap until the back of this tier is level
   return tt;
