@@ -245,9 +245,10 @@ function keepBeforeLink(next){
 function markLinked(){ const list = readSaves(), d = list.find(x => x.beforeLink); if (d){ d.linked = asOpened(S); store(SAVES_KEY, list); } }
 async function openFromLink(){
   const m = location.hash.match(/^#d=([zj][A-Za-z0-9_-]+)$/); if (!m) return false;
-  history.replaceState(null, "", location.pathname + location.search);
-  try { const st = await readShareCode(m[1]); if (!soundState(st)) throw 0; const kept = keepBeforeLink(st), note = swapNote(); openState(st); markLinked(); // (one message: a phone only shows the latest)
-    toast("<b>Opened a shared stadium.</b> " + (note && note + " ") + (kept === "kept" ? `Your own design is in Saved designs, as “${KEPT_NAME}”.` : kept ? "<b>Couldn't save</b> a copy of your own design first: this browser isn't allowing storage here, or its storage is full. Undo brings it back until you close this page." : "Undo takes you back."), UNDO, kept || note ? 15000 : 0); return true; }
+  const real = new URLSearchParams(location.search).get("g"); // (a ground page's link names its ground: ?g=Carrow%20Road)
+  history.replaceState(null, "", location.pathname + (real ? "" : location.search));
+  try { const st = await readShareCode(m[1]); if (!soundState(st)) throw 0; const kept = keepBeforeLink(st), note = swapNote(); if (real) openReal(real, st); else openState(st); markLinked(); // (one message: a phone only shows the latest)
+    toast(`<b>Opened ${real ? esc(real) : "a shared stadium"}.</b> ` + (note && note + " ") + (kept === "kept" ? `Your own design is in Saved designs, as “${KEPT_NAME}”.` : kept ? "<b>Couldn't save</b> a copy of your own design first: this browser isn't allowing storage here, or its storage is full. Undo brings it back until you close this page." : "Undo takes you back."), UNDO, kept || note ? 15000 : 0); return true; }
   catch(e) { toast("<b>That link didn't contain a design we could open.</b> It may have been cut short when it was copied."); return false; }
 }
 function randomStadium(){

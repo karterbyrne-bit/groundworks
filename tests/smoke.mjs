@@ -63,6 +63,35 @@ const quick = process.argv.includes("--quick");
   }
 }
 
+// Real grounds: the ones on Start come from grounds/grounds.json; each ground page's capacity is the app's, and their warnings
+// aren't pointed out until the visitor changes something (Results lists them all along)
+{
+  console.log("\nreal grounds");
+  const list = JSON.parse(readFileSync(new URL("grounds/grounds.json", root), "utf8")), errors = [];
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 664 } }), page = await ctx.newPage(); page.setDefaultTimeout(60000); page.on("pageerror", e => errors.push(e.message));
+  await ctx.addInitScript(() => { try { localStorage.setItem("groundworks-welcomed", "1"); } catch(e) {} });
+  const idle = () => page.waitForFunction(() => document.documentElement.classList.contains("ready") && !window.__gw.busy() && window.__gw.last().total > 0);
+  const now = () => page.evaluate(() => ({ cap: window.__gw.last().total, red: !!document.querySelector("#hudChecks .bad") || !document.getElementById("paneBadge").hidden, cards: document.querySelectorAll("#safety .card").length, url: location.search + location.hash }));
+  const opened = {};
+  for (const g of list.filter(g => g.d)){
+    await page.goto("about:blank"); await page.goto(`${base}?g=${encodeURIComponent(g.name)}#d=${g.d}`); await idle(); const n = opened[g.slug] = await now();
+    check(n.cap === g.cap, `${g.name}'s page has the app's capacity (${g.cap}; the app says ${n.cap})`);
+    check(!n.red && n.cards > 0 && !n.url, `${g.name} opened from its page doesn't point out its warnings, but Results lists them`); }
+  await page.waitForSelector("#reals [data-ground]");
+  const names = await page.$$eval("#reals button", bs => bs.map(b => b.querySelector("span").firstChild.data)), pics = await page.waitForFunction(() => [...document.querySelectorAll("#reals img")].every(i => i.naturalWidth > 0 && /-small/.test(i.src))).then(() => true, () => false);
+  check(names.join() === list.map(g => g.name).join() && pics, `Start offers the real grounds, each with its small picture (${names.join(", ")})`);
+  for (const g of list){
+    await page.evaluate(() => { window.__before = window.__gw.last(); }); await page.click(g.d ? `#reals [data-ground="${g.slug}"]` : `#reals [data-p="${g.preset}"]`);
+    await page.waitForFunction(() => window.__gw.last() !== window.__before); await idle(); const n = await now();
+    check(!n.red && (!g.d || n.cap === g.cap && n.cards === opened[g.slug].cards), `${g.name} opens from Start the same way`); }
+  await page.click("#undoBtn"); await page.waitForTimeout(300); await idle(); const undone = await now();
+  await page.click("#nightBtn"); await idle(); const night = await now(); await page.reload(); await idle(); const again = await now();
+  await page.click('#panes [data-pane="seats"]'); await page.click('#editor [data-act="addTier"]'); await page.waitForTimeout(300); await idle(); const edited = await now();
+  check(!undone.red && !night.red && !again.red && edited.red, "undoing back to a real ground, night and a reload don't bring its warnings up; changing the ground does");
+  check(errors.length === 0, "no errors" + (errors.length ? `: ${errors.join("; ")}` : ""));
+  await ctx.close();
+}
+
 // The checks and one-tap fixes themselves: pieces of seating that share a name, gangways cut short, floodlights in the seats, fixes that do nothing
 {
   console.log("\nthe checks and their one-tap fixes");

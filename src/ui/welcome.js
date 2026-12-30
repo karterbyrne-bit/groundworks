@@ -23,7 +23,7 @@ welcome.addEventListener("close", () => { try { localStorage.setItem("groundwork
    the Share step only comes once there are places to share. Skip tour works throughout. The step's control is outlined
    by a rule keyed on body[data-coach], so it stays lit when the editor redraws. */
 const TOUR = [
-  ["start", "#presets", "<b>Pick a ground to start from.</b> Tap any of these, or Surprise me at the top for a random one.", e => e.type === "click" && e.target.closest("#presets [data-p], #randomBtn")],
+  ["start", "#presets", "<b>Pick a ground to start from.</b> Tap any of these, or Surprise me for a random one.", e => e.type === "click" && e.target.closest("#presets button")],
   ["seats", "#editor", "<b>Change this stand.</b> It's marked in the 3D view (tap another stand to switch). Move a slider or change a setting here.", e => e.target.closest("#editor, #tabs") && (e.type !== "click" || e.target.closest("[data-act], #tabs button"))],
   ["seats", '[data-act="addTier"]', "<b>Add a tier</b> to stack another level of seats on this stand.", e => e.type === "click" && e.target.closest('[data-act="addTier"]')],
   [null, ".cams", "<b>Look round.</b> Drag the 3D view to spin it, pinch or scroll to zoom, or see it <b>From a seat</b>.", e => e.type === "click" && e.target.closest(".cams button, .shows button") || e.type === "drag"],

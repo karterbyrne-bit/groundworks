@@ -245,11 +245,25 @@ $("town").innerHTML = Object.entries(TOWNS).map(([k,v]) => `<option value="${k}"
 $("town").addEventListener("change", e => { S.town = e.target.value; changed(); });
 $("statues").addEventListener("change", e => { S.statues = Math.max(0, Math.min(4, +e.target.value || 0)); changed(); });
 function openState(st, sideTab, tweak, saveAt){ // saveAt: when it's a saved design being opened, which one
-  setOpenSave(saveAt, true); S = upgradeCorners(st); quiet = true; if (tweak) tweak(); tab = isHybrid() ? "B" : (sideTab || "N"); if (emptyBowl()) tab = "N";
+  realName = ""; realNew = true; setOpenSave(saveAt, true); S = upgradeCorners(st); quiet = true; if (tweak) tweak(); tab = isHybrid() ? "B" : (sideTab || "N"); if (emptyBowl()) tab = "N";
   setSeatColours(); renderEditor(); renderViews(); changed(true); noteSwappedSport(); if (typeof renderSaves === "function") renderSaves();
 }
-document.querySelectorAll("#presets button").forEach(b => b.addEventListener("click", () => {
-  const P = clone(PRESETS[b.dataset.p]); openState(P, b.dataset.p === "monument" ? "E" : "N");
-  toast(b.dataset.p === "blank" ? (simpleMode ? "<b>Blank pitch.</b> Tap Add a stand on any side to start building." : "<b>Blank pitch.</b> Open Seats, pick a side and press Add a tier to start building.") : `<b>${esc(b.firstChild.textContent.trim())}</b> loaded. Tap any stand to make it yours.`, UNDO);
-}));
+/* Real grounds: the buttons at the top of Start come from grounds/grounds.json, with a small picture each, both kept out of the
+   page itself. A ground there is either one of the starting designs (preset) or carries its own design code (d). Until the
+   list arrives, or with no connection, the two that are built in are offered. */
+let reals = [{slug:"old-trafford", name:"Old Trafford", club:"Manchester United", preset:"ot"}, {slug:"ibrox", name:"Ibrox", club:"Rangers", preset:"ibrox"}];
+function drawReals(){ // (a ground with no small picture of its own uses the big one from its page)
+  $("reals").innerHTML = reals.map(g => `<button class="btn" ${g.preset ? `data-p="${g.preset}"` : `data-ground="${g.slug}"`}><img src="grounds/${g.slug}-small.jpg" alt="" onerror="this.onerror=null;this.src=this.src.replace('-small','')"><span>${esc(g.name)}<small>${esc(g.club)}</small></span></button>`).join("");
+}
+drawReals();
+fetch("grounds/grounds.json").then(r => r.json()).then(l => { if (l[0].slug){ reals = l; drawReals(); } }).catch(() => {});
+function openReal(name, st){ openState(st); realName = name; camMode = "aerial"; }
+$("presets").addEventListener("click", async e => {
+  const b = e.target.closest("[data-p],[data-ground]"); if (!b) return;
+  const k = b.dataset.p, g = reals.find(g => k ? g.preset === k : g.slug === b.dataset.ground);
+  if (!g) openState(clone(PRESETS[k]), k === "monument" ? "E" : "N");
+  else try { const st = k ? clone(PRESETS[k]) : await readShareCode(g.d); if (!k && !soundState(st)) throw 0; openReal(g.name, st); }
+    catch(err) { return toast("<b>That ground wouldn't open.</b> Try another."); }
+  toast(k === "blank" ? (simpleMode ? "<b>Blank pitch.</b> Tap Add a stand on any side to start building." : "<b>Blank pitch.</b> Open Seats, pick a side and press Add a tier to start building.") : `<b>${esc(g ? g.name : b.firstChild.textContent.trim())}</b> loaded. Tap any stand to make it yours.`, UNDO);
+});
 

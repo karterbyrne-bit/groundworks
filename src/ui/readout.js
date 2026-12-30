@@ -49,7 +49,14 @@ const LIKE = {football: grounds(
   "12000 Worcester's Sixways|10200 Newcastle's Kingston Park")};
 /* Which real ground a design is a copy of, if it still has that starting design's stands: it isn't compared with itself. */
 const standsOf = s => JSON.stringify([s.sport, s.layout, s.bowl.tiers, SIDES.map(k => s.stands[k].tiers)]);
-const copyOf = () => standsOf(S) === standsOf(PRESETS.ot) ? "Old Trafford" : standsOf(S) === standsOf(PRESETS.ibrox) ? "Ibrox" : "";
+/* Real grounds opened from Start or their own pages (openReal in ground.js): the name of the one open now, and a fingerprint of
+   each design as it opened. While the design on screen matches one (after an undo too), its warnings aren't pointed out over the 3D view or on the tab (Results lists them
+   all). Ways of looking at it (night, see-through, restricted views in colour) don't count as changing it. */
+let realName = "", realNew = false, realSeen = {}; // (realNew: a design has just been opened, and is about to be built)
+try { [realName, realSeen] = JSON.parse(localStorage.getItem("groundworks-real")); } catch(e) {}
+const fingerprint = () => hashSeed(JSON.stringify(S, (k, v) => /^(night|seeThrough|showObstructed)$/.test(k) ? undefined : v));
+const asReal = () => realSeen[fingerprint()];
+const copyOf = () => asReal() || (standsOf(S) === standsOf(PRESETS.ot) ? "Old Trafford" : standsOf(S) === standsOf(PRESETS.ibrox) ? "Ibrox" : "");
 function likeText(n){
   if (n < 500) return "";
   const own = copyOf(), list = LIKE[S.sport === "rugby" ? "rugby" : "football"].filter(g => !own || !g[1].endsWith(own));
@@ -185,11 +192,12 @@ function updateHud(){
   showDelta(quiet);
   countTo($("hudCap"), LAST.total);
   $("shareSave").hidden = !hasPlaces(); if (!hasPlaces()) shareMenu(false);
-  const hard = toImprove(LAST.issues), geo = cardsOf(LAST.issues, "geo").length; // (cards, not single warnings)
+  if (realNew){ realNew = false; if (realName) realSeen[fingerprint()] = realName; store("groundworks-real", [realName, realSeen]); }
+  const real = asReal(), hard = toImprove(LAST.issues), geo = cardsOf(LAST.issues, "geo").length; // (cards, not single warnings)
   if (wasHard && !hard && !quiet) toast("✅ <b>Every check passes.</b> Fans can see the play and get out in time.");
   wasHard = hard; quiet = false;
-  $("hudChecks").innerHTML = hard ? `capacity · <span class="pill bad">${hard} to improve</span>` : LAST.total ? `capacity · <span class="pill good">checks ok</span>` : `capacity · <span class="pill">add a stand to start</span>`;
-  const bd = $("paneBadge"); bd.hidden = !(hard || geo); bd.textContent = hard || geo; bd.classList.toggle("geo", !hard);
+  $("hudChecks").innerHTML = hard && real ? "capacity" : hard ? `capacity · <span class="pill bad">${hard} to improve</span>` : LAST.total ? `capacity · <span class="pill good">checks ok</span>` : `capacity · <span class="pill">add a stand to start</span>`;
+  const bd = $("paneBadge"); bd.hidden = !!real || !(hard || geo); bd.textContent = hard || geo; bd.classList.toggle("geo", !hard);
 }
 /* Warnings put right with a roof's own settings (pillars holding up a tier are on Seats, and so is everything else). */
 function roofWarning(is){ const id = cardId(is);

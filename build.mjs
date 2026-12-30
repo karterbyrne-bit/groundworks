@@ -142,7 +142,7 @@ Stadio (${SITE}) is a free stadium builder for football, rugby and athletics fan
 ## Pages
 - [Stadio, the stadium builder](${SITE}): the app itself
 - [Real grounds built in Stadio](${SITE}grounds/)
-${JSON.parse(read("./grounds/grounds.json")).map(g => `- [${g.name}, ${g.city}: built in Stadio](${SITE}grounds/${g.slug}/)`).join("\n")}
+${JSON.parse(read("./grounds/grounds.json")).filter(g => g.d).map(g => `- [${g.name}, ${g.city}: built in Stadio](${SITE}grounds/${g.slug}/)`).join("\n")}
 `);
 writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `<url><loc>${SITE}${p}</loc></url>`).join("\n")}\n</urlset>\n`);
 for (const f of ["sw.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "og.png"]) copyFileSync(new URL("./" + f, import.meta.url), new URL(f, dist));

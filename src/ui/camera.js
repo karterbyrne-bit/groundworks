@@ -22,6 +22,20 @@ function applyLimits(){
   else { const R0 = Math.max(LAST.ext[0], LAST.ext[1]); controls.minDistance = 1; controls.maxDistance = R0*7; }
 }
 function regionFor(key){ return LAST_REGIONS.find(r => r.key === key && r.profs.some(p => p.length)) || LAST_REGIONS.find(r => r.profs.some(p => p.length)); }
+/* The aerial view of a real ground: the usual angle, moved in or out until its stands fill the view whatever the screen's
+   shape, a little above the middle to clear the counter. (Its plot and streets run off the edges.) */
+function fillView(){
+  const b = LAST.bounds, H = LAST.maxH, cam = persp.clone(), t = new THREE.Vector3((b[0] + b[1])/2, H*.3, (b[2] + b[3])/2), v = new THREE.Vector3(), k = Math.tan(persp.fov*Math.PI/360);
+  let L = 300;
+  for (let n=0;n<12;n++){
+    cam.position.set(.59, .45, .67).normalize().multiplyScalar(L).add(t); cam.lookAt(t); cam.updateMatrixWorld();
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (let i=0;i<8;i++){ v.set(b[i & 1], i & 4 ? H : 0, b[2 + (i >> 1 & 1)]).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    const right = (x0 + x1)/2*L*k*cam.aspect, on = ((y0 + y1)/2 - .08)*L*k/.45; // how far off centre it is, across the view and away from the camera
+    t.x += right*.75 - on*.66; t.z -= right*.66 + on*.75; L *= Math.max((x1 - x0)/1.94, (y1 - y0)/1.8);
+  }
+  return {p:cam.position, t};
+}
 function camTarget(mode){
   const D = LAST, R0 = Math.max(D.ext[0], D.ext[1]);
   if (mode === "plan"){ // high enough to take in the whole ground (a plot included) on this screen's shape, sitting just above the counter at the bottom of the view
@@ -60,6 +74,7 @@ function camTarget(mode){
     const dir = new THREE.Vector3(-u[0], 0.55, -u[1]).normalize().multiplyScalar(0.5);
     return {p, t:p.clone().add(dir), look:true};
   }
+  if (realName) return fillView();
   const R1 = Math.max(R0, D.maxH*0.9); // a small, tall ground needs the camera further out and higher, above the roof
   return {p:new THREE.Vector3(R1*1.3, Math.max(R1*0.95, D.maxH*1.5), R1*1.5), t:new THREE.Vector3(0, Math.min(6, R0*0.05), 0)};
 }
