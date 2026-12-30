@@ -92,10 +92,10 @@ function planScreens(F, anchors, closedAt, outerTop, set, issue){
 }
 const boardTex = {};
 function scoreboardTexture(){
-  const k = S.seat + S.sport; if (boardTex[k]) return boardTex[k];
+  const club = clubOf()[0], k = club + S.sport; if (boardTex[k]) return boardTex[k];
   const c = document.createElement("canvas"); c.width = 512; c.height = 216; const g = c.getContext("2d");
-  g.fillStyle = "#06090d"; g.fillRect(0,0,512,216); g.fillStyle = S.seat; g.fillRect(0,0,512,26); g.fillRect(0,190,512,26);
-  g.fillStyle = "#ffffff"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.fillText("STADIO", 256, 20);
+  g.fillStyle = "#06090d"; g.fillRect(0,0,512,216); g.fillStyle = club; g.fillRect(0,0,512,26); g.fillRect(0,190,512,26);
+  g.fillStyle = shine(club) > .6 ? "#1b2329" : "#ffffff"; g.font = "bold 18px sans-serif"; g.textAlign = "center"; g.fillText("STADIO", 256, 20); g.fillStyle = "#ffffff";
   g.font = "bold 74px sans-serif"; g.fillText("2 – 1", 256, 128);
   g.font = "bold 30px sans-serif"; g.fillText("HOME", 96, 120); g.fillText("AWAY", 416, 120);
   g.fillStyle = "#ffd65a"; g.font = "bold 26px monospace"; g.fillText("63:12", 256, 172);
@@ -130,10 +130,9 @@ function adMaterial(){
 function bannerMaterial(){
   const HE = homeEndOf(), texts = String(HE.texts || "").split(",").map(t => t.trim().toUpperCase().slice(0, 24)).filter(Boolean);
   const list = texts.length ? texts : [HE.name || "HOME END", (sponsorsOf().title || "OUR GROUND").toUpperCase(), "TOGETHER", "SINCE 1888"];
-  const key = "B|" + list.join("|") + S.seat + S.seat2; ADS_USED.add(key); if (adMats[key]) return adMats[key];
+  const [a, b] = clubOf(), key = "B|" + list.join("|") + a + b; ADS_USED.add(key); if (adMats[key]) return adMats[key];
   const font = "700 44px 'Inter Display', 'Arial', sans-serif", W = 640, H = 120, c = document.createElement("canvas"), g = c.getContext("2d");
   c.width = W*list.length; c.height = H;
-  const a = S.seat, b = S.seat2 || "#f2f2f2";
   list.forEach((t, i) => { const bg = i % 2 ? b : a, fg = i % 2 ? a : b; g.fillStyle = bg; g.fillRect(i*W, 0, W, H); g.fillStyle = fg; g.fillRect(i*W, 8, W, 6); g.fillRect(i*W, H - 14, W, 6);
     g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; const tw = g.measureText(t).width, sx = Math.min(1, (W - 50)/tw);
     g.save(); g.translate(i*W + W/2, H/2 + 2); g.scale(sx, 1); g.fillText(t, 0, 0); g.restore(); });
@@ -187,10 +186,10 @@ const wheelchairNeed = cap => cap <= 0 ? 0 : cap < 10000 ? Math.max(6, Math.ceil
    front. Auto keeps the old behaviour: a deep tier at ground level from the middle, everything else from the back. */
 const ENTRY = {auto:"Automatic", middle:"From the middle (exit tunnels partway up)", back:"From the back", front:"From the front"};
 const hasDugouts = () => S.sport === "football" || S.sport === "rugby" || (S.sport === "custom" && ["wrestleball", "plain"].includes(S.custom.kind));
-/* One screen-face material per seat colour, kept between rebuilds rather than made afresh every change. */
+/* One screen-face material per club colour, kept between rebuilds rather than made afresh every change. */
 const faceMats = {};
 function screenFace(){
-  const k = S.seat + S.sport, m = faceMats[k] || (faceMats[k] = new THREE.MeshStandardMaterial({map:scoreboardTexture(), emissive:0xffffff, emissiveMap:scoreboardTexture(), roughness:.4}));
+  const k = clubOf()[0] + S.sport, m = faceMats[k] || (faceMats[k] = new THREE.MeshStandardMaterial({map:scoreboardTexture(), emissive:0xffffff, emissiveMap:scoreboardTexture(), roughness:.4}));
   m.keep = true; m.emissiveIntensity = S.night ? 1 : .55; return m;
 }
 function drawScreens(plans, bf, anchors){

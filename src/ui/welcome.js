@@ -185,6 +185,7 @@ function syncUI(){
   $("seatPattern").value = S.seatPattern || "solid"; $("seat2Row").hidden = (S.seatPattern || "solid") === "solid" && !(S.seatText && S.seatText.text);
   if (document.activeElement !== $("seat2")) $("seat2").value = S.seat2 || "#f2f2f2";
   if (document.activeElement !== $("seatColour")) $("seatColour").value = S.seat;
+  clubOf().forEach((c, i) => { const el = $(i ? "club2" : "club"); if (document.activeElement !== el) el.value = c; });
   syncSizes(); syncLimits();
 }
 let pending = false, recam = false;

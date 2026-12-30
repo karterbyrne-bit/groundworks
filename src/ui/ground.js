@@ -224,7 +224,8 @@ $("spectacle").addEventListener("change", e => { S.halo = S.flares = e.target.ch
 $("fireworksBtn").addEventListener("click", () => { if (camMode === "plan") goCam("aerial"); startFireworks(); });
 $("nightBtn").addEventListener("click", () => { S.night = !S.night; changed(); });
 $("seatPattern").addEventListener("change", e => { S.seatPattern = e.target.value; changed(); });
-$("seat2").addEventListener("input", e => { S.seat2 = e.target.value; setSeatColours(); save(true); });
+$("seat2").addEventListener("input", e => { S.seat2 = e.target.value; setSeatColours(); changed(false, true); });
+for (const id of ["club","club2"]) $(id).addEventListener("input", e => { S[id] = e.target.value; setSeatColours(); changed(false, true); });
 /* Lettering in the seats: on the stand facing the main camera by default, in the second seat colour. */
 const seatTextStands = () => isBowl() ? [["B", "Bowl (main side)"]] : (isHybrid() ? [["B", "Lower bowl (main side)"]] : []).concat(SIDES.filter(k => S.stands[k].tiers.length).map(k => [k, SIDE_NAMES[k]]));
 const seatTextOf = () => (S.seatText = Object.assign({text:"", at:""}, S.seatText || {}));

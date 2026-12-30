@@ -87,8 +87,8 @@ function sweepMats(){
   M_USED.clear();
   for (const k in signTex) if (!SIGN_USED.has(k)){ const m = signTex[k]; m.map.dispose(); m.edge.dispose(); m.dispose(); delete signTex[k]; }
   SIGN_USED.clear();
-  for (const k in faceMats) if (k !== S.seat + S.sport){ faceMats[k].dispose(); delete faceMats[k]; }
-  for (const k in boardTex) if (k !== S.seat + S.sport){ boardTex[k].dispose(); delete boardTex[k]; }
+  for (const k in faceMats) if (k !== clubOf()[0] + S.sport){ faceMats[k].dispose(); delete faceMats[k]; }
+  for (const k in boardTex) if (k !== clubOf()[0] + S.sport){ boardTex[k].dispose(); delete boardTex[k]; }
   for (const k in adMats) if (!ADS_USED.has(k)){ adMats[k].map.dispose(); adMats[k].dispose(); delete adMats[k]; }
   ADS_USED.clear();
 }

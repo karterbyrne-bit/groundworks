@@ -101,7 +101,7 @@ function addCrowd(recs, F){
   const n0 = Math.min(cap + 2000, Math.ceil(totalP/step) + recs.length) + 400;
   const mk = geo => { const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({roughness:.85}), n0); m.receiveShadow = true; m.castShadow = false; m.userData.crowd = true; return m; };
   const bodies = mk(crowdGeo.body), heads = mk(crowdGeo.head);
-  const club = new THREE.Color(S.seat), club2 = new THREE.Color(S.seat2 || "#f2f2f2"), dark = club.clone().multiplyScalar(0.7);
+  const [club, club2] = clubOf().map(c => new THREE.Color(c)), seat = new THREE.Color(S.seat), seat2 = new THREE.Color(S.seat2 || "#f2f2f2"), dark = club.clone().multiplyScalar(0.7);
   const A = awayOf(), away = new THREE.Color(A.colour), HE = homeEndOf();
   /* No two shirts quite the same: old and new kits, faded and fresh, a scarf over one. A few shades of each colour. */
   const shades = col => [0.8, 0.9, 1, 1, 1.1].map(k => col.clone().multiplyScalar(k)), clubS = shades(club), club2S = shades(club2), awayS = shades(away);
@@ -132,7 +132,7 @@ function addCrowd(recs, F){
       const f = card ? at : at + (rnd()-0.5)*0.3/n, x = r.m0[0] + dx*f, z = r.m0[1] + dz*f;
       const v = rnd(), shirt = inAway ? (v < .7 ? pick(awayS) : CLOTHES[Math.floor(rnd()*CLOTHES.length)])
         : r.type === "exec" ? CLOTHES[Math.floor(rnd()*4)] // suits and smart coats in the boxes
-        : card ? (held ? club2 : club) // the letters in the second colour, edged in the first, so a full crowd spells them out
+        : card ? (held ? seat2 : seat) // the letters in the seats' second colour, edged in the first, so a full crowd spells them out
         : kop && HE.tifo ? (Math.floor(r.j/3) % 2 ? club2 : club) // a card display: bands of colour held up row by row
         : kop ? (v < .7 ? pick(clubS) : v < .85 ? dark : pick(club2S))
         : v < .42 ? pick(clubS) : v < .52 ? dark : v < .59 ? pick(club2S) : CLOTHES[Math.floor(rnd()*CLOTHES.length)]; // and plenty in their own clothes
@@ -176,7 +176,7 @@ const KICKOFF = {
 };
 function addPlayers(F, sp){
   const lineup = KICKOFF[sp]; if (!lineup) return;
-  const home = new THREE.Color(S.seat), A = S.away || {}, lum = c => 0.3*c.r + 0.59*c.g + 0.11*c.b;
+  const home = new THREE.Color(clubOf()[0]), A = S.away || {}, lum = c => 0.3*c.r + 0.59*c.g + 0.11*c.b;
   const away = A.on && A.colour ? new THREE.Color(A.colour) : new THREE.Color(lum(home) > 0.5 ? 0x15181c : 0xf4f4f0);
   const mats = {}, mat = c => { const k = c.getHexString(); return mats[k] || (mats[k] = new THREE.MeshStandardMaterial({color:c.clone(), roughness:.7})); };
   const shorts = c => lum(c) > 0.5 ? new THREE.Color(0x1d2228) : new THREE.Color(0xf4f4f0);
@@ -316,7 +316,7 @@ function spectacleWake(){
 /* Fireworks over the ground: a few bursts in the club's colours and gold, rising, opening and falling away. */
 function startFireworks(){
   const D = LAST; if (!D) return;
-  const bursts = 7, per = LIGHT ? 70 : 150, N = bursts*per, geo = new THREE.BufferGeometry(), pos = new Float32Array(N*3), col = new Float32Array(N*3), cols = [new THREE.Color(S.seat), new THREE.Color(S.seat2 || "#ffffff"), new THREE.Color(0xffd36b), new THREE.Color(0xffffff)];
+  const bursts = 7, per = LIGHT ? 70 : 150, N = bursts*per, geo = new THREE.BufferGeometry(), pos = new Float32Array(N*3), col = new Float32Array(N*3), cols = [...clubOf(), 0xffd36b, 0xffffff].map(c => new THREE.Color(c));
   const parts = []; for (let b=0;b<bursts;b++){ const c = [(Math.random() - .5)*D.F.W*.8, D.maxH + 10 + Math.random()*14, (Math.random() - .5)*D.F.H*.8], cc = cols[b % cols.length], sp = 13 + Math.random()*6;
     for (let k=0;k<per;k++){ const u = Math.random()*2 - 1, th = Math.random()*6.283, r = Math.sqrt(1 - u*u); parts.push({c, v:[r*Math.cos(th)*sp, u*sp, r*Math.sin(th)*sp], t0: b*.85, col: cc}); } }
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
