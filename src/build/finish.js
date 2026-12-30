@@ -42,6 +42,7 @@ function drawFloor(ALL){
   if (S.crowd !== false && !DRAFT) addCrowd(allRecs, F); else CROWD = null;
   if (!DRY){ if (S.flares && S.crowd !== false && !DRAFT) addFlares(allRecs); else SPECTACLE = null; }
   if (S.players) addPlayers(pitchOf(F), S.sport);
+  addTrackGuide();
   let ext = sext.slice();
   if (poly){
     const xs = poly.map(p => p[0]), zs = poly.map(p => p[1]);

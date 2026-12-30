@@ -162,7 +162,7 @@ function syncUI(){
     $("dgGap").value = DGs.gap; $("o-dgGap").textContent = DGs.gap + " m";
     if (document.activeElement !== $("dgColour")) $("dgColour").value = DGs.colour || "#1d2a3a"; }
   $("players").checked = !!S.players; $("playersRow").hidden = !["football","rugby"].includes(S.sport);
-  $("crowd").checked = S.crowd !== false;
+  $("crowd").checked = S.crowd !== false; $("trackGuide").checked = !!S.trackGuide; $("trackBox").hidden = !canGuide(); $("trackBox").classList.toggle("adv", !S.trackGuide); // (Simple only shows it when a design has one, to take it off)
   { const AW = awayOf(), fillPct = Math.round(100*(S.crowdFill == null ? 0.93 : S.crowdFill));
     $("crowdBox").hidden = S.crowd === false; $("crowdFill").value = fillPct; $("o-crowdFill").textContent = fillPct + "%";
     const HEs = homeEndOf(), AL = LAST && LAST.awayAlloc, opts = tdSides().concat(CORNERS.filter(c => (AL && AL.corners || []).includes(c.key) || c.key === AW.at || c.key === HEs.at).map(c => [c.key, c.name.toLowerCase()]));

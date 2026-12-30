@@ -77,6 +77,10 @@
         <div class="row" id="fieldMarginRow"><label for="fieldMargin">Grass beyond the pitch corners</label><output id="o-fieldMargin"></output><input type="range" id="fieldMargin" min="0" max="30" step="0.5"></div>
         <p class="hint" id="fieldShapeHint" hidden>The pitch keeps its size and markings; the field round it, and the stands, follow the new shape. A bowl (under Layout) follows it best.</p>
       </div>
+      <div id="trackBox">
+        <label class="toggle"><input type="checkbox" id="trackGuide"> Show a running track</label>
+        <p class="hint">A see-through guide to where a real 400 m track would run. It doesn't change your stands or seats.</p>
+      </div>
       <div id="customFloor" class="group">
         <div class="seg grid" id="kinds" role="group" aria-label="Arena floor"></div>
         <div class="row" id="floorRowsRow"><label for="floorRows">Courtside seats on the floor</label><output id="o-floorRows"></output><input type="range" id="floorRows" min="0" max="24" step="1"></div>
