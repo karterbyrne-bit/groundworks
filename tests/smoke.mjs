@@ -724,10 +724,11 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
 
   // the running track guide: a picture laid over a football or rugby ground, and nothing more
   { const guide = async () => page.evaluate(() => ({on: document.getElementById("trackGuide").checked, offered: !document.getElementById("trackBox").hidden})), sums = async () => page.evaluate(() => { const L = window.__gw.last(); return [L.total, L.issues.length, L.covered, L.maxH].join(); });
-    const shot = async () => { await page.waitForTimeout(400); return (await page.screenshot()).toString("base64"); }, moved = (a, b) => page.evaluate(async two => { // how much of the picture changed
+    const shot = async () => { let was, now; await page.evaluate(() => { document.getElementById("toasts").innerHTML = ""; }); for (let k=0;k<40 && (!now || now !== was);k++){ was = now; await page.waitForTimeout(400); now = (await page.screenshot()).toString("base64"); } return now; }, // once the picture is still, however slow the machine, and with no message over it
+      moved = (a, b) => page.evaluate(async two => { // how much of the picture changed
       const px = await Promise.all(two.map(async d => { const im = new Image(); im.src = "data:image/png;base64," + d; await im.decode(); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const g = c.getContext("2d"); g.drawImage(im, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; }));
       let n = 0; for (let i=0;i<px[0].length;i+=4) if (Math.abs(px[0][i] - px[1][i]) + Math.abs(px[0][i+1] - px[1][i+1]) + Math.abs(px[0][i+2] - px[1][i+2]) > 40) n++; return n/(px[0].length/4); }, [a, b]);
-    await open(s => { s.crowd = false; }); await press('[data-pane="start"]'); await press('[data-cam="plan"]'); await page.waitForTimeout(1500);
+    await open(s => { s.crowd = false; }); await press('[data-pane="start"]'); await press('[data-cam="plan"]');
     const before = await sums(), none = await guide(), a = await shot(); await press("#trackGuide"); const after = await sums(), b = await shot(), kept = (await state()).trackGuide; await press("#trackGuide"); const c = await shot(), drawn = await moved(a, b), left = await moved(a, c);
     check(!none.on && none.offered && kept === true && drawn > .01 && left < drawn/10 && before === after, `the running track shows over the ground when it's switched on, goes when it's off, and changes no seats, checks or cover (${(100*drawn).toFixed(1)}% of the picture, then ${(100*left).toFixed(1)}%)`);
     await open(s => { s.trackGuide = true; }); const linked = await guide(); await press("#sp-rugby"); const rugby = await guide(); await press("#sp-athletics"); const athletics = await guide();
