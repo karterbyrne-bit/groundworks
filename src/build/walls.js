@@ -288,7 +288,7 @@ function drawWall(buf, look, wallKey, a, b, ya, yb, n, opt){
     box(gold, 0, total, 0, .9, 0, .5); bays(13, (d, w, k, end) => { if (end) return; for (let q=0;q<6;q++) for (let j=0;j<2;j++) box([blue, gold, "white", blue, "muralRed", gold, "muralGreen"][(k*5 + q*3 + j*4) % 7], d + 1 + q*(w - 2)/6, d + 1 + (q + 1)*(w - 2)/6, .9 + j*(B - 1.6)/2, .9 + (j + 1)*(B - 1.6)/2, 0, .3); });
     const lean = (key, y0, o0, y1, o1) => quad(buf(key), Q(P(0, o0), y0), Q(P(1, o0), y0), Q(P(1, o1), y1), Q(P(0, o1), y1)); // a face leaning out as it climbs
     for (let j=0;j<n;j++){ const y = B + j*h, a = y + h*.26, z = y + h*.8, q = o(j), q2 = q + Math.min(3.4, h*.26); deck(y, a, a - y, q); lip(gold, y - .3, .9, q + .6); lip("steel", y + 1.5, .14, q + .5); // an open gallery, with the next tray leaning out over it
-      if (z > lo) continue; lean(blue, a, q, z, q2); box(blue, 0, total, z, Math.min(lo, y + h), 0, q2); lip(gold, z - h*.1, h*.12, q2 + .2);
+      if (z > lo) continue; lean(blue, a, q, z, q2); box(blue, 0, total, z, Math.min(lo, y + h) - .1, 0, q2); /* (just under the gold rim, so the two tops never flicker) */ lip(gold, z - h*.1, h*.12, q2 + .2);
       bays(13, d => { const c = Math.max(.5, Math.min(total - .5, d)); if (!here(Math.min(c, total - .01))) return; const p = (y, z) => Q(P(at(c), z), y); bar(buf(gold), p(y - .2, q + .3), p(a, q + .3), 1); bar(buf(gold), p(a, q + .3), p(z, q2 + .3), 1); }); }
     bays(13, d => box(gold, d - .5, d + .5, 0, B, 0, .8)); lip(gold, lo - 1.1, 1.1, o(n - 1) + 4);
   } else if (tall && look === "seventies"){ // ribbed cladding over a brick ground floor, a ribbon of box windows, and the white steel frame standing outside it all

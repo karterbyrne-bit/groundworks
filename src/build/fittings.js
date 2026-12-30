@@ -381,10 +381,11 @@ function mainEntrance(buf, at, wallKey, top, half, name, reach, twin){
   panel("gate", 1.3, -W*.4, W*.4, F, F + 3.4);                                                            // the doors
   box(club, 1.4, 5.5, -W*.7, W*.7, F + 4, F + 4.4); panel("soffit", 5.5, -W*.7, W*.7, F + 3.95, F + 4); // the canopy over them
   for (let k=0;k<2;k++) box("concrete", 0, 4 - k*1.6, -W*.8, W*.8, 0, F*(k + 1)/2);                      // wide steps up
-  const ahead = out; out = Math.max(out, reach(W*1.3, H + 1.2, H + 5.7) - 1.3); const named = name && sign(name, 1.5, -W*1.3, W*1.3, H + 1.2, H + 1.2 + Math.max(2.2, Math.min(5, top*.13)));             // the club's name above
+  const ahead = out; out = Math.max(out, reach(W*1.3, H + 1.2, H + 5.7) - 1.3); const h = Math.max(2.2, Math.min(5, top*.13)), board = tint("fascia", shine(S.seat) < .62 ? S.seat : "#1b2329"), named = name && sign(name, 1.5, -W*1.3, W*1.3, H + 1.2, H + 1.2 + h); // the club's name above, its white letters
+  if (named) box("frame", 0, 1.35, -named - .7, named + .7, H + .6, H + h + 1.8), panel(board, 1.42, -named - .5, named + .5, H + .8, H + h + 1.6); // on a solid board, in the club's colour or a dark one, so they show up on any wall
   if (twin) return Math.max(named || 0, W + .6); // (the entrance towers stand where the ticket office and shop would be)
   const beside = reach(W + 12.4, 0, 4.2); out = beside > .3 ? Math.max(beside, ahead) : 0;
   for (const sd of [-1, 1]){ const w0 = sd > 0 ? W + 2 : -W - 12, w1 = sd > 0 ? W + 12 : -W - 2; if (out) box(wallKey, 0, .05, w0 - .4, w1 + .4, 0, 4.2);         // ticket office and club shop, in the wall
-    panel("window", .12, w0, w1, .3, 3); panel("frame", .16, w0, w1, 2.95, 3.1); panel(club, .14, w0, w1, 3.1, 4); sign(sd > 0 ? "CLUB SHOP" : "TICKETS", .2, w0 + .5, w1 - .5, 3.2, 3.9); }
+    panel("window", .12, w0, w1, .3, 3); panel("frame", .16, w0, w1, 2.95, 3.1); panel(board, .14, w0, w1, 3.1, 4); sign(sd > 0 ? "CLUB SHOP" : "TICKETS", .2, w0 + .5, w1 - .5, 3.2, 3.9); }
   return named && Math.max(named, W + .6);
 }

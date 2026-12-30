@@ -737,9 +737,11 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     check(walls === 0, `no wall in front of the last rows a tier hangs over (${walls} of 28 places had one)`); }
 
   // a grand main entrance on a bowl goes in the middle of the main side, wherever the bowl starts being drawn from
-  for (const shape of ["follow", "oval"]){ await open(s => { s.layout = "bowl"; s.crowd = false; s.town = "fields"; s.bowl.tiers = [tier(24), tier(24, {gap:4})]; s.bowl.roof.shape = "none"; s.outer = {shape, fit:"fill", size:0}; s.arch = {skin:"none"}; s.bowl.facade = {look:"plain", mainEntrance:true}; });
+  for (const shape of ["follow", "oval"]){ await open(s => { s.layout = "bowl"; s.crowd = false; s.town = "fields"; s.bowl.tiers = [tier(24), tier(24, {gap:4})]; s.bowl.roof.shape = "none"; s.outer = {shape, fit:"fill", size:0}; s.arch = {skin:"none"}; s.bowl.facade = {look:"plain", colour:"#ffffff", sign:"STADIO", mainEntrance:true}; });
     const at = await page.evaluate(() => { const xs = [], round = []; for (let x=-60;x<=60;x+=1){ const h = window.__gw.hit([x, 12, -300], [x, 12, 0]); if (h && h.what === "glassClad") xs.push(x); } for (let x=-60;x<=60;x+=4){ const h = window.__gw.hit([x, 12, 300], [x, 12, 0]); if (h && h.what === "glassClad") round.push(x); } return {n:xs.length, mid:(xs[0] + xs[xs.length-1])/2, round:round.length}; });
-    check(at.n > 20 && Math.abs(at.mid) < 4 && !at.round, `a bowl's grand entrance is in the middle of its main side (${shape}: ${at.n} m of glass, ${at.n ? at.mid.toFixed(1) : "-"} m off the middle)`); }
+    check(at.n > 20 && Math.abs(at.mid) < 4 && !at.round, `a bowl's grand entrance is in the middle of its main side (${shape}: ${at.n} m of glass, ${at.n ? at.mid.toFixed(1) : "-"} m off the middle)`);
+    const board = await page.evaluate(() => { const top = window.__gw.last().maxH, seen = new Set(); for (let y=top*.75;y<top*1.05;y+=.8) for (let x=-15;x<=15;x+=.75){ const h = window.__gw.hit([x, y, -300], [x, y, 0]); if (h) seen.add(h.what); } return [...seen].map(String); });
+    check(board.some(k => k.startsWith("fascia")), `the name over a grand entrance has a board behind it, so it shows on a white wall (${shape})`); }
 
   // club colours: the fans' own, whatever colour the seats are
   await open(s => { s.layout = "bowl"; s.seat = "#474747"; s.seat2 = "#ffffff"; s.crowd = true; s.town = "fields"; s.bowl.tiers = [tier(20), tier(20, {gap:4})]; s.bowl.roof.shape = "none"; s.arch = {skin:"none"}; });
