@@ -148,10 +148,13 @@ function tierWays(STAND, TIER){
   /* Where fans come in, a level walkway runs the length of the tier (about 1.2 m wide): along the back, along the front,
      or across the tier just in front of the exit tunnels. The entrances sit at the heads (or feet) of the gangways, so
      everyone walks along the walkway to their gangway and on to their row. */
+  // the exits, and the walkway in front of them, keep to one row all the way along, even where the stand gets lower: low enough to reach the ends if it can, or else it stops short of them
+  const own = n => Math.max(1, Math.min(n - 5, Math.floor(n*(tc.entryAt || .42)))), nB = nRows(best); let low = nB; for (let i=0;i<STAND.m;i++){ const p = pk(i); if (p && !p.ghost && nRows(p) >= 6) low = Math.min(low, nRows(p)); }
+  const exitRow = Math.max(Math.ceil(own(nB)*.6), Math.min(own(nB), low - 5)), level = n => n >= exitRow + 5, vomRows = n => { const j0 = level(n) ? exitRow : own(n); return [j0, Math.min(n, j0 + 4)]; };
   const walkRows = n => { const k = Math.max(1, Math.ceil(1.15/T)); if (n < k + 3) return null;
     if (entry === "back" && tc.entry === "back") return [n - k, n];
     if (entry === "front") return [0, k];
-    if (entry === "middle" && vomAt.size){ const ja = vomRows(n)[0]; return ja - k >= 1 ? [ja - k, ja] : null; }
+    if (entry === "middle" && vomAt.size && level(n)){ const ja = vomRows(n)[0]; return ja - k >= 1 ? [ja - k, ja] : null; }
     return null; };
   const atAisles = every => { const list = [...aisleAt].sort((a, b) => a - b); if (!list.length) return marks(every);
     const step = S.design.gangEvery*S.types[tierType].width + S.design.gangWidth, k = Math.max(1, Math.round(every/step)), out = new Set();
@@ -159,17 +162,22 @@ function tierWays(STAND, TIER){
   const backAt = entry === "back" && tc.entry === "back" ? atAisles(entryEvery) : new Set(), frontAt = entry === "front" ? atAisles(entryEvery) : new Set();
   const emergAt = S.design.emergEvery > 0 ? marks(S.design.emergEvery) : new Set();
   const rowLen = [], recs = [], rowCut = []; TIER.frontLen = 0;
-  const gangCut = sl => aisleAt.has(sl) ? S.design.gangWidth/2 + .05 : 0;
-  const vomRows = n => { const j0 = Math.max(1, Math.min(n - 5, Math.floor(n*(tc.entryAt || 0.42)))); return [j0, Math.min(n, j0 + 4)]; };
+  // each gangway and tunnel's straight line up the stand, where its slice leans (see gangways.js)
+  const wayAt = new Map(), vomWay = new Map(), nOf = s2 => { const p = pk(s2); return p && !p.ghost ? nRows(p) : 0; };
+  for (const s2 of aisleAt){ const w = squareWay(STAND, pk, T, s2, nOf(s2) - 1); if (w) wayAt.set(s2, w); }
+  const gangCut = sl => aisleAt.has(sl) && !wayAt.has(sl) ? S.design.gangWidth/2 + .05 : 0;
   const vomCut = (sl, n, j) => { if (!vomAt.has(sl) || n < 6) return 0; const [ja, jb] = vomRows(n); return j >= ja && j < jb ? S.design.exitWidth/2 + .3 : 0; };
-  Object.assign(TIER, {aisleAt, entry, entryEvery, vomAt, walkRows, backAt, frontAt, emergAt, rowLen, recs, rowCut, gangCut, vomRows, vomCut});
+  for (const s2 of vomAt){ const n = nOf(s2), [ja, jb] = vomRows(n), w = n >= 6 ? squareWay(STAND, pk, T, s2, Math.floor((ja + jb)/2)) : null; if (w && !w.none && w.lo <= ja) vomWay.set(s2, w); }
+  const gaps = wayGaps(STAND, pk, T, [...[...wayAt].map(([s2, way]) => ({way, r0:0, r1:nOf(s2), hw:S.design.gangWidth/2 + .05})), ...[...vomWay].map(([s2, way]) => { const [ja, jb] = vomRows(nOf(s2)); return {way, r0:ja, r1:jb, hw:S.design.exitWidth/2 + .3}; })]);
+  Object.assign(TIER, {wayAt, vomWay, gaps, aisleAt, entry, entryEvery, vomAt, walkRows, backAt, frontAt, emergAt, rowLen, recs, rowCut, gangCut, vomRows, vomCut});
 }
 
 /* The rows of seats or terracing, slice by slice, with their gangways and fronts. */
 function drawRows(ALL, STAND, TIER){
   const {poly, CLEAR, obstacles, roomAt, buf, grow, roofQuads} = ALL;
   const {st, o, v, closed, sty, look, pt, V, overAt, base, segs, nx, roofOn, cum, lenTotal, profs, wallKey, letterAt, bannerRows, homeHere, cap} = STAND;
-  const {k, pk, best, tierType, T, kk, tc, front, fasc, seatKey, backKey, piecesOf, padKey, LG, walkRows, rowLen, recs, rowCut, gangCut, vomCut} = TIER;
+  const {k, pk, best, tierType, T, kk, tc, front, fasc, seatKey, backKey, piecesOf, padKey, LG, walkRows, rowLen, recs, rowCut, gangCut, vomCut, aisleAt, wayAt, vomWay, gaps} = TIER;
+  const owed = [], gw2 = S.design.gangWidth/2 + .05; // owed: places in a scrap of row too narrow to draw, given to the next piece along
   for (let i=0;i<segs;i++){
     const j1 = nx(i), p0 = pk(i), p1 = pk(j1);
     const n0 = p0 && !p0.ghost ? nRows(p0) : 0, n1 = p1 && !p1.ghost ? nRows(p1) : 0, mr = Math.min(n0, n1);
@@ -181,7 +189,7 @@ function drawRows(ALL, STAND, TIER){
         const alt = (tierType === "seated" || tierType === "rail") && altRow(i, j, kk);
         const m0 = pt(i, a0+T/2), m1 = pt(j1, a1+T/2), len = Math.hypot(m1[0]-m0[0], m1[1]-m0[1]) || 1e-6;
         // seats stop at the edge of a gangway or an exit tunnel rather than running through it
-        const v0 = vomCut(i, n0, j), v1 = vomCut(j1, n1, j), f0 = Math.min(.49, Math.max(gangCut(i), v0)/len), f1 = 1 - Math.min(.49, Math.max(gangCut(j1), v1)/len);
+        const v0 = vomCut(i, n0, j), v1 = vomCut(j1, n1, j), f0 = Math.min(.49, Math.max(gangCut(i), vomWay.has(i) ? 0 : v0)/len), f1 = 1 - Math.min(.49, Math.max(gangCut(j1), vomWay.has(j1) ? 0 : v1)/len);
         const E = (d0, y0, d1, y1, f) => { const p = V(i, d0, y0), q = V(j1, d1, y1); return [lerp(p[0],q[0],f), lerp(p[1],q[1],f), lerp(p[2],q[2],f)]; };
         const strip = (key, d0, y0, d1, y1, e0, z0, e1, z1) => quad(buf(key), E(d0,y0,d1,y1,f0), E(d0,y0,d1,y1,f1), E(e0,z0,e1,z1,f1), E(e0,z0,e1,z1,f0));
         const b0 = a0+T-.1, b1 = a1+T-.1;
@@ -196,7 +204,11 @@ function drawRows(ALL, STAND, TIER){
           if (j === 0) TIER.frontLen += len;
           continue; }
         let use = Math.max(0, len - Math.min(len*.49, v0) - Math.min(len*.49, v1)); // exit tunnels take seats out; gangways are already allowed for
-        const PC = piecesOf(i, j1, j, f0, f1, len);
+        let PC = piecesOf(i, j1, j, f0, f1, len), scale = 1; const moved = gaps[j + "|" + i] || wayAt.has(i) || wayAt.has(j1) || vomWay.has(i) || vomWay.has(j1);
+        if (moved){ // a straight gangway moves the gap in the seats, not how many fit: the count goes by the slices, as it always has
+          const g0 = Math.min(.49, Math.max(aisleAt.has(i) ? gw2 : 0, v0)/len), g1 = 1 - Math.min(.49, Math.max(aisleAt.has(j1) ? gw2 : 0, v1)/len), sum = l => l.reduce((t, [a, b, md]) => t + (md === "cut" ? 0 : b - a), 0), was = piecesOf(i, j1, j, g0, g1, len), fits = was ? was.reduce((t, [a, b, md]) => md === "cut" ? t : t + use*((b - a)/Math.max(1e-6, g1 - g0)), 0) : use, due = fits + (owed[j] || 0);
+          rowLen[j] = (rowLen[j] || 0) + fits; owed[j] = 0;
+          PC = cutGaps(PC || [[f0, f1, null]], gaps[j + "|" + i] || []); const left = sum(PC); if (left > 0) scale = due/(use || 1e-6)*(f1 - f0)/left; else { owed[j] = due; if (j === 0) TIER.frontLen += len; continue; } }
         if (PC || LG){ // piece by piece: around the tunnel and dugouts, and seat by seat where letters are spelt out
           const segL = (closed && j1 === 0 ? lenTotal : cum[j1]) - cum[i], row = nRows(best) - 1 - j; let used = 0;
           for (const [fa, fb, md] of PC || [[f0, f1, null]]){
@@ -211,9 +223,9 @@ function drawRows(ALL, STAND, TIER){
               else if (tierType === "terrace"){ if (j>0 && j % S.design.barrierEvery === 0) sq("barrier", a0+.08,h0+.95,a1+.08,h1+.95, a0+.08,h0+1.12,a1+.08,h1+1.12); }
               else if (tierType !== "bench"){ const bh = md === "padded" ? .62 : tierType === "exec" ? .55 : .42;
                 sq(md === "padded" ? padKey : tierType === "exec" ? "exec" : on || (alt && !LG) ? "seatAltBack" : backKey, b0,h0,b1,h1, b0,h0+bh,b1,h1+bh); } }
-            const share = (fb - fa)/Math.max(1e-6, f1 - f0), c0 = lerp2(m0, m1, fa), c1 = lerp2(m0, m1, fb); used += use*share;
+            const share = scale*(fb - fa)/Math.max(1e-6, f1 - f0), c0 = lerp2(m0, m1, fa), c1 = lerp2(m0, m1, fb); used += use*share;
             if (!st.full || use*share > .3) recs.push({j, len:use*share, d:(a0+a1)/2, x:(c0[0]+c1[0])/2, z:(c0[1]+c1[1])/2, i, m0:c0, m1:c1, h0:lerp(h0,h1,fa), h1:lerp(h0,h1,fb), type:tierType, lt: lt.length ? lt : null}); }
-          rowLen[j] = (rowLen[j]||0) + used; if (j === 0) TIER.frontLen += len;
+          if (!moved) rowLen[j] = (rowLen[j]||0) + used; if (j === 0) TIER.frontLen += len;
           continue; }
         strip(alt ? "seatAlt" : seatKey, a0,h0,a1,h1, a0+T,h0,a1+T,h1);
         if (j>0) strip("riser", a0,p0.hs[j-1],a1,p1.hs[j-1], a0,h0,a1,h1);
@@ -266,13 +278,14 @@ function drawRows(ALL, STAND, TIER){
     if (n0 > mr) cap(i, p0, mr, n0);
     if (n1 > mr) cap(j1, p1, mr, n1);
   }
+  owed.forEach((l, j) => { const last = l > 0 && recs.findLast(q => q.j === j); if (last) last.len += l; });
 }
 
 /* The tier's back, underside, pillars and ends. */
 function drawTierBacks(ALL, STAND, TIER){
   const {poly, obstacles, roomAt, buf, farFrom, viewPosts} = ALL;
   const {o, v, closed, m, sty, fac, look, cutOff, kinksOf, bend, pt, V, base, s0, cum, endOpen, profs, marks, tangent, wallKey, pillarAt, cutAt, inCut, cap} = STAND;
-  const {k, pk, tierType, T, eye, tc, CT, aisleAt, entry, entryEvery, vomAt, walkRows, backAt, frontAt, emergAt, vomRows} = TIER;
+  const {k, pk, tierType, T, eye, tc, CT, aisleAt, wayAt, vomWay, entry, entryEvery, vomAt, walkRows, backAt, frontAt, emergAt, vomRows} = TIER;
   for (let s=0;s<m;s++){
     const p = pk(s), n = p && !p.ghost ? nRows(p) : 0; if (n < 1) continue;
     // open stand ends: close the tier, and wall in the space under a stacked tier
@@ -289,20 +302,22 @@ function drawTierBacks(ALL, STAND, TIER){
       }
     }
     const tg = tangent(s, bend[s] && p.front > bend[s].b - .01 ? p.front + 1 : s0); // square across the gangway, which runs out from the oval on a tier above it
+    const straight = way => way && !way.none ? (w, d, y, side) => { const q = way.at(d, w*side); return [q[0], y, q[1]]; } : across, gangway = wayAt.get(s), cumOf = j => gangway && gangway.rows[j] ? gangway.rows[j].cum : cum[s], foot = gangway ? gangway.lo : 0;
     const across = (w, d, y, side) => { const q = pt(s, d); return [q[0] + tg[0]*w*side, y, q[1] + tg[1]*w*side]; };
-    if (aisleAt.has(s) && !(CT && inCut(cum[s], CT.filter(b => b.kind !== "access")))){ // a stepped gangway: two steps to each row where the rake is steep, yellow nosings, a handrail
-      const gw = S.design.gangWidth/2, at = (d, y, side) => across(gw, d, y, side), seats = tierType !== "terrace";
+    const walked = aisleAt.has(s) && !(gangway && gangway.none);
+    if (walked && !(CT && inCut(cumOf(foot), CT.filter(b => b.kind !== "access")))){ // a stepped gangway: two steps to each row where the rake is steep, yellow nosings, a handrail
+      const gw = S.design.gangWidth/2, go = straight(gangway), at = (d, y, side) => go(gw, d, y, side), seats = tierType !== "terrace";
       const tread = (d0, d1, y) => { quad(buf("aisle"), at(d0,y,-1), at(d0,y,1), at(d1,y,1), at(d1,y,-1)); quad(buf("barrier"), at(d0,y+.01,-1), at(d0,y+.01,1), at(d0+.07,y+.01,1), at(d0+.07,y+.01,-1)); };
       const riser = (d, y0, y1) => { if (y1 > y0 + .01) quad(buf("riser"), at(d,y0,-1), at(d,y0,1), at(d,y1,1), at(d,y1,-1)); };
-      for (let j=0;j<n;j++){ if ((CT && cutAt(cum[s], j, CT)) || cutOff(s, p.front + j*T)) continue; const a = p.front + j*T, h = p.hs[j] + .02, prev = j ? p.hs[j-1] + .02 : h, rise = h - prev; // only the rows a platform sits on are left to it
+      for (let j=foot;j<n;j++){ if ((CT && cutAt(cumOf(j), j, CT)) || cutOff(s, p.front + j*T)) continue; const a = p.front + j*T, h = p.hs[j] + .02, prev = j > foot ? p.hs[j-1] + .02 : h, rise = h - prev; // only the rows a platform sits on are left to it
         if (seats && rise > .3){ const mid = h - rise/2; riser(a, prev, mid); tread(a, a + T/2, mid); riser(a + T/2, mid, h); tread(a + T/2, a + T, h); }
         else { riser(a, prev, h); tread(a, a + T, h); } }
-      if (seats && n >= 4 && p.steep > 25 && !(CT && inCut(cum[s], CT))) for (let j=0;j<n-1;j++){ if (cutOff(s, p.front + j*T)) continue; const q0 = pt(s, p.front + (j+.5)*T), q1 = pt(s, p.front + (j+1.5)*T);
-        bar(buf("steel"), [q0[0], p.hs[j]+.95, q0[1]], [q1[0], p.hs[j+1]+.95, q1[1]], .06);
-        if (j % 3 === 0) bar(buf("steel"), [q0[0], p.hs[j], q0[1]], [q0[0], p.hs[j]+.95, q0[1]], .05); }
+      if (seats && n >= 4 && p.steep > 25 && !(CT && inCut(cumOf(foot), CT))) for (let j=foot;j<n-1;j++){ if (cutOff(s, p.front + j*T)) continue; const q0 = d => go(0, p.front + (j+.5)*T, d, 1);
+        bar(buf("steel"), q0(p.hs[j]+.95), go(0, p.front + (j+1.5)*T, p.hs[j+1]+.95, 1), .06);
+        if (j % 3 === 0) bar(buf("steel"), q0(p.hs[j]), q0(p.hs[j]+.95), .05); }
     }
-    if (aisleAt.has(s) && !cutOff(s, p.front) && !p.stacked && S.design.pitchGates !== false && !(CT && inCut(cum[s], CT)) && p.hF > .5){ // an emergency gate in the front wall below the gangway
-      const gw = S.design.gangWidth/2 + .1, at = (d, y, side) => across(gw, d, y, side), gh = Math.min(p.hF, 1.25), df = p.front - .03;
+    if (walked && !foot && !cutOff(s, p.front) && !p.stacked && S.design.pitchGates !== false && !(CT && inCut(cumOf(0), CT)) && p.hF > .5){ // an emergency gate in the front wall below the gangway
+      const gw = S.design.gangWidth/2 + .1, go = straight(gangway), at = (d, y, side) => go(gw, d, y, side), gh = Math.min(p.hF, 1.25), df = p.front - .03;
       quad(buf("dark"), at(df, 0, -1), at(df, 0, 1), at(df, gh, 1), at(df, gh, -1));
       for (const side of [-1, 1]) bar(buf("emerg"), at(df - .02, 0, side), at(df - .02, gh, side), .07);
       bar(buf("emerg"), at(df - .02, gh, -1), at(df - .02, gh, 1), .07); }
@@ -312,7 +327,7 @@ function drawTierBacks(ALL, STAND, TIER){
       const c = pt(s, bk - .08); post(buf("emerg"), c[0], c[1], y0 + 1.25, y0 + 1.55, .55); }
     if (sty.under === "bank" && !p.stacked && entry === "back" && marks(entryEvery).has(s)) bankWay(buf, across, p.front + n*T, p.hs[n-1], "steps", (poly || obstacles.length ? roomAt(o[s], v[s], 0) - .5 : Infinity), profs[s]); if (backAt.has(s) && n >= 2 && !cutOff(s, p.front + n*T)){ // an entrance at the back, at the head of a gangway: a doorway from the concourse onto the walkway
       const ew = S.design.exitWidth/2, WR = walkRows(n), y0 = (WR ? p.hs[WR[0]] : p.hs[n-1]) + .02, bk = p.front + n*T - .02, cb = buf("concrete");
-      const at = (d, y, side, w) => across(w, d, y, side);
+      const go = straight(gangway), at = (d, y, side, w) => go(w, d, y, side);
       quad(buf("void"), at(bk, y0, -1, ew), at(bk, y0, 1, ew), at(bk, y0 + 2.1, 1, ew), at(bk, y0 + 2.1, -1, ew));
       for (const side of [-1, 1]) quad(cb, at(bk - .05, y0, side, ew), at(bk - .05, y0, side, ew + .35), at(bk - .05, y0 + 2.5, side, ew + .35), at(bk - .05, y0 + 2.5, side, ew));
       quad(cb, at(bk - .05, y0 + 2.1, -1, ew), at(bk - .05, y0 + 2.1, 1, ew), at(bk - .05, y0 + 2.5, 1, ew), at(bk - .05, y0 + 2.5, -1, ew));
@@ -321,9 +336,9 @@ function drawTierBacks(ALL, STAND, TIER){
       const ew = S.design.exitWidth/2 + .1, at = (d, y, side) => across(ew, d, y, side), df = p.front - .03, gh = Math.min(p.hF, 2.1);
       quad(buf("void"), at(df, 0, -1), at(df, 0, 1), at(df, gh, 1), at(df, gh, -1)); }
     if (vomAt.has(s) && n >= 6){ // an exit tunnel: a pit in the tier with walls, a railing, and the dark tunnel mouth at its back
-      const ew = S.design.exitWidth/2, [ja, jb] = vomRows(n), at = (d, y, side) => across(ew, d, y, side);
+      const ew = S.design.exitWidth/2, [ja, jb] = vomRows(n), go = straight(vomWay.get(s)), at = (d, y, side) => go(ew, d, y, side);
       const fl = p.hs[ja], dF = p.front + ja*T, dB = p.front + jb*T, topB = p.hs[Math.min(n-1, jb)];
-      { const c = pt(s, dB - .05); post(buf("emerg"), c[0], c[1], topB - .5, topB - .2, .5); } // the green exit sign over the way out
+      { const c = go(0, dB - .05, 0, 1); post(buf("emerg"), c[0], c[2], topB - .5, topB - .2, .5); } // the green exit sign over the way out
       quad(buf("riser"), at(dF,fl,-1), at(dF,fl,1), at(dB,fl,1), at(dB,fl,-1));
       quad(buf("void"), at(dB,fl,-1), at(dB,fl,1), at(dB,topB,1), at(dB,topB,-1));
       for (const side of [-1, 1]){
@@ -440,7 +455,7 @@ function countTier(ALL, STAND, TIER){
 function checkExits(ALL, STAND, TIER){
   const {L, issue} = ALL;
   const {st, cfg, cutOff} = STAND;
-  const {pk, best, T, kk, ref, tc, where, name, aisleAt, entry, entryEvery, vomRows, tr0} = TIER;
+  const {pk, best, T, kk, ref, tc, where, name, wayAt, aisleAt, entry, entryEvery, vomRows, tr0} = TIER;
   // how far the furthest fan walks along the rows and up or down the gangway to the way in
   const nT = nRows(best), rise = nT > 1 ? best.hs[nT-1] - best.hs[0] : 0, along = nT*T, maxWalk = L.maxTravel == null ? 30 : L.maxTravel;
   const walk = entry === "middle" ? Math.max(vomRows(nT)[0], nT - vomRows(nT)[1])/nT*Math.hypot(along, rise) + 8 : Math.hypot(along, rise) + 8;
@@ -459,7 +474,7 @@ function checkExits(ALL, STAND, TIER){
     /* Emergency-only exits add to the normal ones: gates in the pitch-side wall (the front tier goes down its gangways and
        out onto the play), if asked for, extra doors along the back of every tier, and for the front tier the way out along the
        gap at a corner where both stands run on, half its width each (st.gapOut). */
-    const gates = S.design.pitchGates !== false && !best.stacked, forward = gates ? (aisleAt.size ? [...aisleAt].filter(s => !cutOff(s, (pk(s) || best).front)).length : 1)*S.design.gangWidth : 0; // (only the gangways that reach the front: a clipped corner cuts some short)
+    const gates = S.design.pitchGates !== false && !best.stacked, forward = gates ? (aisleAt.size ? [...aisleAt].filter(s => !cutOff(s, (pk(s) || best).front) && !(wayAt.get(s) || {}).lo && !(wayAt.get(s) || {}).none).length : 1)*S.design.gangWidth : 0; // (only the gangways that reach the front: a clipped corner cuts some short)
     const extra = S.design.emergEvery > 0 ? Math.max(1, Math.round(TIER.frontLen / S.design.emergEvery))*S.design.exitWidth : 0;
     const em = TIER.seats / ((exits*S.design.exitWidth + forward + extra + (best.stacked ? 0 : st.gapOut || 0)) * L.flow);
     tr0.emerg = em; tr0.risk = risk; ALL.slowestEm = Math.max(ALL.slowestEm, em);

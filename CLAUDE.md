@@ -61,6 +61,7 @@ Groundworks has to stay quick on a phone, so its size is capped.
 | `src/build/views.js` | Obstructed views: which seats have pillars, overhangs, masts or screens in the way, and how badly, plus the amber/red colouring |
 | `src/build/leveller.js` | The tier leveller: an upper tier set to line up with the same tier of another stand |
 | `src/build/setup.js` | Stage 1 of `build()`: measures the ground, clears the scene, and makes the checks that come before any stand is drawn |
+| `src/build/gangways.js` | Finds the straight line each gangway and exit tunnel climbs, square to the rows, and the gaps it leaves in the seats |
 | `src/build/tiers.js` | One tier of a stand: its checks, its rows, gangways and exits, and the tunnel, dugouts and platforms cut into it |
 | `src/build/stand-outside.js` | The outside of a stand: its own roof, towers, entrances, walls and names |
 | `src/build/stand.js` | One stand, bowl or corner: the order it's built in, and working out its tiers before anything is drawn |
