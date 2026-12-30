@@ -1,9 +1,11 @@
 // Ground pages: one small, plain web page per real ground built in Stadio (buildstadio.app/grounds/<slug>/), plus a list
 // of them at /grounds/. They're ordinary pages search engines can read: a picture, a few facts, and a button that opens
-// the ground in 3D in the app. To add a ground: build it in Stadio, add an entry to grounds.json (its design code is the
-// part after #d= in a long share link) and a 1200 x 630 picture named <slug>.jpg, then rebuild.
+// the ground in 3D in the app. grounds.json also fills "Real grounds" on the app's Start tab, in the same order; the app
+// reads it when it opens, so changing it doesn't change index.html. To add a ground: build it in Stadio, add an entry to
+// grounds.json (its design code is the part after #d= in a long share link; cap is the capacity the app shows for it) and
+// a 1200 x 630 picture named <slug>.jpg. A small one for the Start tab, <slug>-small.jpg (360 x 204), is optional.
 // Names are used only to say which real ground a build is a model of. No crests, kits or sponsor names.
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from "node:fs";
 
 const esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const n = v => v.toLocaleString("en-GB");
@@ -62,8 +64,9 @@ const foot = `<small>${esc(NOTE)}</small>
 export function groundPages(dist, site){
   const G = JSON.parse(readFileSync(new URL("./grounds.json", import.meta.url), "utf8"));
   const dir = new URL("grounds/", dist); mkdirSync(dir, { recursive: true });
+  for (const f of ["grounds.json", ...G.map(g => `${g.slug}-small.jpg`)]) if (existsSync(new URL(f, import.meta.url))) copyFileSync(new URL(f, import.meta.url), new URL(f, dir));
   for (const g of G){
-    const path = `grounds/${g.slug}/`, img = `${site}grounds/${g.slug}.jpg`, open = `/#d=${g.d}`;
+    const path = `grounds/${g.slug}/`, img = `${site}grounds/${g.slug}.jpg`, open = `/?g=${encodeURIComponent(g.name)}#d=${g.d}`;
     const title = `${g.name} 3D model (${g.club}) | Stadio`;
     const desc = `Explore a 3D model of ${g.name}, home of ${g.club} in ${g.city}. Walk round it, see the view from any seat, then change it or build your own ground, free in your browser.`;
     const others = G.filter(o => o !== g).map(o => `<a href="/grounds/${o.slug}/">${esc(o.name)}</a>`).join(" · ");
