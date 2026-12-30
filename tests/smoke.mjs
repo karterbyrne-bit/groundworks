@@ -736,6 +736,11 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
         const x = cx*(52.5 + Math.cos(q)*11.8), z = cz*(34 + Math.sin(q)*11.8), h = window.__gw.hit([x, 4.3, z], [cx*40, 1, cz*22]); if (h && Math.hypot(h.at[0] - x, h.at[2] - z) < 5) n++; } return n; });
     check(walls === 0, `no wall in front of the last rows a tier hangs over (${walls} of 28 places had one)`); }
 
+  // a grand main entrance on a bowl goes in the middle of the main side, wherever the bowl starts being drawn from
+  for (const shape of ["follow", "oval"]){ await open(s => { s.layout = "bowl"; s.crowd = false; s.town = "fields"; s.bowl.tiers = [tier(24), tier(24, {gap:4})]; s.bowl.roof.shape = "none"; s.outer = {shape, fit:"fill", size:0}; s.arch = {skin:"none"}; s.bowl.facade = {look:"plain", mainEntrance:true}; });
+    const at = await page.evaluate(() => { const xs = [], round = []; for (let x=-60;x<=60;x+=1){ const h = window.__gw.hit([x, 12, -300], [x, 12, 0]); if (h && h.what === "glassClad") xs.push(x); } for (let x=-60;x<=60;x+=4){ const h = window.__gw.hit([x, 12, 300], [x, 12, 0]); if (h && h.what === "glassClad") round.push(x); } return {n:xs.length, mid:(xs[0] + xs[xs.length-1])/2, round:round.length}; });
+    check(at.n > 20 && Math.abs(at.mid) < 4 && !at.round, `a bowl's grand entrance is in the middle of its main side (${shape}: ${at.n} m of glass, ${at.n ? at.mid.toFixed(1) : "-"} m off the middle)`); }
+
   // club colours: the fans' own, whatever colour the seats are
   await open(s => { s.layout = "bowl"; s.seat = "#474747"; s.seat2 = "#ffffff"; s.crowd = true; s.town = "fields"; s.bowl.tiers = [tier(20), tier(20, {gap:4})]; s.bowl.roof.shape = "none"; s.arch = {skin:"none"}; });
   { const picks = () => page.evaluate(() => ["seatColour", "club", "club2"].map(i => document.getElementById(i).value).join()), set = async (id, v) => { await page.evaluate(([id, v]) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event("input", {bubbles:true})); el.dispatchEvent(new Event("change", {bubbles:true})); }, [id, v]); await settle(); };
