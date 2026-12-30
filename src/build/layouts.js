@@ -104,8 +104,8 @@ function planLayout(ALL){
 function layoutBowl(ALL){
   const {F, groundRoof, set, issue, nc, ringGeo, shapeT, bendAt, runs, bowlGeos, sideAt, levelBySide} = ALL;
   const ring0 = ringGeo();
-  for (const geo of bowlGeos(ring0).map(g => bowlArms(g, nc, F))){
-    const st = buildSliced(ALL, {name:"Bowl", key:"B", geo, cfg:S.bowl, set, tiersFor:i => shapeT(bowlTiersAt(geo.tag[i], nc), geo.o[i], geo.v[i]), bend:bendAt, tierRef:k => S.bowl.tiers[k], drawFrom:0, sel: tab === "B", sideAt:sideAt(geo), levelPiece:levelBySide(geo)});
+  for (const geo of bowlGeos(ring0).map(g => cornerGaps(bowlArms(g, nc, F), nc, set, bendAt))){
+    const st = buildSliced(ALL, {name:"Bowl", key:"B", geo, cfg:S.bowl, set, tiersFor:i => splitTiers(geo, i, shapeT(bowlTiersAt(geo.tag[i], nc), geo.o[i], geo.v[i])), bend:bendAt, tierRef:k => S.bowl.tiers[k], drawFrom:0, sel: tab === "B", sideAt:sideAt(geo), levelPiece:levelBySide(geo)});
     if (st && st.closedAt) ALL.closedAt = st.closedAt;
   }
   if (runs && S.bowl.roof.shape === "closed" && !groundRoof) issue("A roof closed over the floor needs the whole bowl, so with parts left out it's built open. One roof over the whole ground can still close over it.", "bowl:closed", "geo",
@@ -156,8 +156,8 @@ function layoutStands(ALL){
 function layoutHybrid(ALL){
   const {set, shapeOf, radOf, nc, ringGeo, cornerCfg, shapeT, bendAt, lastBack, total4, bowlGeos, sideAt, levelBySide} = ALL;
   const ring = ringGeo(), rc = S.bowl.tiers.length, lowCfg = Object.assign({}, S.bowl, {roof:R("none")});
-  for (const geo of bowlGeos(ring))
-    buildSliced(ALL, {name:"Lower bowl", key:"B", geo, cfg:lowCfg, set, tiersFor:i => bowlTiersAt(geo.tag[i], nc), tierRef:k => S.bowl.tiers[k], drawFrom:0, sel: tab === "B", sideAt:sideAt(geo), levelPiece:levelBySide(geo)});
+  for (const geo of bowlGeos(ring).map(g => cornerGaps(g, nc, set)))
+    buildSliced(ALL, {name:"Lower bowl", key:"B", geo, cfg:lowCfg, set, tiersFor:i => splitTiers(geo, i, bowlTiersAt(geo.tag[i], nc)), tierRef:k => S.bowl.tiers[k], drawFrom:0, sel: tab === "B", sideAt:sideAt(geo), levelPiece:levelBySide(geo)});
   /* The stands on top of the bowl follow its shape, each wrapping as far round into its corners as it says. */
   const plans = {}; for (const c of CORNERS) plans[c.key] = cornerPlan(c);
   const past = (s, k, P) => P.stand || bowlGone(s) ? 0 : cornerReach(radOf(k), lastBack(profile(S.bowl.tiers, set)) || set, shapeOf(k)); // at least as far as the corner flags (where the bowl is left out on a side, its stand keeps to its own side and starts at ground level)

@@ -195,7 +195,37 @@ const slicePt = (o, v, bd, d) => bd && bd.clip ? bd.clip(d) : bd && d > bd.b ? [
 const sliceDir = (v, bd, d) => bd && d > bd.b ? bd.w : v;
 const sliceQ = (o, v, bd, x, z) => { const q = ((x - o[0])*v[0] + (z - o[1])*v[1])/(v[0]*v[0] + v[1]*v[1] || 1);
   return bd && q > bd.b ? bd.b + ((x - bd.P[0])*bd.w[0] + (z - bd.P[1])*bd.w[1])/(bd.w[0]*bd.w[0] + bd.w[1]*bd.w[1] || 1) : q; };
-const sliceHit = (hit, o, v, bd) => { const t = hit(o, v); if (!bd || bd.clip || t == null || t <= bd.b) return t; const u = hit(bd.P, bd.w); return u == null ? t : bd.b + u; };
+const sliceHit = (hit, o, v, bd) => { const t = hit(o, v); if (!bd || !(t > bd.b)) return t; const u = hit(bd.P, bd.w); return u == null ? t : bd.b + u; };
+/* Extra slices round a bowl, for two things narrower than its own slices. A tier can be split at each corner by a gap (its
+   split, metres wide from front to back), with the tiers round it carrying on unbroken: the middle slice of the corner gets one at
+   each edge of the gap, and one a whisker inside it where the tier isn't built. And where a side's seating differs from its
+   corner's, the side gets one JOIN_WAY from the corner, so the stairway between the two (see joinSeating) is that wide.
+   Slices caught in between move to the edge. All slide along the rows as they were, so the tiers keep their shape.
+   half: how far each slice is from the middle of its gap (see splitTiers); bends: how each slice bends (see slicePt). */
+const JOIN_WAY = 1.8;
+function cornerGaps(geo, nc, set, bendAt){
+  const W = [...new Set(S.bowl.tiers.map(t => t.split/2).filter(w => w > 0))].sort((a, b) => a - b), {o, v, tag, closed} = geo, n = o.length;
+  const base = o.map((p, i) => bendAt && bendAt(p, v[i])), at = (i, d) => slicePt(o[i], v[i], base[i], d), next = i => closed ? (i + n) % n : i >= 0 && i < n ? i : null;
+  const away = (c, i, d) => { const p = at(i, d), q = at(c, d), w = sliceDir(v[c], base[c], d); return Math.abs((p[0] - q[0])*w[1] - (p[1] - q[1])*w[0])/Math.hypot(w[0], w[1]); }; // how far slice i is to the side of slice c
+  const spot = (c, e, h, d) => { let a = c, was = 0; for (let q=1;q<n;q++){ const i = next(c + e*q); if (i == null) break; const now = away(c, i, d); if (now >= h) return [a, i, (h - was)/(now - was)]; a = i; was = now; } return [a, a, 0]; }; // the two slices h along from c is between, and how far from one to the other
+  const slide = (c, e, h) => d => { const [a, i, f] = spot(c, e, h, d); return lerp2(at(a, d), at(i, d), f); };
+  const out = {o:[], v:[], tag:[], bends:[], half:[], closed}, moved = {}, extra = {};
+  const add = (c, e, wide, list) => { (extra[c] = extra[c] || {})[e] = list; // list: [how far from slice c, its half]
+    for (let q=1;q<n/8;q++){ const i = next(c + e*q); if (i == null || away(c, i, set) >= wide) break; const h = wide + q*.002, to = slide(c, e, h), off = d => away(c, i, d) < h;
+      moved[i] = Object.assign({}, base[i], {off, clip: d => off(d) ? to(d) : at(i, d)}); } };
+  tag.forEach((t, c) => { const pc = bowlPiece(t, nc), is = f => pc.corner && Math.abs(pc.f - f) < 1e-6;
+    if (W.length && is(.5)) for (const e of [-1, 1]) add(c, e, W[W.length-1], W.flatMap(w => [[w - .04, w - .04], [w, w]]));
+    for (const e of [-1, 1]) if (is((1 + e)/2) && next(c + e) != null){ const s = e < 0 ? pc.before : pc.after, T = bowlTiersAt(t, nc);
+      if (S.bowl.tiers.some((tr, k) => T[k].rows > 0 && sideRowsOf(tr, s) > 0 && T[k].type !== sideTypeOf(tr, s))) add(c, e, JOIN_WAY, [[JOIN_WAY, Infinity]]); } });
+  if (!Object.keys(extra).length) return geo;
+  const put = (i, t, bd, half, [a, b, f] = [i, i, 0]) => { out.o.push(lerp2(o[a], o[b], f)); out.v.push(lerp2(v[a], v[b], f)); out.tag.push(t); out.bends.push(bd); out.half.push(half); };
+  for (let i=0;i<n;i++){ const x = extra[i] || {}, side = e => ([h, half]) => put(i, tag[i] + e*h*1e-4, Object.assign({}, base[i], {clip:slide(i, e, h)}), half, spot(i, e, h, set + 20));
+    (x[-1] || []).slice().reverse().forEach(side(-1));
+    put(i, tag[i], moved[i] || base[i], x[1] && x[1].length > 1 || x[-1] && x[-1].length > 1 ? 0 : Infinity);
+    (x[1] || []).forEach(side(1)); }
+  return out;
+}
+const splitTiers = (geo, i, tiers) => geo.half ? tiers.map(t => t.split/2 > geo.half[i] ? Object.assign({}, t, {ghost:true}) : t) : tiers; // laid out but not built, so anything above it stays up
 /* The same for a rectangle with softly rounded corners, half-sizes A by B (a squarish superellipse), for a roof like San
    Siro's: how far along v from o (inside it) to its edge. */
 function rectHit(o, v, A, B){
