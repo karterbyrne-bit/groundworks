@@ -151,7 +151,7 @@ function planTiers(ALL, STAND){
 /* How deep and tall each slice is, where gangways and pillars fall, and the counts kept for the stand. */
 function standOutline(ALL, STAND){
   const {obstacles, issue} = ALL;
-  const {st, closed, m, cfg, sty, fac, look, pt, s0, cum, lenTotal, profs, gapped} = STAND;
+  const {st, v, closed, m, cfg, sty, fac, look, pt, s0, cum, lenTotal, profs, gapped} = STAND;
   /* The stand's outline: the roof, outside walls and anything hung from them are sized from this. */
   const info = profs.map(pr => { const live = pr.filter(p => !p.ghost && nRows(p) >= 1); if (!live.length) return null;
     return {back: Math.max(...live.map(p => p.front + nRows(p)*p.T)), top: Math.max(...live.map(p => p.hs[nRows(p)-1])) + 1.2, front: Math.min(...live.map(p => p.front)), prof: pr}; });
@@ -184,7 +184,8 @@ function standOutline(ALL, STAND){
   STAND.vehOut = null; STAND.standWc = 0; STAND.standSeats = 0; STAND.standEvac = 0; STAND.standTop = 0; STAND.standBack = 0; const kinds = new Set(), segRecs = [], tierRecs = [], towerReqs = [];
   const wallBase = sty.wall === "concrete" ? "concrete" : sty.wall === "glassClad" ? "glassClad" : "clad_" + cfg.style;
   const wallKey = LOOK_OWN[look] && !fac.colour && look !== sty.look ? textured(LOOK_OWN[look], look === "timber" && look) : textured(tint(wallBase, fac.colour), wallBase === "glassClad" ? null : LOOK_TEX[look]); // the wall's colour and real material
-  const pillarAt = marks(12), midI = (() => { let best = Math.floor(m/2), bd = Infinity; for (let i=0;i<m;i++){ const d = Math.abs(cum[i] - lenTotal/2); if (d < bd && profs[i].some(p => nRows(p) >= 1 && !p.ghost)){ bd = d; best = i; } } return best; })();
+  // the middle: of a stand, halfway along it; round a whole bowl, the middle of the main side (where its name, entrance and clock go)
+  const pillarAt = marks(12), midI = (() => { let best = Math.floor(m/2), bd = Infinity; for (let i=0;i<m;i++){ const d = closed ? Math.abs(pt(i, 0)[0]) + (v[i][1] < 0 ? 0 : 1e4) : Math.abs(cum[i] - lenTotal/2); if (d < bd && profs[i].some(p => nRows(p) >= 1 && !p.ghost)){ bd = d; best = i; } } return best; })();
   Object.assign(STAND, {clads:[], info, marks, gangMarks, tangent, above, K, realCount, kinds, segRecs, tierRecs, towerReqs, wallKey, pillarAt, midI});
 }
 
