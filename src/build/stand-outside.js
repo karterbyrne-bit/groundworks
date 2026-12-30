@@ -213,9 +213,7 @@ function drawNames(ALL, STAND){
     if (closed){ let bd = Infinity; si = -1; for (let i=0;i<m;i++){ if (!info[i]) continue; const d = -v[i][1]/(Math.hypot(v[i][0], v[i][1]) || 1), xx = Math.abs(pt(i, 0)[0]); if (d > .95 && xx < bd){ bd = xx; si = i; } } } // the middle of the main side
     const x = si >= 0 ? info[si] : null, R2 = x && RRout ? RRout[si] : null;
     if (x){
-      const mat = signMaterial(String(signText).slice(0, 30), (named ? SP.titleColour : homeNamed ? S.seat : fac.signColour) || "#ffffff"), onRoof = signAt === "roof" && roofOn && R2;
-      mat.emissiveIntensity = S.night ? .9 : .35; // a little light keeps it legible in shadow
-      const vl = Math.hypot(v[si][0], v[si][1]) || 1, nOut = [v[si][0]/vl, v[si][1]/vl], tg = tangent(si);
+      const colour = (named ? SP.titleColour : homeNamed ? S.seat : fac.signColour) || "#ffffff", mat = signMaterial(String(signText).slice(0, 30), colour), onRoof = signAt === "roof" && roofOn && R2;
       const top = onRoof ? R2.y(0) : roofOn && R2 ? R2.y(1) : x.top;
       // big raised letters, as clubs mount their names: about a sixth of the wall's height, never wider than most of the stand
       let h = onRoof ? Math.max(1.4, Math.min(5, top*0.11)) : Math.max(2, Math.min(7, top*0.17)); const most = lenTotal*0.7, wMax = !onRoof && fac.clock === "wall" ? Math.max(lenTotal*.3, Math.min(most, lenTotal - 4*clockSize(top)*1.13 - 6)) : most; if (h*mat.aspect > wMax) h = wMax/mat.aspect; // (leaving room for a clock beside it)
@@ -229,21 +227,9 @@ function drawNames(ALL, STAND){
         return [i, j, sl > 0 ? (xx - cum[i])/sl : 0]; };
       const P = (s2, extra) => { const [i, j, f] = seg(s2), a = pt(i, dOf(i, extra)), b = pt(j, dOf(j, extra)); return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; };
       const yRoof = s2 => { const [i, j, f] = seg(s2); return lerp((RRout[i] || R2).y(0), (RRout[j] || R2).y(0), f); };
-      const c0 = cum[si], q0 = P(c0 - 1, 0), q1 = P(c0 + 1, 0), stretch = Math.max(.3, Math.hypot(q1[0]-q0[0], q1[1]-q0[1])/2), span = w/stretch; // metres along the stand's own line
-      const right = rightAt(si)*(onRoof ? 1 : -1), N = Math.max(8, Math.ceil(w/0.6));
-      const yc = s2 => onRoof ? yRoof(s2) - .3 - h/2 : ycWall;
-      const strip = (material, extra) => { const pos = [], uv = [];
-        for (let q=0;q<N;q++){ const sa = c0 - span/2 + span*q/N, sb = c0 - span/2 + span*(q+1)/N, A = P(sa, extra), B = P(sb, extra), ua = right > 0 ? q/N : 1 - q/N, ub = right > 0 ? (q+1)/N : 1 - (q+1)/N;
-          const ya = yc(sa), yb = yc(sb);
-          pos.push(A[0],ya-h/2,A[1], B[0],yb-h/2,B[1], B[0],yb+h/2,B[1], A[0],ya-h/2,A[1], B[0],yb+h/2,B[1], A[0],ya+h/2,A[1]); uv.push(ua,0, ub,0, ub,1, ua,0, ub,1, ua,1); }
-        const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
-        material.side = THREE.DoubleSide; const ms = new THREE.Mesh(geo, material); ms.userData.stadium = true; group.add(ms); return ms; };
-      if (onRoof){ // a backing plate the length of the name, following the roof front
-        const pad = 1.5/stretch;
-        for (let q=0;q<N;q++){ const sa = c0 - span/2 - pad + (span + 2*pad)*q/N, sb = c0 - span/2 - pad + (span + 2*pad)*(q+1)/N, A = P(sa, -.2), B = P(sb, -.2);
-          quad(buf("fascia"), [A[0], yc(sa) - h/2 - .4, A[1]], [B[0], yc(sb) - h/2 - .4, B[1]], [B[0], yRoof(sb), B[1]], [A[0], yRoof(sa), A[1]]); } }
-      const mesh = strip(mat, 0);
-      if (!onRoof) for (let l=1;l<=6;l++) strip(mat.edge, l*0.06); // stacked behind the face, so the letters stand off the wall
+      const c0 = cum[si], q0 = P(c0 - 1, 0), q1 = P(c0 + 1, 0), stretch = Math.max(.3, Math.hypot(q1[0]-q0[0], q1[1]-q0[1])/2); // metres along the stand's own line
+      const right = rightAt(si)*(onRoof ? 1 : -1);
+      raisedName(buf, mat, colour, (s2, d) => P(c0 + right*s2/stretch, onRoof ? d : -d), s2 => onRoof ? yRoof(c0 + right*s2/stretch) - .1 - h*.62 : ycWall, h, true);
     }
   }
   if (fac.clock === "wall" && info[midI] && !DRY) wallClock(wallOpt.pieces, wAt[midI], closed, nameAt, nameHalf, wallOut); // beside the name, if there is one

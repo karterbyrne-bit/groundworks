@@ -148,24 +148,19 @@ function glassInside(bf, P, N, n, H){
 }
 /* The ground's name in big letters high on the skin, on the main side where the main stand is, following the skin round
    its curve and reading left to right from the street (as at the Etihad or the Emirates). */
-function skinName(P, N, cum, H, y0, off, kind){
+function skinName(bf, P, N, cum, H, y0, off, kind){
   const SP = sponsorsOf(), main = S.stands && S.stands.N && S.stands.N.facade, text = (SP.onStand !== false && SP.title) || (main && main.sign) || "";
   if (!text || H - y0 < 6) return;
   const n = P.length, perim = cum[n]; let si = -1, bx = Infinity;
   for (let i=0;i<n;i++) if (N[i][1] < -.95 && Math.abs(P[i][0]) < bx){ bx = Math.abs(P[i][0]); si = i; }
   if (si < 0) return;
-  const mat = signMaterial(String(text).slice(0, 30), SP.titleColour || "#ffffff"); mat.emissiveIntensity = S.night ? .9 : .35;
+  const colour = SP.titleColour || "#ffffff", mat = signMaterial(String(text).slice(0, 30), colour);
   let h = Math.max(2, Math.min(6, (H - y0)*.16)); if (h*mat.aspect > perim*.3) h = perim*.3/mat.aspect;
-  const w = h*mat.aspect, yc = H - .8 - h*.6, f = (yc - y0)/(H - y0), out = Math.max(off(f), off(.5)) + (kind === "fins" ? 1.9 : kind === "brick" ? 2.6 : .35), c0 = cum[si];
+  const yc = H - .8 - h*.6, f = (yc - y0)/(H - y0), out = Math.max(off(f), off(.5)) + (kind === "fins" ? 1.9 : kind === "brick" ? 2.6 : kind === "glass" ? .35 : .7), c0 = cum[si];
   const at = (s, d) => { s = ((s % perim) + perim) % perim; let i = 0; while (i < n - 1 && cum[i+1] <= s) i++; const j = (i+1)%n, t = (s - cum[i])/((cum[i+1] - cum[i]) || 1);
     return [lerp(P[i][0], P[j][0], t) + lerp(N[i][0], N[j][0], t)*d, lerp(P[i][1], P[j][1], t) + lerp(N[i][1], N[j][1], t)*d]; };
-  const tg = [P[(si+1)%n][0] - P[si][0], P[(si+1)%n][1] - P[si][1]], flip = tg[0]*N[si][1] - tg[1]*N[si][0] < 0, K = Math.max(8, Math.ceil(w/.6));
-  const strip = (m, d) => { const pos = [], uv = [];
-    for (let q=0;q<K;q++){ const A = at(c0 - w/2 + w*q/K, d), B = at(c0 - w/2 + w*(q+1)/K, d), ua = flip ? 1 - q/K : q/K, ub = flip ? 1 - (q+1)/K : (q+1)/K;
-      pos.push(A[0],yc-h/2,A[1], B[0],yc-h/2,B[1], B[0],yc+h/2,B[1], A[0],yc-h/2,A[1], B[0],yc+h/2,B[1], A[0],yc+h/2,A[1]); uv.push(ua,0, ub,0, ub,1, ua,0, ub,1, ua,1); }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
-    m.side = THREE.DoubleSide; const ms = new THREE.Mesh(geo, m); ms.userData.stadium = true; group.add(ms); };
-  strip(mat, out); for (let l=1;l<=4;l++) strip(mat.edge, out - l*.06); // raised letters, standing off the skin
+  const tg = [P[(si+1)%n][0] - P[si][0], P[(si+1)%n][1] - P[si][1]], flip = tg[0]*N[si][1] - tg[1]*N[si][0] < 0;
+  raisedName(bf, mat, colour, (s, d) => at(c0 + (flip ? -s : s), out + d), () => yc, h, kind !== "glass");
 }
 function addArchitecture(F, A, outline, outerTop, poly, standInfo, set, sext, bf, ext, anchors){
   if (outline.length < 3) return 0;
@@ -223,7 +218,7 @@ function addArchitecture(F, A, outline, outerTop, poly, standInfo, set, sext, bf
       transparent: kind === "glass", opacity: kind === "glass" ? .6 : 1});
     if (kind === "cushion"){ mat.bumpMap = tex; mat.bumpScale = 7; mat.roughness = .5; }
     const mesh = new THREE.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.stadium = true; if (pos.length) group.add(mesh);
-    skinName(P, N, cum, H, y0, off, kind);
+    skinName(bf, P, N, cum, H, y0, off, kind);
     if (kind === "fins"){ // real steel fins every 1.5 m, slim and 1.4 m deep, between a rail at the foot and one at the top
       for (let i=0;i<n;i++) for (const f of [0, .5]){ const j = (i+1)%n, p = lerp2(P[i], P[j], f), m = [lerp(N[i][0], N[j][0], f), lerp(N[i][1], N[j][1], f)], t = [-m[1]*.12, m[0]*.12];
         const o = [p[0]+m[0]*1.4, p[1]+m[1]*1.4], fin = (a, b) => quad(bf("steel"), [a[0],y0,a[1]], [b[0],y0,b[1]], [b[0],H,b[1]], [a[0],H,a[1]]);

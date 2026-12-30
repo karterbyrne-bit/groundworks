@@ -197,7 +197,8 @@ function planBlocks(STAND){
   if (lettered){ let si = midI;
     if (closed){ let bd = Infinity; for (let i=0;i<m;i++){ const d = -v[i][1]/(Math.hypot(v[i][0], v[i][1]) || 1), x = Math.abs(pt(i, 0)[0]); if (d > 0.9 && x < bd){ bd = x; si = i; } } } // the middle of the main side
     const a = pt(si, 0), b = pt(nx(si) === 0 && !closed ? si : nx(si), 0), tx = b[0] - a[0], tz = b[1] - a[1], dx = -a[0], dz = -a[1];
-    letterAt = {s0: cum[si], dir: tx*dz - tz*dx >= 0 ? 1 : -1, cols: Math.ceil(Math.min(lenTotal, 150)/0.5)}; }
+    const deck = profs[si].map((p, k) => k >= st.drawFrom && p && !p.ghost && ["seated", "rail"].includes(p.type) ? [k, nRows(p)] : null).filter(Boolean), at = deck.find(d => d[1] >= 12) || deck.sort((p, q) => q[1] - p[1])[0]; // on the lowest deck of seats deep enough to read them (not on the boxes), or else the deepest
+    letterAt = {k: at ? at[0] : -1, s0: cum[si], dir: tx*dz - tz*dx >= 0 ? 1 : -1, cols: Math.ceil(Math.min(lenTotal, 150)/0.5)}; }
   /* The tunnel and dugouts on this stand, as blocks along it (in metres, as cum measures) whose front rows are cut out
      (or given padded seats). sideHere finds this stand's middle on the asked-for side: its own middle, or for a bowl
      the slice facing that way. */
