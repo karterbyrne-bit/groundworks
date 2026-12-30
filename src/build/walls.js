@@ -38,8 +38,10 @@ function wallTexture(kind){
   else if (kind === "roofTin"){ // 2 m: corrugated sheet, a ripple every 7.5 cm
     metres = 2; for (let x=0;x<N;x++){ g.fillStyle = shade(0.86 + 0.12*Math.sin(x/N*2*Math.PI*26)); g.fillRect(x, 0, 1, N); } }
   else if (kind === "panes"){ // 12 m: a wall of glass, its panes each catching the sky a little differently
-    metres = 12; const q = N/8; for (let x=0;x<8;x++) for (let y=0;y<4;y++){ const v = .5 + rnd()*.5, h = 2*q, f = g.createLinearGradient(0, y*h, 0, y*h + h); f.addColorStop(0, shade(v)); f.addColorStop(1, shade(v*.72)); g.fillStyle = f; g.fillRect(x*q, y*h, q, h); }
-    g.fillStyle = shade(.22); for (let x=0;x<8;x++) g.fillRect(x*q, 0, 5, N); for (let y=0;y<4;y++) g.fillRect(0, y*2*q, N, 6); }
+    metres = 12; const q = N/8; for (let x=0;x<8;x++) for (let y=0;y<4;y++){ const v = .8 + rnd()*.2, h = 2*q, f = g.createLinearGradient(0, y*h, 0, y*h + h); f.addColorStop(0, shade(v)); f.addColorStop(1, shade(v*.8)); g.fillStyle = f; g.fillRect(x*q, y*h, q, h); }
+    g.fillStyle = shade(.35); for (let x=0;x<8;x++) g.fillRect(x*q, 0, 5, N); for (let y=0;y<4;y++) g.fillRect(0, y*2*q, N, 6); }
+  else if (kind === "perf"){ // 2 m: perforated metal, rows of small round holes
+    metres = 2; g.fillStyle = shade(1); g.fillRect(0,0,N,N); g.fillStyle = shade(.42); for (let y=0;y<32;y++) for (let x=0;x<32;x++){ g.beginPath(); g.arc((x + (y%2)/2 + .25)*16, (y + .5)*16, 4.4, 0, 7); g.fill(); } }
   else { // timber boarding, 0.16 m boards
     metres = 3; for (let y=0, i=0; y<N; y+=N/18.75, i++){ g.fillStyle = shade(0.82 + rnd()*0.14); g.fillRect(0, y, N, N/18.75); g.fillStyle = shade(0.6); g.fillRect(0, y, N, 2); } }
   const t = canvasTex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1/metres, 1/metres);
@@ -47,7 +49,7 @@ function wallTexture(kind){
 }
 M.glaze.map = wallTexture("panes");
 const LOOK_OWN = {boca:"bocaBlue", temple:"stone", arcade:"stone", timber:"glulam"}; // looks that bring their own colour until another is chosen
-const LOOK_TEX = {brick:"brick", timber:"timber", sheet:"cladding", fins:"cladding", deco:"concrete", concrete:"concrete", grid:"concrete", exposed:"concrete", plain:"concrete"};
+const LOOK_TEX = {veil:"perf", brick:"brick", timber:"timber", sheet:"cladding", fins:"cladding", deco:"concrete", concrete:"concrete", grid:"concrete", exposed:"concrete", plain:"concrete"};
 /* The same pattern gives the surface a little relief, so mortar joints, board marks and sheet ribs catch the light. */
 const RELIEF = {brick:2.2, concrete:1.2, cladding:2.6, timber:1.6, roofMetal:1.8, roofTin:2.2, roofPoly:.6, roofGlass:.3};
 function textured(key, kind){
@@ -111,7 +113,7 @@ function wallClock(pieces, mid, closed, name, half, reach){
   const q = on(s), top = s === mid ? topAt(mid) : low(s), y = top - r - 1.5; if (!q || top <= 2*r + 4) return;
   const at = d => [0, 1].map(k => lerp(q.p.a[k], q.p.b[k], q.f) + q.p.n[k]*d), d = Math.max(.4, reach(q.s, R, y - R, y + R) + .1); addClock(at(d), y, at(d + 60), r);
 }
-const TALL_LOOKS = new Set(["sheet", "fins", "brick", "timber", "concrete", "glass", "veil", "grid", "exposed"]), ANY_HEIGHT = new Set(["boca", "seventies", "temple", "arcade", "decotower", "pixels"]);
+const TALL_LOOKS = new Set(["deco", "sheet", "fins", "brick", "timber", "concrete", "glass", "veil", "grid", "exposed"]), ANY_HEIGHT = new Set(["boca", "seventies", "temple", "arcade", "decotower", "pixels"]);
 /* A wall's own material a shade darker or lighter, so big panels can vary. */
 function toned(key, v){
   const k = key + "^" + v; if (v === 1) return key;
@@ -119,29 +121,49 @@ function toned(key, v){
   M_USED.add(k); return k;
 }
 const ACCENTS = new Set(["trim", "band", "lattice"]); // the club colour goes on dressings and stripes, never on glazing frames or steel
-/* One piece of outside wall, in its look. Where the stand gets lower along its length, nothing on it stands up above the
-   wall there; and where a road runs under the stand (opt.gaps), nothing hangs down across the opening, even from the piece
-   of wall next to it. With opt.probe (a patch of the wall: d0 to d1 metres along the stand, y0 to y1 up) nothing is drawn:
-   it notes in probe.out how far the furthest thing over that patch stands out. */
+/* One piece of outside wall, in its look. It's laid out flat first, as metres along the wall, up, and out from it, then bent
+   onto the wall's real line (see curveTo), so an arch or a cornice follows a curve however many pieces of wall it crosses.
+   Where the stand gets higher or lower along its length, a tall look rises and falls with it: it's laid out as if the wall
+   were its full height all along, then everything above the street level is eased down to the wall's real top. And where a road runs under
+   the stand (opt.gaps), nothing hangs down across the opening, even from the piece of wall next to it. With opt.probe (a
+   patch of the wall: d0 to d1 metres along the stand, y0 to y1 up) nothing is drawn: it notes in probe.out how far the
+   furthest thing over that patch stands out. */
 function dressWall(buf, look, wallKey, a, b, ya, yb, n, opt){
   const len = Math.hypot(b[0]-a[0], b[1]-a[1]); if (len < 0.5) return; opt = opt || {};
   const s0 = opt.along || 0, span = opt.span || len, pr = opt.probe, tall = opt.hi && (ANY_HEIGHT.has(look) || TALL_LOOKS.has(look) && opt.hi > 14 && !opt.lift);
   const apart = (d0, d1) => { const c = (d0 + d1)/2 - s0 - span/2, T = opt.total || 1e9; return Math.abs(c - Math.round(c/T)*T) - (d1 - d0 + span)/2; }; // how far this piece is from a stretch of the stand
   if (pr && apart(pr.d0, pr.d1) > 45) return; // (the widest thing one piece of wall draws reaches this far)
-  const under = o => Math.max(o.y0, o.y1) < opt.hi - .6, low = tall && under({y0:ya, y1:yb}), centre = (opt.total || len)/2; // (a tower or pediment over the middle of a stand that's at its full height there is meant to stand above it)
-  const trim = low || tall && opt.pieces && !(centre >= s0 && centre < s0 + span) && opt.pieces.some(o => under(o) && apart(o.at, o.at + o.w) < 15), gaps = pr ? [] : (opt.gaps || []).filter(g => apart(g.d0, g.d1) < 45);
-  if (!pr && !trim && !gaps.length) return drawWall(buf, look, wallKey, a, b, ya, yb, n, opt);
-  const bits = {}; drawWall(k => bits[k] || (bits[k] = []), look, wallKey, a, b, ya, yb, n, Object.assign({low}, opt));
-  const tx = (b[0]-a[0])/len, tz = (b[1]-a[1])/len, near = (s, c) => { const T = opt.total || 1e9; return s - Math.round((s - c)/T)*T; }, mid = pr ? (pr.d0 + pr.d1)/2 : 0;
-  const f = p => ((p[0]-a[0])*tx + (p[2]-a[1])*tz)/len, along = p => s0 + f(p)*span;
+  const gaps = pr ? [] : (opt.gaps || []).filter(g => apart(g.d0, g.d1) < 45), Ht = opt.hi, line = curveTo(a, b, n, s0, len, opt, ya, yb), eased = tall && opt.pieces && opt.pieces.some(o => Math.min(o.y0, o.y1) < Ht - .05);
+  const bits = {}; drawWall(k => bits[k] || (bits[k] = []), look, wallKey, [0, 0], [len, 0], tall ? Ht : ya, tall ? Ht : yb, [0, 1], Object.assign({}, opt, {na:null, nb:null}));
+  const street = Math.max(Math.min(4.8, Ht*.4), Math.min(8, Ht*.17)), ease = (x, y) => { const T = line.top(x), B = Math.min(street, T*.4); return y <= B ? y : y >= Ht ? T + y - Ht : B + (y - B)*(T - B)/(Ht - B); };
+  if (eased) for (const k in bits) for (let i=0, A=bits[k];i<A.length;i+=3) A[i+1] = ease(k[0] === "!" ? len/2 : A[i], A[i+1]);
+  const near = (s, c) => { const T = opt.total || 1e9; return s - Math.round((s - c)/T)*T; }, mid = pr ? (pr.d0 + pr.d1)/2 : 0, along = p => s0 + p[0]/len*span;
   const cut = (poly, side) => { const out = []; poly.forEach((p, i) => { const q = poly[(i+1) % poly.length], u = side(p), v = side(q); if (u >= 0) out.push(p); if (u*v < 0) out.push(p.map((x, k) => lerp(x, q[k], u/(u - v)))); }); return out; }; // the part of a flat shape where side() isn't negative
-  for (const k in bits) for (let i=0, A=bits[k];i<A.length;i+=9){ let polys = [[A.slice(i, i+3), A.slice(i+3, i+6), A.slice(i+6, i+9)]];
-    if (trim){ const q = polys[0], c = s0 + span/2, s = p => near(along(p), c), at = q.map(s), a0 = Math.min(...at), a1 = Math.max(...at), P0 = opt.pieces.map(o => { const d = near(o.at, c); return Object.assign({}, o, {at:d}); }).filter(o => o.at < a1 && o.at + o.w > a0); // held to the wall's height everywhere it reaches
-      polys = P0.length ? P0.map((o, i) => { let u = q; if (P0.some(x => x.at < o.at)) u = cut(u, p => s(p) - o.at); if (P0.some(x => x.at > o.at)) u = cut(u, p => o.at + o.w - s(p)); return !under(o) ? u : cut(u, p => lerp(o.y0, o.y1, Math.max(0, Math.min(1, (s(p) - o.at)/o.w))) + .6 - p[1]); }) : [low ? cut(q, p => Math.min(ya, yb) + .6 - p[1]) : q]; }
+  for (const k in bits){ const stiff = k[0] === "!", to = pr ? null : buf(stiff ? k.slice(1) : k), start = pr ? 0 : to.length, tris = [];
+    for (let i=0, A=bits[k];i<A.length;i+=9){ if (!pr && !gaps.length){ for (let j=0;j<9;j++) tris.push(A[i+j]); continue; } let polys = [[A.slice(i, i+3), A.slice(i+3, i+6), A.slice(i+6, i+9)]];
     if (pr){ const s = p => near(along(p), mid); const sides = [p => s(p) - pr.d0, p => pr.d1 - s(p), p => p[1] - pr.y0, p => pr.y1 - p[1]];
-      for (const q of polys) for (const p of sides.reduce(cut, q)) pr.out = Math.max(pr.out, (p[0]-a[0])*n[0] + (p[2]-a[1])*n[1]); continue; }
+      for (const q of polys) for (const p of sides.reduce(cut, q)) pr.out = Math.max(pr.out, stiff ? line.out(p) : p[2]); continue; }
     for (const g of gaps){ const s = p => near(along(p), (g.d0 + g.d1)/2); polys = polys.flatMap(q => { const over = cut(cut(q, p => s(p) - g.d0), p => g.d1 - s(p)); return [cut(q, p => g.d0 - s(p)), cut(q, p => s(p) - g.d1), cut(over, p => p[1] - g.y)]; }); }
-    for (const q of polys) for (let j=1;j<q.length-1;j++) buf(k).push(...q[0], ...q[j], ...q[j+1]); }
+    for (const q of polys) for (let j=1;j<q.length-1;j++) tris.push(...q[0], ...q[j], ...q[j+1]); }
+    if (!pr) line.lay(tris, to, start, stiff); }
+}
+/* The wall's real line, for one piece of it (a to b, facing n). Something reaching past the piece's end carries on round the
+   pieces next to it, as long as they turn gently (it goes straight on past a sharp corner, or the end of the stand).
+   lay: puts flat triangles onto it, or, if stiff, straight out from this piece (a tower or a portico stands square);
+   out: how far a point on something stiff stands out from the wall behind it; top: how high the wall is at a point along it. */
+function curveTo(a, b, n, s0, len, opt, ya, yb){
+  const L = opt.pieces || [], me = L.findIndex(p => Math.abs(p.at - s0) < 1e-6), own = {a, b, n, na:opt.na || n, nb:opt.nb || n, w:len, y0:ya, y1:yb}, touch = (p, q) => Math.hypot(p[0]-q[0], p[1]-q[1]) < .02;
+  const next = (i, d) => { const j = (i + d + L.length) % L.length, p = L[i], q = L[j]; return j !== i && touch(d > 0 ? p.b : p.a, d > 0 ? q.a : q.b) && p.n[0]*q.n[0] + p.n[1]*q.n[1] > .9 ? j : -1; };
+  const place = x => { let p = own; if (me >= 0){ let i = me, k = 0, j; while (x > p.w + .01 && k++ < 60 && (j = next(i, 1)) >= 0){ x -= p.w; p = L[i = j]; } while (x < -.01 && k++ < 60 && (j = next(i, -1)) >= 0){ p = L[i = j]; x += p.w; } }
+    const f = x/(p.w || 1), g = Math.max(0, Math.min(1, f)); return [lerp(p.a[0], p.b[0], f), lerp(p.a[1], p.b[1], f), lerp(p.na[0], p.nb[0], g), lerp(p.na[1], p.nb[1], g), lerp(p.y0, p.y1, g)]; };
+  const tx = (b[0]-a[0])/len, tz = (b[1]-a[1])/len, stiffly = p => [a[0] + tx*p[0] + n[0]*p[2], a[1] + tz*p[0] + n[1]*p[2]], hand = tx*n[1] - tz*n[0] < 0 ? -1 : 1;
+  return {top: x => place(x)[4], out: p => { const q = place(p[0]), w = stiffly(p); return ((w[0]-q[0])*q[2] + (w[1]-q[1])*q[3])/(Math.hypot(q[2], q[3]) || 1); },
+    lay: (T, to, start, stiff) => { const N = [], U = [];
+      for (let i=0;i<T.length;i+=9){ let nx, ny, nz; if (opt.curved && !stiff){ const u = [0, 1, 2].map(k => T[i+3+k] - T[i+k]), v = [0, 1, 2].map(k => T[i+6+k] - T[i+k]); nx = u[1]*v[2] - u[2]*v[1]; ny = u[2]*v[0] - u[0]*v[2]; nz = u[0]*v[1] - u[1]*v[0]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; }
+        for (let k=0;k<9;k+=3){ const x = T[i+k], y = T[i+k+1], o = T[i+k+2]; if (stiff){ const w = stiffly([x, y, o]); to.push(w[0], y, w[1]); continue; }
+          const q = place(x); to.push(q[0] + q[2]*o, y, q[1] + q[3]*o); if (!opt.curved) continue;
+          const l = Math.hypot(q[2], q[3]) || 1, ox = q[2]/l, oz = q[3]/l; N.push(oz*hand*nx + ox*nz, ny, -ox*hand*nx + oz*nz); U.push(s0 + x + o); } }
+      if (N.length) (to.curve = to.curve || []).push([start, N, U]); }};
 }
 /* The stretches of a stand's outside wall with a road running under them, and how high each opening is. pieces: the wall
    piece by piece, each {at: how far along it starts, w: its width, y0, y1: its height at each end, lift: how high up it starts,
@@ -151,9 +173,9 @@ function roadGaps(pieces){
 }
 function drawWall(buf, look, wallKey, a, b, ya, yb, n, opt){
   const len = Math.hypot(b[0]-a[0], b[1]-a[1]); if (len < 0.5) return;
-  opt = opt || {}; if (opt.end && (ANY_HEIGHT.has(look) || TALL_LOOKS.has(look) && Math.max(ya, yb) > 14)) return; // (a big stand's end walls stay plain: these looks are laid out along its back)
+  opt = opt || {}; let stiff = ""; /* "!": what's drawn next stands square, instead of following a curved wall (see curveTo) */ if (opt.end && (ANY_HEIGHT.has(look) || TALL_LOOKS.has(look) && Math.max(ya, yb) > 14)) return; // (a big stand's end walls stay plain: these looks are laid out along its back)
   const dens = opt.windows == null ? 1 : opt.windows, wsz = opt.winSize || 1, buf0 = buf;
-  buf = k => buf0(opt.accent && ACCENTS.has(k) ? tint(k, opt.accent) : k); // trims, bands and fins in the accent colour
+  buf = k => buf0(stiff + (opt.accent && ACCENTS.has(k) ? tint(k, opt.accent) : k)); // trims, bands and fins in the accent colour
   const tg = [(b[0]-a[0])/len, (b[1]-a[1])/len], lo = Math.min(ya, yb);
   // over a road, nothing comes below the opening's top; and with its own street level chosen, the look starts above that
   const street = opt.street, bareBase = lo > 6 && !["fins", "glass", "exposed", "veil"].includes(look) && !ANY_HEIGHT.has(look), streetTop = bareBase && street ? (street === "glass" ? 4.75 : 5.1) : 0;
@@ -198,14 +220,14 @@ function drawWall(buf, look, wallKey, a, b, ya, yb, n, opt){
         const fr = .05/len; panel("frame", fc - fw, fc + fw, y, y + h, .02); panel(key, fc - fw + fr, fc + fw - fr, y + .05, y + h - .05, .035); // glass in a frame
         if (w > 1.1) panel("frame", fc - .03/len, fc + .03/len, y, y + h, .05); // and a mullion down the middle of a wide one
         block(sill || "trim", fc - fw - sw*1.6, fc + fw + sw*1.6, y - .14, y, 0, dr + .1); } } };
-  const gable = (w, up) => { if (total <= 40 || !here(total/2)) return; const fc = at(total/2), gw = w/len, yt = top(fc), gh = Math.min(w*.45, 9); // the gable, as at Villa Park or Craven Cottage
-      block(wallKey, fc - gw/2, fc + gw/2, yt - .4, yt + gh*.5, 0, up); block(wallKey, fc - gw*.3, fc + gw*.3, yt + gh*.5, yt + gh*.8, 0, up);
-      for (const [w0, y0] of [[.5, yt + gh*.5], [.3, yt + gh*.8]]) block("trim", fc - gw*w0 - .02, fc + gw*w0 + .02, y0 - .1, y0 + .2, 0, up + .25); // stone copings
-      arch("trim", fc, Math.min(1.4, gh*.18), yt + gh*.4, 2, up); };
+  const gable = (w, up) => { const mid = opt.mid == null ? total/2 : opt.mid; if (total <= 40 || !here(mid)) return; stiff = "!"; const fc = at(mid), gw = w/len, yt = top(fc), gh = Math.min(w*.45, 9); // the gable, as at Villa Park or Craven Cottage
+      block(wallKey, fc - gw/2, fc + gw/2, yt - 1.2, yt + gh*.5, -1, up); block(wallKey, fc - gw*.3, fc + gw*.3, yt + gh*.5, yt + gh*.8, -1, up);
+      for (const [w0, y0] of [[.5, yt + gh*.5], [.3, yt + gh*.8]]) block("trim", fc - gw*w0 - .02, fc + gw*w0 + .02, y0 - .1, y0 + .2, -1.2, up + .25); // stone copings
+      arch("trim", fc, Math.min(1.4, gh*.18), yt + gh*.4, 2, up); stiff = ""; };
   /* A tall stand's outside wall (over 14 m), composed at the size of a stadium rather than a house: a street level, a middle
      of big deep bays that throw real shadows, and a top. Laid out along the whole stand, each piece of wall drawing its own
      share. d: metres along the stand; H: the stand's full height; B: the top of its street level; C: where its top starts. */
-  const H = opt.hi || lo, tall = ANY_HEIGHT.has(look) || TALL_LOOKS.has(look) && H > 14 && !opt.lift, big = Math.max(.6, Math.min(1.6, wsz/(dens || 1))), B = Math.max(Math.min(4.8, H*.4), Math.min(8, H*.17)), C = H*.84, mid = total/2;
+  const H = opt.hi || lo, tall = ANY_HEIGHT.has(look) || TALL_LOOKS.has(look) && H > 14 && !opt.lift, big = Math.max(.6, Math.min(1.6, wsz/(dens || 1))), B = Math.max(Math.min(4.8, H*.4), Math.min(8, H*.17)), C = H*.84, mid = opt.mid == null ? total/2 : opt.mid;
   const share = (d0, d1) => { const f0 = Math.max(0, at(d0)), f1 = Math.min(1, at(d1)); return f1 > f0 ? [f0, f1] : null; };
   const box = (key, d0, d1, y0, y1, o0, o1) => { const f = share(d0, d1); if (f) block(key, f[0], f[1], y0, Math.min(y1, lo), o0, o1); };
   const flat = (key, d0, d1, y0, y1, out) => { const f = share(d0, d1); if (f) panel(key, f[0], f[1], y0, Math.min(y1, lo), out); };
@@ -213,31 +235,42 @@ function drawWall(buf, look, wallKey, a, b, ya, yb, n, opt){
   const lip = (key, y, h, out) => { if (y + h <= lo + .1) ledge(key, y, y + h, out); };
   const tone = v => toned(wallKey, v), club = opt.accent ? tint("band", opt.accent) : tint("clubPanel", S.seat), GL = dens ? "glaze" : tone(.8);
   const glazing = (y0, y1, every, out = .12) => { panel(GL, 0, 1, y0, Math.min(y1, lo), out); if (every) for (let y = y0 + every; y < Math.min(y1, lo) - 1; y += every) ledge("frame", y, y + .4, out + .25); }; // glass, with the edge of each floor behind
+  /* An open deck: a shaded back wall well inside, lit from its ceiling on every floor, with a glowing kiosk every so often. */
+  const deck = (y0, y1, every, out = .1) => { panel("tierUnder", 0, 1, y0, Math.min(y1, lo), out); for (let y = y0; y + 2.6 < Math.min(y1, lo); y += every){ const h = Math.min(every, y1 - y); panel("concourse", 0, 1, y + h - .75, y + h - .5, out + .04); bays(16, (d, w, k, end) => { if (!end && (k*7 + Math.round(y)) % 3) flat("concourse", d + 6, d + 9.5, y + .9, Math.min(y + 2.5, y + h - 1), out + .03); }); } };
+  /* An arched opening cut into a wall that stands out D, from d0 to d1 and y0 to yt, r either side of c, its arch starting at sp: real depth, with a ring of dressed stone. */
+  const archway = (key, ring, d0, d1, c, r, y0, sp, yt, D) => { box(key, d0, c - r, y0, yt, 0, D); box(key, c + r, d1, y0, yt, 0, D); if (!here(c)) return;
+    const K = 10, p = (k, q, o, y) => { const a = Math.PI*k/K; return Q(P(at(c + Math.cos(a)*q), o), y == null ? sp + Math.sin(a)*q : y); }; const e = Math.min(lo, yt), t = Math.min(.5, r*.16);
+    for (let k=0;k<K;k++){ quad(buf(key), p(k, r, D), p(k+1, r, D), p(k+1, r, D, e), p(k, r, D, e)); quad(buf(key), p(k, r, D), p(k+1, r, D), p(k+1, r, .1), p(k, r, .1)); quad(buf(ring), p(k, r, D + .14), p(k+1, r, D + .14), p(k+1, r + t, D + .14), p(k, r + t, D + .14)); } };
   /* A long member from (d0, y0) to (d1, y1), h deep, standing out o0 at its start and o1 at its end: a ramp, a raking strut or a wavy slat. */
   const run = (key, d0, y0, d1, y1, h, o0, o1 = o0) => { const f = share(Math.min(d0, d1), Math.max(d0, d1)); if (!f) return; const g = f.map(q => (s0 + q*span - d0)/(d1 - d0)), Y = g.map(q => Math.min(lo - h, lerp(y0, y1, q))), O = g.map(q => lerp(o0, o1, q));
     const [a0, b0] = f.map(q => P(q, .1)), a1 = P(f[0], O[0]), b1 = P(f[1], O[1]);
     quad(buf(key), Q(a1,Y[0]), Q(b1,Y[1]), Q(b1,Y[1]+h), Q(a1,Y[0]+h)); quad(buf(key), Q(a0,Y[0]+h), Q(a1,Y[0]+h), Q(b1,Y[1]+h), Q(b0,Y[1]+h)); quad(buf(key), Q(a0,Y[0]), Q(b0,Y[1]), Q(b1,Y[1]), Q(a1,Y[0])); };
   /* A round column or tower standing against the wall at d: radius r0 at y0 to r1 at y1, its middle o out from the wall. */
-  const round = (key, d, o, y0, y1, r0, r1 = r0) => { const pt = (k, r) => { const a = Math.PI*(k/9*1.3 - .15); return P(at(d) + Math.cos(a)*r/len, o + Math.sin(a)*r); }; const cap = opt.low && y1 > lo; if (cap) y1 = lo;
-    for (const g of opt.gaps || []) if (Math.min(d + r0, g.d1) - Math.max(d - r0, g.d0) > r0*.5) y0 = Math.max(y0, g.y); /* mostly over a road: all of it stops above the opening */ if (y1 > y0) for (let k=0;k<9;k++){ quad(buf(key), Q(pt(k+1,r0),y0), Q(pt(k,r0),y0), Q(pt(k,r1),y1), Q(pt(k+1,r1),y1)); if (cap || r1 > r0*.9) quad(buf(key), Q(pt(k,r1),y1), Q(P(at(d),o),y1), Q(P(at(d),o),y1), Q(pt(k+1,r1),y1)); } };
+  const RN = 12, round = (key, d, o, y0, y1, r0, r1 = r0) => { const pt = (k, r) => { const a = Math.PI*(k/RN*1.3 - .15); return P(at(d) + Math.cos(a)*r/len, o + Math.sin(a)*r); }; 
+    for (const g of opt.gaps || []) if (Math.min(d + r0, g.d1) - Math.max(d - r0, g.d0) > r0*.5) y0 = Math.max(y0, g.y); /* mostly over a road: all of it stops above the opening */ if (y1 > y0) for (let k=0;k<RN;k++){ quad(buf(key), Q(pt(k+1,r0),y0), Q(pt(k,r0),y0), Q(pt(k,r1),y1), Q(pt(k+1,r1),y1)); if (r1 > r0*.9) quad(buf(key), Q(pt(k,r1),y1), Q(P(at(d),o),y1), Q(P(at(d),o),y1), Q(pt(k+1,r1),y1)); } };
   if (tall && look === "temple"){ // a colonnade on steps, an entablature with its blocks and cornice, and a pediment over the way in
     const st = "marble", n = Math.max(2, Math.round(total/Math.max(4, Math.min(11, H*.3)))), w = total/n, r = w*.17, o = r*1.3 + .6, y0 = Math.min(2, H*.08), eB = H*.76, f0 = eB + H*.075, cor = H*.92, out = o + r + .4;
     for (let j=0;j<3;j++) box(st, 0, total, y0*j/3, y0*(j+1)/3, 0, out + 1.8 - j*.6);
-    bays(w, (d, w, k, end) => { if (!end){ box("void", d + w*.36, d + w*.64, y0, eB*.62, 0, .12); box(st, d + w*.32, d + w*.68, eB*.62, eB*.62 + .6, 0, .5); }
+    bays(w, (d, w, k, end) => { if (!end){ flat(GL, d + w*.36, d + w*.64, y0, eB*.62, .12); box("frame", d + w*.49, d + w*.51, y0, eB*.62, .1, .3); for (const s of [.33, .67]) box(st, d + w*s - .35, d + w*s + .35, y0, eB*.62, 0, .4); box(st, d + w*.32, d + w*.68, eB*.62, eB*.62 + .6, 0, .5); }
       const c = Math.max(r + .3, Math.min(total - r - .3, d)); if (!here(Math.min(c, total - .01))) return; round(st, c, o, y0, y0 + r*.5, r*1.25); round(st, c, o, y0 + r*.5, eB - r, r, r*.82); round(st, c, o, eB - r, eB - r*.5, r*.85, r*1.25); block(st, at(c - r*1.35), at(c + r*1.35), eB - r*.5, eB, 0, out + .1); });
     lip(st, eB, f0 - eB - .15, out - .3); lip(tone(1), f0 - .15, cor - f0 + .15, out - .45); bays(w/2, d => box(st, d - w*.09, d + w*.09, f0, cor, .1, out - .1)); lip(st, cor, Math.min(lo, H) - cor, out + 1.1);
-    if (total > 30 && here(mid)){ const q = Math.min(70, total*.42)/2, e = q/span, f = at(mid), pk = q*.3, tri = (key, z, o, y) => quad(buf(key), Q(P(f - z, o), y), Q(P(f + z, o), y), Q(P(f, o), y + pk*z/e), Q(P(f, o), y + pk*z/e)); tri(tone(1), e*.96, out + .2, H); // the pediment
-      const top = (a, b) => { for (const [oa, ob, ya, yb] of [[out + 1.3, out + 1.3, 0, 1], [out + 1.3, -.5, 1, 1], [out + .2, out + 1.3, 0, 0]]){ const p = (g, o, y) => Q(P(g, o), H + y*(pk*.13 + .3) + pk*(1 - Math.abs(g - f)/e)*1); quad(buf(st), p(a, oa, ya), p(b, oa, ya), p(b, ob, yb), p(a, ob, yb)); } }; top(f - e, f); top(f, f + e); tri(st, e, -.5, H); block(st, f - e, f + e, H - .1, H + .5, 0, out + 1.2); round(st, mid, out - .3, H + pk*.12, H + pk*.12 + .1, 0); }
+    if (total > 30 && here(mid)){ stiff = "!"; const q = Math.min(52, total*.4)/2, e = q/span, f = at(mid), D = out + 4, pk = q*.32, nC = 2*Math.max(2, Math.round(q/w)); // the way in: a straight portico standing out from the wall, its pediment on columns of its own, as at the Pantheon
+      for (let j=0;j<3;j++) block(st, f - e - (1.4 - j*.6)/span, f + e + (1.4 - j*.6)/span, y0*j/3, y0*(j+1)/3, -4, D + 2.4 - j*.6);
+      for (let k=0;k<nC;k++){ const c = mid - q + r*1.4 + (2*q - r*2.8)*k/(nC - 1); round(st, c, D, y0, y0 + r*.5, r*1.25); round(st, c, D, y0 + r*.5, eB - r, r, r*.82); round(st, c, D, eB - r, eB - r*.5, r*.85, r*1.25); block(st, at(c - r*1.35), at(c + r*1.35), eB - r*.5, eB, D - r*1.35, D + r*1.35); }
+      const F = D + r + .2, top = H + .4; block(st, f - e, f + e, eB, f0, -4, F); block(tone(1), f - e, f + e, f0, cor, -4, F - .25); for (let k=0;k<=2*nC;k++){ const c = f - e*.97 + e*1.94*k/(2*nC); block(st, c - w*.08/span, c + w*.08/span, f0, cor, F - .3, F + .1); } block(st, f - e - .9/span, f + e + .9/span, cor, top, -4, F + 1);
+      const p = (g, o, y) => Q(P(f + g*e, o), y), tri = (key, o) => quad(buf(key), p(-1, o, top), p(1, o, top), p(0, o, top + pk), p(0, o, top + pk)); tri(tone(1), F - .3); tri(st, -4);
+      for (const s of [-1, 1]){ const g = s*(1 + .9/q), u = pk*.9/q; quad(buf(st), p(g, F + 1, top - u + .8), p(0, F + 1, top + pk + .8), p(0, -5, top + pk + .8), p(g, -5, top - u + .8)); quad(buf(st), p(g, F + 1, top - u), p(0, F + 1, top + pk - .1), p(0, F + 1, top + pk + .8), p(g, F + 1, top - u + .8)); quad(buf(st), p(g, F + 1, top - u), p(0, F + 1, top + pk - .1), p(0, F - .3, top + pk - .1), p(g, F - .3, top - u)); }
+      stiff = ""; }
   } else if (tall && look === "arcade"){ // rows of arches one above another between half columns, under a plain attic, like the Colosseum
-    const n = Math.max(1, Math.round(H*.8/11)), h = H*(n > 1 ? .8 : .9)/n; bays(Math.max(4.5, h*.75), (d, w, k, end) => { const c = d + w/2, r = w*.31, own = here(c);
-      for (let j=0;j<n;j++){ const y = j*h, sp = y + h*.86 - r - .9; if (here(Math.min(d, total - .01))) round(wallKey, d, .2, y + .3, y + h - 1, w*.09); if (end) continue; flat("void", c - r, c + r, y + (j ? .9 : 0), sp, .15); if (own) arch(tone(1.1), at(c), r, sp, 1, .3, "void"); for (const s of [-1, 1]) box(tone(1.1), c + s*(r + .2) - .25, c + s*(r + .2) + .25, y, sp, 0, .5); if (j) box(wallKey, c - r, c + r, y + .4, y + 1.6, .1, .3); }
-      if (!end && n > 1) flat(GL, c - .9, c + .9, H*.86, H*.93, .15); if (n > 1) box(wallKey, d - w*.06, d + w*.06, H*.8, H - 1, 0, .5); });
-    for (let j=1;j<=n;j++) lip(tone(1.1), j*h - 1, 1.2, 1.3); lip(tone(1.1), lo - 1, 1, 1.5);
+    const n = Math.max(1, Math.round(H*.8/11)), h = H*(n > 1 ? .8 : .9)/n; bays(Math.max(4.5, h*.75), (d, w, k, end) => { const c = d + w/2, r = w*.31;
+      for (let j=0;j<n;j++){ const y = j*h, sp = y + h*.86 - r - .9; if (here(Math.min(d, total - .01))) round(wallKey, d, 1.4, y + .3, y + h - 1, w*.075); if (end) continue; archway(wallKey, tone(1.1), d, d + w, c, r, y, sp, y + h - .8, 1.5); if (j) box(tone(1.1), c - r, c + r, y, y + 1.3, .1, 1.2); }
+      if (!end && n > 1) flat(GL, c - .9, c + .9, H*.86, H*.93, .15); if (n > 1) box(wallKey, d - w*.06, d + w*.06, H*.8, H - 1, 0, 1.9); }); deck(0, h*n - .6, h); if (n > 1) panel(wallKey, 0, 1, h*n, lo, .1);
+    for (let j=1;j<=n;j++) lip(tone(1.1), j*h - .9, .9, 2.3); lip(tone(1.1), lo - 1, 1, 2.4);
   } else if (tall && look === "boca"){ // steep trays stacked one over another, each jutting out past the last on stepped concrete ribs, and murals along the street
     const blue = wallKey, gold = opt.accent ? tint("band", opt.accent) : "bocaGold", n = Math.max(1, Math.round((H - B)/14)), h = (H - B)/n, o = j => .4 + j*.9;
     box(gold, 0, total, 0, .9, 0, .5); bays(13, (d, w, k, end) => { if (end) return; for (let q=0;q<6;q++) for (let j=0;j<2;j++) box([blue, gold, "white", blue, "muralRed", gold, "muralGreen"][(k*5 + q*3 + j*4) % 7], d + 1 + q*(w - 2)/6, d + 1 + (q + 1)*(w - 2)/6, .9 + j*(B - 1.6)/2, .9 + (j + 1)*(B - 1.6)/2, 0, .3); });
     const lean = (key, y0, o0, y1, o1) => quad(buf(key), Q(P(0, o0), y0), Q(P(1, o0), y0), Q(P(1, o1), y1), Q(P(0, o1), y1)); // a face leaning out as it climbs
-    for (let j=0;j<n;j++){ const y = B + j*h, a = y + h*.26, z = y + h*.8, q = o(j), q2 = q + Math.min(3.4, h*.26); panel("void", 0, 1, y, a, q); lip(gold, y - .3, .9, q + .6); lip("steel", y + 1.5, .14, q + .5); // an open gallery, with the next tray leaning out over it
+    for (let j=0;j<n;j++){ const y = B + j*h, a = y + h*.26, z = y + h*.8, q = o(j), q2 = q + Math.min(3.4, h*.26); deck(y, a, a - y, q); lip(gold, y - .3, .9, q + .6); lip("steel", y + 1.5, .14, q + .5); // an open gallery, with the next tray leaning out over it
       if (z > lo) continue; lean(blue, a, q, z, q2); box(blue, 0, total, z, Math.min(lo, y + h), 0, q2); lip(gold, z - h*.1, h*.12, q2 + .2);
       bays(13, d => { const c = Math.max(.5, Math.min(total - .5, d)); if (!here(Math.min(c, total - .01))) return; const p = (y, z) => Q(P(at(c), z), y); bar(buf(gold), p(y - .2, q + .3), p(a, q + .3), 1); bar(buf(gold), p(a, q + .3), p(z, q2 + .3), 1); }); }
     bays(13, d => box(gold, d - .5, d + .5, 0, B, 0, .8)); lip(gold, lo - 1.1, 1.1, o(n - 1) + 4);
@@ -264,27 +297,26 @@ function drawWall(buf, look, wallKey, a, b, ya, yb, n, opt){
     lip("steel", lo - .8, .8, 2.2);
   } else if (tall && look === "brick"){ // giant arches between brick piers, an attic of grouped windows, a deep cornice and a gable
     const spring = Math.max(B + 1, C - 9); bays(15*big, (d, w, k, end) => { const r = w/2 - 2.4, c = d + w/2;
-      box(wallKey, d - 1, d + 1, 0, C - .6, 0, 1.3); box("trim", d - 1.2, d + 1.2, C - 1.6, C - .4, 0, 1.6); if (end) return;
-      flat(GL, c - r, c + r, B, spring, .15); if (here(c)) arch(wallKey, at(c), r, spring, 1, .5, GL);
-      for (const s of [-1, 1]) box(wallKey, c + s*(r + .2) - .2, c + s*(r + .2) + .2, B, spring, 0, .75);
-      for (const s of [-.5, 0, .5]) box("frame", c + s*r - .1, c + s*r + .1, B, spring + r*.9, .1, .35); for (let y = B + 5; y < spring; y += 5) box(tone(.8), c - r, c + r, y, y + 1.3, .1, .45);
-      for (const s of [-3, 3]){ flat("void", c + s - 1.5, c + s + 1.5, .3, B - 1.6, .15); box("trim", c + s - 1.9, c + s + 1.9, B - 1.6, B - 1.1, 0, .6); }
+      box(wallKey, d - 1, d + 1, 0, C - .6, 0, 2); box("trim", d - 1.2, d + 1.2, C - 1.6, C - .4, 0, 2.3); if (end) return;
+      archway(wallKey, "trim", d + 1, d + w - 1, c, r, B, spring, C, 1.3); flat(GL, c - r, c + r, B, spring + r, .1);
+      for (const s of [-.5, 0, .5]) box("frame", c + s*r - .1, c + s*r + .1, B, spring + r*(s ? .86 : 1), .1, .35); for (let y = B + 5; y < spring + 1; y += 5) box("frame", c - r, c + r, y, y + .9, .1, .45);
+      for (const s of [-3, 3]){ flat("window", c + s - 1.5, c + s + 1.5, .3, B - 1.6, .15); flat("concourse", c + s - 1.4, c + s + 1.4, B - 2.3, B - 2.1, .18); box("trim", c + s - 1.9, c + s + 1.9, B - 1.6, B - 1.1, 0, .6); }
       for (const s of [-1.5, -.5, .5, 1.5]) flat(GL, c + s*2.6 - .9, c + s*2.6 + .9, C + 1.2, H - 2.4, .15); });
-    lip("trim", B - .3, .6, .9); lip("trim", C - .4, .9, 1.7); lip("trim", lo - 1.1, 1, 1.4); gable(Math.min(26, total*.24), .6);
+    lip("trim", B - .3, .6, .9); lip("trim", C - .4, .9, 2.3); lip("trim", lo - 1.1, 1, 1.9); gable(Math.min(26, total*.24), 2.2);
   } else if (tall && look === "timber"){ // waves of timber slats over glass, held up on great V-shaped timber legs
     const y0 = Math.max(B, H*.3), n = Math.round((H - y0)/2.1), h = (H - y0)/n, leg = "glulam", w = total/Math.max(1, Math.round(total/14)); glazing(0, lo, 5.5, .15);
     bays(w, (d, w, k, end) => { if (end) return; const c = d + w/2; run(leg, c, 0, d + .5, y0, 1.9, 2, 2.6); run(leg, c, 0, d + w - .5, y0, 1.9, 2, 2.6); });
     const out = (d, j) => 1.7 + 1.1*Math.sin(d/total*Math.PI*6 + j*.33); for (let j=0;j<n;j++) run(tone([1, .86, 1.12][j % 3]), s0, y0 + j*h, s0 + span, y0 + j*h, h*.68, out(s0, j), out(s0 + span, j));
     ledge(leg, y0 - .5, y0 + .1, 2.9); lip("steel", B, .4, 1.6); lip(leg, lo - .5, .5, 3);
-  } else if (tall && look === "decotower"){ // soaring ribs with tall strips of glass between, stepping up to a tower in the middle
-    bays(6.5, (d, w, k, end) => { box(wallKey, d - .9, d + .9, 0, H - 1, 0, 1.7); box("trim", d - .35, d + .35, 0, H, 1.7, 2.2); if (end) return;
+  } else if (tall && (look === "decotower" || look === "deco")){ // soaring ribs with tall strips of glass between, stepping up to a tower in the middle (closer ribs and no tower for the plainer one)
+    bays(look === "deco" ? 4.6 : 6.5, (d, w, k, end) => { box(wallKey, d - .9, d + .9, 0, H - 1, 0, 1.7); box("trim", d - .35, d + .35, 0, H, 1.7, 2.2); if (end) return;
       flat(GL, d + 1.7, d + w - 1.7, 1, C + 1, .15); for (let y = 5; y < C; y += 5) box(tone(.8), d + 1.7, d + w - 1.7, y, y + 1.5, .1, .6); });
     for (const [q, o] of [[0, 1.2], [1.4, .9], [2.8, .6]]) lip("trim", C + H*.03 + q*Math.min(1, H/40), Math.min(.6, H*.02), o); lip("trim", lo - .9, .9, 2.3);
-    if (total > 40 && here(mid)) for (const [w, up, o] of [[9, 2.5, 2.4], [6, 6, 3], [3, 9.5, 3.6]]){ const q = w/span, f = at(mid); block(wallKey, f - q, f + q, B, H + up, 0, o); block("trim", f - q - .3/span, f + q + .3/span, H + up, H + up + .7, 0, o + .3); if (w < 9) panel(GL, f - q*.45, f + q*.45, B + 3, H + up - 2, o + .06); }
+    if (look === "decotower" && total > 40 && here(mid)) for (const [w, up, o] of [[9, 2.5, 2.4], [6, 6, 3], [3, 9.5, 3.6]]){ const q = w/span, f = at(mid); stiff = "!"; block(wallKey, f - q, f + q, 0, H + up, -3, o); block("trim", f - q - .3/span, f + q + .3/span, H + up, H + up + .7, -3.3, o + .3); for (const s of w > 3 ? [-1, 1] : []) for (const z of [.72, .9]) block("trim", f + s*q*z - .25/span, f + s*q*z + .25/span, 0, H + up, o, o + .4); if (w < 9) panel(GL, f - q*.45, f + q*.45, B + 3, H + up - 2, o + .06); stiff = ""; }
   } else if (tall && look === "concrete"){ // round ramp towers, and long ramps climbing between them in front of open decks, like the San Siro
-    panel("void", 0, 1, 0, lo, .1); const nT = Math.max(2, Math.round(total/34)), w = total/nT, n = Math.max(3, Math.round(H/6)), h = H*.93/n, R = Math.min(5, w*.16), con = opt.colour ? wallKey : "concrete";
+    const nT = Math.max(2, Math.round(total/34)), w = total/nT, n = Math.max(3, Math.round(H/6)), h = H*.93/n; deck(0, H*.93, h); const R = Math.min(5, w*.16), con = opt.colour ? wallKey : "concrete";
     for (let k=0;k<nT;k++) for (let j=0;j<n;j++) run(con, k*w, j*h + h*.1, (k + 1)*w, j*h + h*.62, h*.36, 3);
-    bays(w, (d, w, k, end) => { const c = Math.max(R, Math.min(total - R, d)); if (!here(Math.min(c, total - .01))) return; round("void", c, 2.6, 0, H, R - .5); for (let j=0;j<n*2;j++) round(con, c, 2.6, j*h/2 + h*.16, j*h/2 + h*.5, R); round(con, c, 2.6, H*.95, H + 2.5, R + .3); });
+    bays(w, (d, w, k, end) => { const c = Math.max(R, Math.min(total - R, d)); if (!here(Math.min(c, total - .01))) return; round("tierUnder", c, 2.6, 0, H, R - .7); for (let j=0;j<n*2;j++) round(con, c, 2.6, j*h/2 + h*.16, j*h/2 + h*.5, R); round(con, c, 2.6, H*.95, H + 1.5, R + .3); });
     bays(w/3, d => box(con, d - .5, d + .5, 0, H*.93, .1, 1.6)); lip(con, H*.93, lo - H*.93, 3.6); lip("band", lo - .6, .6, 3.8);
   } else if (tall && look === "glass"){ // a big modern stand, as at Anfield: a colonnade, glass hospitality floors, big metal panels above, solid stair cores
     const cH = Math.min(9, H*.2), up = H*.52; glazing(0, up, 0); bays(9, d => box("column", d - .35, d + .35, 0, cH, 2.4, 3.2)); lip("steel", cH, 1, 3.6);
@@ -293,7 +325,7 @@ function drawWall(buf, look, wallKey, a, b, ya, yb, n, opt){
     for (const d of total > 50 ? [9, total - 9] : []) box(tone(.7), d - 4.5, d + 4.5, 0, H, .1, 4.5), flat(GL, d - .8, d + .8, 3, H - 2, 4.56);
   } else if (tall && look === "veil"){ // perforated panels shading from dark to light over glass, drawn back like a curtain over the way in, as at Tottenham
     glazing(0, lo, 4.6, .15); lip("steel", B, .6, 2.4); const r = Math.max(1, Math.round((H - B - 1)/4)), h = (H - B - 1)/r;
-    bays(4, (d, w, k, end) => { if (!end) for (let j=0;j<r;j++){ const y = B + 1 + j*h, x = (d + w/2 - mid)/Math.min(30, total*.24), z = (y + h/2)/(H*.72); if (x*x + z*z < 1) continue;
+    bays(4, (d, w, k, end) => { if (!end) for (let j=0;j<r;j++){ const y = B + 1 + j*h, x = (d + w/2 - mid - Math.round((d + w/2 - mid)/total)*total)/Math.min(30, total*.24), z = (y + h/2)/(H*.72); if (x*x + z*z < 1) continue;
       const v = Math.round((.5 + .62*(j + .5)/r + ((k*7 + j*13) % 5 - 2)*.035)*10)/10; box(tone(v), d + .08, d + w - .08, y + .08, y + h - .08, .5, 1.1); } });
     lip("steel", lo - .5, .5, 1.5);
   } else if (tall && look === "grid"){ // a great lattice of diamond windows, some of them in the club's colour
@@ -302,7 +334,7 @@ function drawWall(buf, look, wallKey, a, b, ya, yb, n, opt){
         if (q % 7 === 0 && here(c)) quad(buf(club), Q(P(at(d + .7), .7), m), Q(P(at(c), .7), y + 1), Q(P(at(d + w - .7), .7), m), Q(P(at(c), .7), y + h - 1)); } });
     lip(wallKey, lo - 1, 1, 2.2);
   } else if (tall){ // exposed: the frame on show. Open decks, raking beams under the seats, stairs zigzagging up in bays of their own
-    const n = Math.max(2, Math.round(C/8)), h = C/n; panel("void", 0, 1, 0, lo, .1);
+    const n = Math.max(2, Math.round(C/8)), h = C/n; deck(0, C, h);
     bays(11, (d, w, k, end) => { box("concrete", d - .6, d + .6, 0, C, .1, 2.2); if (end) return; const stair = k % 4 === 2; if (stair) box("concrete", d + .5, d + w - .5, 0, C, .1, .5); const own = here(d + w/2);
       for (let j=0;j<n;j++){ const y = j*h; if (!own) continue; if (stair) slant("roofEdge", at(d + .8), y + (j % 2 ? h : 0) + .6, at(d + w - .8), y + (j % 2 ? 0 : h) + .6, 1.1, 2.6); else if (j) slant("steel", at(d + .5), y + .3, at(d + w - .5), y + h - .2, .8, 1.4); }
       box(tone(k % 2 ? .86 : 1), d + .1, d + w - .1, C + .5, H, .1, 1.6); });
@@ -385,14 +417,15 @@ function drawWall(buf, look, wallKey, a, b, ya, yb, n, opt){
   /* Life at street level, whatever the look: a plinth along the foot of the wall, doors, a pair of roller-shutter gates,
      and blocks of turnstiles standing out from the wall, each under its own little canopy. The wall arrives a few metres
      at a time, so everything is spaced by its distance along the whole stand (opt.along is where this piece starts). */
-  if (lo < 3.2 || opt.lift) return; // (no doors or turnstiles where a road runs under the stand)
+  if (lo < 3.2 || opt.lift || S.arch && S.arch.skin === "glass") return; // (no doors or turnstiles where a road runs under the stand, or to show through a glass skin)
   ledge("concrete", 0, .55, .16);
   const f = at;
-  const turn = []; for (let d = 17; d < total - 6; d += 34) turn.push(d);
+  const turn = []; for (let d = 17; d < total - 6; d += 34) if (!tall || !["temple", "decotower"].includes(look) || Math.abs(d - mid) > 16) turn.push(d); // (clear of a grand entrance)
   const gates = total > 40 ? [total*.25, total*.75].filter(g => turn.every(t => Math.abs(t - g) > 7)) : [];
   for (const d of turn) if (here(d)){ const fc = f(d), tw = 2.75/len; // turnstile blocks
-    block("concrete", fc - tw, fc + tw, 0, 3, 0, 1.6); block("steel", fc - tw*1.08, fc + tw*1.08, 3, 3.25, 0, 2.2);
-    for (let s=0;s<4;s++){ const fs = fc - tw + (s + .5)*(2*tw/4); panel("gate", fs - .3/len, fs + .3/len, .2, 2.3, 1.62); } }
+    const o = tall ? 3.4 : 1.6; // (out in front of a big stand's piers and columns)
+    block("frame", fc - tw, fc + tw, 0, 3, 0, o); block(club, fc - tw*1.15, fc + tw*1.15, 3, 3.7, 0, o + 1.6); block("steel", fc - tw*1.17, fc + tw*1.17, 3.7, 3.85, 0, o + 1.7);
+    for (let s=0;s<4;s++){ const fs = fc - tw + (s + .5)*(2*tw/4); panel("concourse", fs - .45/len, fs + .45/len, .1, 2.4, o + .02); for (const y of [.5, .85, 1.2]) panel("steel", fs - .45/len, fs + .2/len, y, y + .07, o + .05); } }
   for (const d of gates) if (here(d)){ const fg = f(d); panel("steel", fg - 2.1/len, fg + 2.1/len, 0, 3.6, .1); // roller shutters for match-day crowds
     for (let y = .3; y < 3.6; y += .3) panel("frame", fg - 2.1/len, fg + 2.1/len, y, y + .04, .12); block("frame", fg - 2.3/len, fg + 2.3/len, 3.6, 4.1, 0, .35); }
   for (let d = 6.5; d < total - 2; d += 13) if (here(d) && turn.every(t => Math.abs(t - d) > 5) && gates.every(g => Math.abs(g - d) > 4)){

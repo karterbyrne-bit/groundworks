@@ -296,15 +296,15 @@ controls.addEventListener("change", redraw);
    They're physical units: the sun is about three times the old numbers, and floodlights don't fade with distance
    (the real ones are aimed and focused, so the far touchline is lit as well as the near one). At night the camera is
    stopped down and the sky light all but goes, so the floodlit pitch glows against dark stands instead of washing out. */
-const LUX = {exposure:1.15, sun:3.3, fill:0.6, hemi:0.7, env:0.7, eveSun:3.1, eveHemi:0.85, eveEnv:0.8,
-  nightExposure:0.9, nightSun:0.08, nightFill:0.05, nightHemi:0.08, nightEnv:0.05, flood:2.6, arena:3.5, arenaHigh:2};
+const LUX = {exposure:1.15, sun:3.1, fill:0.4, hemi:0.4, env:0.42, eveSun:3.1, eveHemi:0.5, eveEnv:0.38,
+  nightExposure:0.9, nightSun:0.08, nightFill:0.05, nightHemi:0.08, nightEnv:0.015, flood:2.6, arena:3.5, arenaHigh:2};
 renderer.toneMappingExposure = LUX.exposure;
 const hemi = new THREE.HemisphereLight(0xffffff, 0x4a554c, LUX.hemi); scene.add(hemi);
 /* A soft sky for shiny things to reflect: glass, metal cladding and steel pick up a bright horizon and a darker ground,
    which is most of what makes them read as glass and metal rather than flat colour. */
-{ const c = document.createElement("canvas"); c.width = 16; c.height = 256; const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
+{ const c = document.createElement("canvas"); c.width = 512; c.height = 256; /* (twice as wide as it is high: any narrower and three.js quietly makes no sky light at all) */ const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
   gr.addColorStop(0, "#6f93b8"); gr.addColorStop(0.42, "#cfdde8"); gr.addColorStop(0.5, "#eef2f2"); gr.addColorStop(0.53, "#8d948c"); gr.addColorStop(1, "#4b524c");
-  g.fillStyle = gr; g.fillRect(0, 0, 16, 256);
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
   const t = canvasTex(c); t.mapping = THREE.EquirectangularReflectionMapping;
   const pm = new THREE.PMREMGenerator(renderer); var SKY_ENV = pm.fromEquirectangular(t).texture; SKY_ENV.keep = true; pm.dispose(); t.dispose(); }
 /* The same sky lights everything softly too, not just shiny things: concrete, seats and roofs pick up a little blue from
@@ -363,7 +363,7 @@ const M = {
   obsBad: new THREE.MeshBasicMaterial({color:0xe5322b, transparent:true, opacity:.8, side:THREE.DoubleSide, depthWrite:false}), // and badly
   bronze: std({color:0xb07e42, roughness:.34, metalness:.65}), stone: std({color:0xc9bfa8, roughness:.9}), // statues on their plinths
   archGlow: new THREE.MeshStandardMaterial({color:0x1a2230, emissive:0xd8e8ff, emissiveIntensity:2.4, roughness:.4}), // the arch's glow at night
-  bocaBlue: std({color:0x1b3f91, roughness:.8}), bocaGold: std({color:0xf0b51c, roughness:.8}), muralRed: std({color:0xc4452f, roughness:.85}), muralGreen: std({color:0x3f8f6b, roughness:.85}), marble: std({color:0xe9e3d3, roughness:.8}), glulam: std({color:0xc08a4e, roughness:.7}), clubPanel: std({color:0xb0302a, roughness:.5, metalness:.2}), glaze: std({color:0xa9cbe0, roughness:.15, metalness:.2, envMapIntensity:1.2}), window: std({color:0x34465a, roughness:.08, metalness:.75, envMapIntensity:1.2}), frame: std({color:0x2f3438, roughness:.5, metalness:.5}), trim: std({color:0xd9d2c2, roughness:.85}),
+  bocaBlue: std({color:0x1b3f91, roughness:.8}), bocaGold: std({color:0xf0b51c, roughness:.8}), muralRed: std({color:0xc4452f, roughness:.85}), muralGreen: std({color:0x3f8f6b, roughness:.85}), marble: std({color:0xe9e3d3, roughness:.8}), glulam: std({color:0xc08a4e, roughness:.7}), clubPanel: std({color:0xb0302a, roughness:.5, metalness:.2}), glaze: std({color:0xa3c4d8, roughness:.1, metalness:.6, envMapIntensity:1.35}), concourse: std({color:0xffe7c2, emissive:0xffd9a0, emissiveIntensity:.7}), window: std({color:0x34465a, roughness:.08, metalness:.75, envMapIntensity:1.2}), frame: std({color:0x2f3438, roughness:.5, metalness:.5}), trim: std({color:0xd9d2c2, roughness:.85}),
   canvas: new THREE.MeshStandardMaterial({color:0x2e5fa8, roughness:.8}),
   rope: new THREE.MeshStandardMaterial({color:0xf2f2f2, roughness:.5}),
   dark: new THREE.MeshStandardMaterial({color:0x1d2124, roughness:.6}),
@@ -395,7 +395,7 @@ function weather(m, streaks){
         float streak = smoothstep(0.5, 0.9, wNoise(vec2(along*0.85, vWPos.y*0.06)))*wall*wStreak;
         float grime = (1.0 - smoothstep(0.2, 4.0, vWPos.y))*(0.6 + 0.4*wNoise(vWPos.xz*0.4))*wall;
         tone *= 1.0 + (wHash(vec2(floor(along/6.5), floor(vWPos.y/40.0) + 3.0)) - 0.5)*0.09*wall; // each bay a touch different
-        diffuseColor.rgb *= tone*(1.0 - 0.3*streak)*(1.0 - 0.38*grime); }`);
+        diffuseColor.rgb *= tone*(1.0 - 0.17*streak)*(1.0 - 0.24*grime); }`);
   };
   m.customProgramCacheKey = () => "weather";
   return m;
@@ -440,6 +440,12 @@ function meshFrom(arr, mat, shadow){
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(arr,3)); g.computeVertexNormals();
   if (mat && mat.map && mat.map.repeat.x < 1) g.setAttribute("uv", new THREE.Float32BufferAttribute(wallUV(arr), 2));
+  /* Walls that go round a curve (see curveTo) bring their own shading and place along the wall, so they look like one curved
+     surface, with the brickwork or glazing running on unbroken, rather than a string of flat pieces. */
+  if (arr.curve){ const N = g.attributes.normal.array, uv = g.attributes.uv && g.attributes.uv.array;
+    for (const [at, n, u] of arr.curve) for (let t=0;t<n.length;t+=9){ const o = at + t, x = N[o], y = N[o+1], z = N[o+2];
+      if (uv && Math.abs(y) < .6) for (let k=0;k<3;k++) uv[(o/3 + k)*2] = u[t/3 + k];
+      const s = n[t]*x + n[t+1]*y + n[t+2]*z < 0 ? -1 : 1; for (let k=0;k<9;k++) N[o+k] = n[t+k]*s; } }
   const m = new THREE.Mesh(g, mat); m.castShadow = shadow !== false; m.receiveShadow = true; return m;
 }
 

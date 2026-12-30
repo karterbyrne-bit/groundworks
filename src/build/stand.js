@@ -185,7 +185,7 @@ function standOutline(ALL, STAND){
   const wallBase = sty.wall === "concrete" ? "concrete" : sty.wall === "glassClad" ? "glassClad" : "clad_" + cfg.style;
   const wallKey = LOOK_OWN[look] && !fac.colour && look !== sty.look ? textured(LOOK_OWN[look], look === "timber" && look) : textured(tint(wallBase, fac.colour), wallBase === "glassClad" ? null : LOOK_TEX[look]); // the wall's colour and real material
   const pillarAt = marks(12), midI = (() => { let best = Math.floor(m/2), bd = Infinity; for (let i=0;i<m;i++){ const d = Math.abs(cum[i] - lenTotal/2); if (d < bd && profs[i].some(p => nRows(p) >= 1 && !p.ghost)){ bd = d; best = i; } } return best; })();
-  Object.assign(STAND, {info, marks, gangMarks, tangent, above, K, realCount, kinds, segRecs, tierRecs, towerReqs, wallKey, pillarAt, midI});
+  Object.assign(STAND, {clads:[], info, marks, gangMarks, tangent, above, K, realCount, kinds, segRecs, tierRecs, towerReqs, wallKey, pillarAt, midI});
 }
 
 /* What's set into the stand: seat lettering, the tunnel, dugouts, vehicle access and wheelchair platforms. */
