@@ -62,9 +62,9 @@ function textured(key, kind){
 const signTex = {}, SIGN_USED = new Set();
 function signMaterial(text, colour){
   const k = text + "|" + colour; SIGN_USED.add(k); if (signTex[k]) return signTex[k];
-  const font = "700 110px 'Inter Display', 'Arial', sans-serif", c = document.createElement("canvas"), g = c.getContext("2d");
-  g.font = font; c.width = Math.min(4096, Math.ceil(g.measureText(text).width) + 40); c.height = 140;
-  g.font = font; g.fillStyle = colour; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, c.width/2, 76);
+  const font = "700 150px 'Inter Display', 'Arial', sans-serif", c = document.createElement("canvas"), g = c.getContext("2d");
+  g.font = font; c.width = Math.min(4096, Math.ceil(g.measureText(text).width) + 60); c.height = 180;
+  g.font = font; g.fillStyle = colour; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, c.width/2, 97);
   // kept between builds once the lettering font has loaded; until then made afresh and freed with the build
   const cache = !document.fonts || document.fonts.check(font), t = canvasTex(c); t.keep = cache;
   const m = new THREE.MeshStandardMaterial({map:t, transparent:true, alphaTest:.25, roughness:.5, emissive:new THREE.Color(colour), emissiveMap:t, emissiveIntensity:0});
@@ -72,6 +72,23 @@ function signMaterial(text, colour){
   m.edge = new THREE.MeshStandardMaterial({map:t, transparent:true, alphaTest:.25, roughness:.6, color:new THREE.Color(0.45, 0.45, 0.45)}); m.edge.keep = cache; // the letters' thickness
   if (cache) signTex[k] = m;
   return m;
+}
+/* A name in raised letters on whatever line it's given, so it follows a curved wall or roof: P(s, d) is the point s metres along from its middle
+   (towards the reader's right) and d metres out towards the reader, y(s) the height of its middle, h its height. The letters have a real thickness. With a
+   board, they stand on a solid signboard with a trim round it, in the club's colour, or a dark or pale one if the letters wouldn't show on that. */
+const shine = c => { const k = new THREE.Color(c), f = v => Math.pow(v, 1/2.2); return .3*f(k.r) + .59*f(k.g) + .11*f(k.b); };
+function raisedName(buf, mat, colour, P, y, h, board){
+  const w = h*mat.aspect, N = Math.max(8, Math.ceil(w/.6)), thick = Math.max(.12, Math.min(.45, h*.1)), at = (s, d, up) => { const p = P(s, d); return [p[0], y(s) + up, p[1]]; };
+  mat.emissiveIntensity = S.night ? .9 : .3; // a little light keeps it legible in shadow
+  if (board){ const l = shine(colour), club = Math.abs(shine(S.seat) - l) > .38 ? S.seat : l > .5 ? "#1b2329" : "#f1efe8", face = buf(tint("fascia", club)), trim = buf(tint("roofEdge", l > .5 ? "#e8e6df" : "#30373c")), W = w/2 + h*.25, H = h*.62, e = h*.05, D = .35;
+    const slab = (b, W, H0, H1, d1) => { const n = Math.ceil(2*W/1.2); for (let q=0;q<n;q++){ const a = -W + 2*W*q/n, c = -W + 2*W*(q+1)/n; quad(b, at(a, d1, H0), at(c, d1, H0), at(c, d1, H1), at(a, d1, H1)); for (const u of [H0, H1]) quad(b, at(a, -D, u), at(c, -D, u), at(c, d1, u), at(a, d1, u)); }
+      for (const s of [-W, W]) quad(b, at(s, -D, H0), at(s, d1, H0), at(s, d1, H1), at(s, -D, H1)); };
+    slab(face, W, -H, H, 0); slab(trim, W + e, -H - e, -H, .08); slab(trim, W + e, H, H + e, .08); }
+  const strip = (m, d) => { const pos = [], uv = []; for (let q=0;q<N;q++){ const a = at(-w/2 + w*q/N, d, 0), b = at(-w/2 + w*(q+1)/N, d, 0), u0 = q/N, u1 = (q+1)/N;
+      for (const [p, u, z] of [[a,u0,0],[b,u1,0],[b,u1,1],[a,u0,0],[b,u1,1],[a,u0,1]]){ pos.push(p[0], p[1] + (z - .5)*h, p[2]); uv.push(u, z); } }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+    m.side = THREE.DoubleSide; const ms = new THREE.Mesh(geo, m); ms.userData.stadium = true; group.add(ms); };
+  strip(mat, thick + .03); for (let l=0;l<6;l++) strip(mat.edge, .03 + thick*l/6);
 }
 /* A stand clock's face, showing the time of day used for the lighting (3pm for a day match with no time set, quarter to
    eight for a night match). One picture per quarter of an hour, kept, and the faces in the stadium are updated when the

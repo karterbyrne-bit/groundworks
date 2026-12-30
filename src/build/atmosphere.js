@@ -8,16 +8,29 @@ function altRow(i, j, k){
 /* Lettering spelt out in the seats (a club's name or initials in a second colour, as many grounds do). The text is
    drawn small onto a grid of one cell per seat and row, and each seat looks up whether it's part of a letter. */
 const letterGrids = {};
-function letterGrid(text, cols, rows){
-  const k = text + "|" + cols + "|" + rows; if (letterGrids[k]) return letterGrids[k];
-  const c = document.createElement("canvas"); c.width = cols; c.height = rows; const g = c.getContext("2d");
-  const size = Math.max(4, Math.floor(rows*0.82)); g.font = `900 ${size}px 'Arial Black', 'Arial', sans-serif`;
-  const w = g.measureText(text).width || 1, sx = Math.min(1, cols*0.92/w);
-  g.setTransform(sx, 0, 0, 1, cols/2, rows/2); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000"; g.fillText(text, 0, rows*0.04);
-  const a = g.getImageData(0, 0, cols, rows).data, on = (col, row) => col >= 0 && row >= 0 && col < cols && row < rows && a[(row*cols + col)*4 + 3] > 110;
+function letterGrid(text, cols, rows, wide = 1.6){
+  const k = [text, cols, rows, wide].join("|"); if (letterGrids[k]) return letterGrids[k];
+  /* Drawn eight times finer than the seats and measured seat by seat, so strokes come out even. The letters are drawn about twice as wide as a printed
+     page's, because a bank of seats is seen from low down, which squashes them. */
+  const Q = 8, H = rows*Q, W = cols*Q, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d", {willReadFrequently:true});
+  g.font = `700 ${H}px 'Inter Display', 'Arial', sans-serif`; g.letterSpacing = H*.06 + "px"; const M = g.measureText(text), up = M.actualBoundingBoxAscent || H*.72, dn = M.actualBoundingBoxDescent || 0, tall = Math.max(5, rows - 2*Math.max(1, Math.round(rows*.09)))*Q, sy = tall/((up + dn) || 1);
+  const sx = Math.min(sy*wide, W*.94/(M.width || 1)); g.setTransform(sx, 0, 0, sy, W/2, (H - tall)/2 + up*sy); g.textAlign = "center"; g.fillStyle = "#000"; g.fillText(text, 0, 0); g.lineWidth = H*.022; g.strokeText(text, 0, 0);
+  const a = g.getImageData(0, 0, W, H).data, hit = new Uint8Array(cols*rows); for (let r=0;r<rows;r++) for (let q=0;q<cols;q++){ let t = 0; for (let y=1;y<Q;y+=2) for (let x=1;x<Q;x+=2) t += a[((r*Q + y)*W + q*Q + x)*4 + 3]; hit[r*cols + q] = t > 16*122 ? 1 : 0; }
+  const on = (col, row) => col >= 0 && row >= 0 && col < cols && row < rows && !!hit[row*cols + col];
   on.near = (col, row) => { for (let y=-1;y<=1;y++) for (let x=-3;x<=3;x++) if (on(col + x, row + y)) return true; return false; }; // right beside a letter: its plain edging
   if (Object.keys(letterGrids).length > 12) for (const x in letterGrids) delete letterGrids[x];
-  return (letterGrids[k] = on);
+  on.half = M.width*sx/Q/2; on.top = (H + tall)/2/Q; return (letterGrids[k] = on);
+}
+/* The biggest lettering that fits on a stand (its top may slope down to its ends): narrower letters, then shorter ones, until none are cut off. */
+function fitLetters(STAND, pk, text, rows){
+  const {letterAt, m, closed, cum, lenTotal, tangent} = STAND, {cols} = letterAt, full = letterGrid(text, cols, rows), low = [];
+  for (let i=0;i<m;i++){ const p = pk(i), n = p && !p.ghost ? nRows(p) : 0; let x = cum[i] - letterAt.s0; if (closed) x -= Math.round(x/lenTotal)*lenTotal; if (n < rows) low.push([Math.abs(x)/.5, n]);
+    const a = tangent(i, 0), b = tangent(closed ? (i + 1)%m : Math.min(m - 1, i + 1), 0); if (!closed && (i === 0 || i === m - 1) || a[0]*b[0] + a[1]*b[1] < .7) low.push([Math.abs(x)/.5 + 2, 0]); } // nor past the end of the stand, or round a sharp corner
+  const fits = g => low.every(([x, n]) => x > g.half + 2 || n >= g.top); if (fits(full)) return full;
+  let best = null, size = 0; // (worked out by proportion first, so only the chosen size is drawn)
+  for (let r=rows;r>=Math.max(9, rows*.4);r--) for (const w of [1.6, 1.4, 1.2, 1]){ const g = {half:Math.min(full.half*(w/1.6)*(r/rows), cols*.47), top:full.top*r/rows + 1}; if (g.half*g.top > size && fits(g)){ size = g.half*g.top; best = [r, w]; } }
+  if (!best) return full; const g = letterGrid(text, cols, ...best), up = rows - best[0], on = (col, row) => g(col, row - up); // (rows are counted from the top of the stand down)
+  on.near = (col, row) => g.near(col, row - up); return on;
 }
 /* A crowd: one small figure per seat (sampled on very big grounds), in club colours with a few gaps. */
 /* The crowd: one person per seat or standing place (thinned out for very big grounds), each a body and a head. Home fans

@@ -133,7 +133,7 @@ function tierCuts(STAND, TIER){
       if (last && last[2] === md) last[1] = fb; else out.push([fa, fb, md]); }
     return out.length === 1 && out[0][2] == null ? null : out; };
   const padKey = tint(tierType === "seated" || tierType === "rail" ? "seated" : "concrete", DG.colour || "#1d2a3a");
-  const LG = letterAt && k === st.drawFrom && (tierType === "seated" || tierType === "rail") ? letterGrid(String(ST.text).toUpperCase().slice(0, 24), letterAt.cols, nRows(best)) : null;
+  const LG = letterAt && k === letterAt.k && (tierType === "seated" || tierType === "rail") ? fitLetters(STAND, pk, String(ST.text).toUpperCase().slice(0, 24), nRows(best)) : null;
   Object.assign(TIER, {CT, piecesOf, padKey, LG});
 }
 
