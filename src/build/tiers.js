@@ -252,6 +252,8 @@ function drawRows(ALL, STAND, TIER){
           const yd0 = p0.lowerBackH + 1.2, yd1 = p1.lowerBackH + 1.2;
           quad(buf("concrete"), V(i,p0.lowerBack,yd0), V(j1,p1.lowerBack,yd1), V(j1,p1.front,yd1), V(i,p0.front,yd0));
           if (y00 > yd0 + .05 || y10 > yd1 + .05) quad(buf(wallKey), V(i,p0.front,yd0), V(j1,p1.front,yd1), V(j1,p1.front,Math.max(yd1, y10)), V(i,p0.front,Math.max(yd0, y00)));
+        } else if (p0.frontWall && p1.frontWall){ // right behind a lower tier that runs short of it: its front wall, down to the back row
+          const yd0 = Math.min(p0.lowerBackH, y00), yd1 = Math.min(p1.lowerBackH, y10); quad(buf(wallKey), V(i,p0.front,yd0), V(j1,p1.front,yd1), V(j1,p1.front,y10), V(i,p0.front,y00));
         }
         if (p0.over > 0.3 && !p0.lowerGhost) roofQuads.push([pt(i,p0.front), pt(j1,p1.front), pt(j1,Math.min(p1.lowerBack, bk1)), pt(i,Math.min(p0.lowerBack, bk0))]); if (p0.over > 0.3 && p1.over > 0.3 && !p0.lowerGhost && !p1.lowerGhost) overhangBackWall(buf, V, i, j1, p0, p1, bk0, bk1, t0, t1); // (and a shaded concourse wall behind the back row it covers)
       }

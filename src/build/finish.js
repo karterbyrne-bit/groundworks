@@ -102,7 +102,7 @@ function finishBuild(ALL){
   const sc = sun.shadow.camera, half = Math.max(ext[0],ext[1]) + 30;
   sc.left=-half; sc.right=half; sc.top=half; sc.bottom=-half; sc.near=10; sc.far=1400; sc.updateProjectionMatrix();
   const screenSpots = []; for (const p of screenPlans) screenSpots[p.idx] = [p.x, p.y, p.z];
-  LAST = Object.assign(result, {closedAt:ALL.closedAt, focusIn, F, farName, ext, sext, parts, set, steepInfo, cutInfo, poly, lay, standInfo, handles, screenSpots,
+  LAST = Object.assign(result, {ovalFit:ALL.ovalFit, closedAt:ALL.closedAt, focusIn, F, farName, ext, sext, parts, set, steepInfo, cutInfo, poly, lay, standInfo, handles, screenSpots,
     screenCtx:{F, anchors, closedAt:ALL.closedAt, outerTop:ALL.outerTop, set}}); // lets a new screen try its mountings without rebuilding the stadium
   LAST_REGIONS = regions;
   renderStats(); refreshOutputs(); invalidate();

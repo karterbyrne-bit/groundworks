@@ -332,6 +332,7 @@ body.present .hud-delta,body.flying .hud-delta{display:none}
 @keyframes toastOut{to{opacity:0;transform:translateY(6px)}}
 @media (min-width:861px){.toasts{left:calc(390px + (100% - 390px)/2);width:min(520px, calc(100% - 390px - 32px))}}
 @media (max-width:860px){.toasts{top:calc(env(safe-area-inset-top,0px) + 64px);bottom:auto} .toast:not(:last-child){display:none}} /* near the top of the 3D view, clear of the capacity counter at its foot; one at a time so they never cover the middle */
+@media (max-width:860px){body:has(#plotDots > *) .toasts{top:auto;bottom:max(18px, env(safe-area-inset-bottom,0px))}} /* while the plot's dots are out to drag, below the 3D view instead: over a dot, a drag would land on Undo */
 
 /* welcome and help sheets */
 .sheet{padding:24px;max-height:calc(100svh - 32px);overflow:auto}
