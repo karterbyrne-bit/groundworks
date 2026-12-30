@@ -284,10 +284,12 @@ const PRESETS = {
   cartuja:Pz({sport:"athletics",layout:"bowl",cornerShape:"curved",setback:4,corner:16,
     bowl:mk("modern",[t("seated",20,18),t("seated",32,27,true,{over:0,gap:4.5})],{shape:"slope",mat:"translucent",support:"ribs",reach:-12,lift:6,tilt:8,curve:0.3}),
     outer:{shape:"oval",fit:"ring",size:4},focusIn:8,seat:"#dca322",seatPattern:"bands",seat2:"#f2f2f2",lights:false,boards:false}),
-  /* A pitch-hugging lower bowl inside two oval upper rings: a modern take on Buenos Aires' great oval. */
-  oval:Pz({sport:"football",layout:"bowl",cornerShape:"curved",setback:9,corner:12,
-    bowl:mk("interwar",[t("seated",30,20),t("seated",18,28,true,{over:0,gap:4}),t("seated",16,31,true,{over:0,gap:3.6})],{shape:"none"}),
-    outer:{shape:"oval",fit:"ring",size:0},seat:"#c3322b",seatPattern:"bands",seat2:"#f2f2f2",lights:true,boards:true}),
+  /* Buenos Aires' great oval as it is now: the lower tier grown out over the old running track to meet two oval rings above.
+     Slightly narrower seats and closer rows than usual, as at big old grounds, bring it to about the real one's 85,000. */
+  oval:Pz({sport:"football",layout:"bowl",cornerShape:"curved",setback:10,corner:30,
+    bowl:mk("interwar",[t("seated",30,21,false),t("seated",20,28,true,{over:4,gap:4}),t("seated",35,31,true,{over:6,gap:4})],{shape:"none"}),
+    types:Object.assign({}, BASE.types, {seated:{row:0.76,width:0.47}}),design:Object.assign({}, BASE.design, {exitEvery:10}),
+    outer:{shape:"oval",fit:"low",size:-2},focusIn:5,seat:"#c3322b",seatPattern:"bands",seat2:"#f2f2f2",lights:true,boards:true}),
   /* A bowl with its west end left out, deepest along the main side, where the upper tier stops short of the east end. */
   horseshoe:Pz({sport:"football",layout:"bowl",cornerShape:"curved",setback:8,corner:18,
     bowl:Object.assign(mk("modern",[t("seated",28,20,true,{sideRows:{N:34,S:30,E:24,W:30}}),t("seated",18,28,true,{over:2,gap:4,sideRows:{N:22,S:16,E:0,W:16}})],{shape:"slope",mat:"metal",support:"ribs",reach:2,lift:6,tilt:6}),
