@@ -260,14 +260,16 @@ function drawRows(ALL, STAND, TIER){
       if (p0.stacked){
         quad(buf("tierUnder"), V(i,p0.front,y00), V(j1,p1.front,y10), V(j1,bk1,t1-1.5), V(i,bk0,t0-1.5));
         // a tier set back behind the one below (as on an oval outline) gets a concourse deck across the gap
+        const walled = p0.frontWall && p1.frontWall && bk0 > p0.lowerBack - .3 && bk1 > p1.lowerBack - .3;
         if (!p0.lowerGhost && !p1.lowerGhost && p0.front > p0.lowerBack + 0.5 && p1.front > p1.lowerBack + 0.5){
           const yd0 = p0.lowerBackH + 1.2, yd1 = p1.lowerBackH + 1.2;
           quad(buf("concrete"), V(i,p0.lowerBack,yd0), V(j1,p1.lowerBack,yd1), V(j1,p1.front,yd1), V(i,p0.front,yd0));
           if (y00 > yd0 + .05 || y10 > yd1 + .05) quad(buf(wallKey), V(i,p0.front,yd0), V(j1,p1.front,yd1), V(j1,p1.front,Math.max(yd1, y10)), V(i,p0.front,Math.max(yd0, y00)));
-        } else if (p0.frontWall && p1.frontWall){ // right behind a lower tier that runs short of it: its front wall, down to the back row
-          const yd0 = Math.min(p0.lowerBackH, y00), yd1 = Math.min(p1.lowerBackH, y10); quad(buf(wallKey), V(i,p0.front,yd0), V(j1,p1.front,yd1), V(j1,p1.front,y10), V(i,p0.front,y00));
+        } else if (walled){ // right behind a lower tier that runs short of it: its front wall, down to the back row (behind the last row, where it hangs over any)
+          const at = p => Math.max(p.front, p.lowerBack), up = (p, y, b, t) => lerp(y, t - 1.5, (at(p) - p.front)/Math.max(.1, b - p.front)), u0 = up(p0, y00, bk0, t0), u1 = up(p1, y10, bk1, t1);
+          quad(buf(wallKey), V(i,at(p0),Math.min(p0.lowerBackH, u0)), V(j1,at(p1),Math.min(p1.lowerBackH, u1)), V(j1,at(p1),u1), V(i,at(p0),u0));
         }
-        if (p0.over > 0.3 && !p0.lowerGhost) roofQuads.push([pt(i,p0.front), pt(j1,p1.front), pt(j1,Math.min(p1.lowerBack, bk1)), pt(i,Math.min(p0.lowerBack, bk0))]); if (p0.over > 0.3 && p1.over > 0.3 && !p0.lowerGhost && !p1.lowerGhost) overhangBackWall(buf, V, i, j1, p0, p1, bk0, bk1, t0, t1); // (and a shaded concourse wall behind the back row it covers)
+        if (p0.over > 0.3 && !p0.lowerGhost) roofQuads.push([pt(i,p0.front), pt(j1,p1.front), pt(j1,Math.min(p1.lowerBack, bk1)), pt(i,Math.min(p0.lowerBack, bk0))]); if (p0.over > 0.3 && p1.over > 0.3 && !p0.lowerGhost && !p1.lowerGhost && !walled) overhangBackWall(buf, V, i, j1, p0, p1, bk0, bk1, t0, t1); // (and a shaded concourse wall behind the back row it covers)
       }
       if (sty.under && !(sty.under === "bank" && p0.stacked)) standUnder(buf, V, i, j1, p0, p1, bk0, bk1, t0, t1, base, sty.under, cum[i], closed && j1 === 0 ? lenTotal : cum[j1], grow, (poly || obstacles.length ? roomAt(o[i], v[i], 0) - .5 : Infinity), (poly || obstacles.length ? roomAt(o[j1], v[j1], 0) - .5 : Infinity), profs[i], profs[j1]); else { const b0 = sty.under === "bank" ? Math.max(base(i,bk0), bankHeight(profs[i], bk0, (poly || obstacles.length ? roomAt(o[i], v[i], 0) - .5 : Infinity))) : base(i,bk0), b1 = sty.under === "bank" ? Math.max(base(j1,bk1), bankHeight(profs[j1], bk1, (poly || obstacles.length ? roomAt(o[j1], v[j1], 0) - .5 : Infinity))) : base(j1,bk1); const air = (p, bk, t, b) => p.stacked && !p.lowerGhost && bk < p.lowerBack - .3 ? Math.max(b, t - 1.5) : b; quad(buf(wallKey), V(i,bk0,air(p0, bk0, t0, b0)), V(j1,bk1,air(p1, bk1, t1, b1)), V(j1,bk1,t1+1.2), V(i,bk0,t0+1.2)); } // a stand above a bank stands on the earth (air: a tier that ends out over the seats below stops at its own underside, and doesn't wall them off)
       // where the depth changes from one slice to the next (an oval or blended outline), a smooth outer wall hides the steps

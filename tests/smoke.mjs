@@ -730,6 +730,12 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     const gaps = spots.map((p, i) => { const q = spots[(i+1)%spots.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]); }), most = Math.max(...gaps), least = Math.min(...gaps);
     check(spots.length >= 4 && spots.length % 4 === 0 && most < least*1.15, `stair towers stand evenly round the outside of a bowl (${spots.length} of them, ${least.toFixed(0)} to ${most.toFixed(0)} m apart)`); }
 
+  // an upper tier on an oval, hanging over the back of the corners below: its front wall goes behind the last row, not in front of it
+  await open(s => { s.layout = "bowl"; s.cornerShape = "curved"; s.crowd = false; s.town = "fields"; s.corner = 0; s.setback = 5; s.bowl.tiers = [tier(20, {type:"terrace", rake:18, auto:false}), tier(16, {rake:28, auto:false}), tier(10, {over:-1.5})]; s.bowl.roof.shape = "none"; s.outer = {shape:"oval", fit:"low", size:-3}; s.arch = {skin:"none"}; s.bowl.facade = {look:"plain"}; });
+  { const walls = await page.evaluate(() => { let n = 0; for (const [cx, cz] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) for (const q of [.2, .4, .6, .8, 1, 1.2, 1.4]){ // along a line of sight from the last row of the terrace, about 12 m back from the corner of the pitch's surround, to the pitch
+        const x = cx*(52.5 + Math.cos(q)*11.8), z = cz*(34 + Math.sin(q)*11.8), h = window.__gw.hit([x, 4.3, z], [cx*40, 1, cz*22]); if (h && Math.hypot(h.at[0] - x, h.at[2] - z) < 5) n++; } return n; });
+    check(walls === 0, `no wall in front of the last rows a tier hangs over (${walls} of 28 places had one)`); }
+
   // the running track guide: a picture laid over a football or rugby ground, and nothing more
   { const guide = async () => page.evaluate(() => ({on: document.getElementById("trackGuide").checked, offered: !document.getElementById("trackBox").hidden})), sums = async () => page.evaluate(() => { const L = window.__gw.last(); return [L.total, L.issues.length, L.covered, L.maxH].join(); });
     const shot = async () => { await page.waitForTimeout(400); return (await page.screenshot()).toString("base64"); }, moved = (a, b) => page.evaluate(async two => { // how much of the picture changed
