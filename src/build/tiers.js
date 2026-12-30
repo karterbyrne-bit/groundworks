@@ -133,7 +133,7 @@ function tierCuts(STAND, TIER){
       if (last && last[2] === md) last[1] = fb; else out.push([fa, fb, md]); }
     return out.length === 1 && out[0][2] == null ? null : out; };
   const padKey = tint(tierType === "seated" || tierType === "rail" ? "seated" : "concrete", DG.colour || "#1d2a3a");
-  const LG = letterAt && k === letterAt.k && (tierType === "seated" || tierType === "rail") ? letterGrid(String(ST.text).toUpperCase().slice(0, 24), letterAt.cols, nRows(best)) : null;
+  const LG = letterAt && k === letterAt.k && (tierType === "seated" || tierType === "rail") ? fitLetters(STAND, pk, String(ST.text).toUpperCase().slice(0, 24), nRows(best)) : null;
   Object.assign(TIER, {CT, piecesOf, padKey, LG});
 }
 
@@ -148,10 +148,13 @@ function tierWays(STAND, TIER){
   /* Where fans come in, a level walkway runs the length of the tier (about 1.2 m wide): along the back, along the front,
      or across the tier just in front of the exit tunnels. The entrances sit at the heads (or feet) of the gangways, so
      everyone walks along the walkway to their gangway and on to their row. */
+  // the exits, and the walkway in front of them, keep to one row all the way along, even where the stand gets lower: low enough to reach the ends if it can, or else it stops short of them
+  const own = n => Math.max(1, Math.min(n - 5, Math.floor(n*(tc.entryAt || .42)))), nB = nRows(best); let low = nB; for (let i=0;i<STAND.m;i++){ const p = pk(i); if (p && !p.ghost && nRows(p) >= 6) low = Math.min(low, nRows(p)); }
+  const exitRow = Math.max(Math.ceil(own(nB)*.6), Math.min(own(nB), low - 5)), level = n => n >= exitRow + 5, vomRows = n => { const j0 = level(n) ? exitRow : own(n); return [j0, Math.min(n, j0 + 4)]; };
   const walkRows = n => { const k = Math.max(1, Math.ceil(1.15/T)); if (n < k + 3) return null;
     if (entry === "back" && tc.entry === "back") return [n - k, n];
     if (entry === "front") return [0, k];
-    if (entry === "middle" && vomAt.size){ const ja = vomRows(n)[0]; return ja - k >= 1 ? [ja - k, ja] : null; }
+    if (entry === "middle" && vomAt.size && level(n)){ const ja = vomRows(n)[0]; return ja - k >= 1 ? [ja - k, ja] : null; }
     return null; };
   const atAisles = every => { const list = [...aisleAt].sort((a, b) => a - b); if (!list.length) return marks(every);
     const step = S.design.gangEvery*S.types[tierType].width + S.design.gangWidth, k = Math.max(1, Math.round(every/step)), out = new Set();
@@ -163,7 +166,6 @@ function tierWays(STAND, TIER){
   const wayAt = new Map(), vomWay = new Map(), nOf = s2 => { const p = pk(s2); return p && !p.ghost ? nRows(p) : 0; };
   for (const s2 of aisleAt){ const w = squareWay(STAND, pk, T, s2, nOf(s2) - 1); if (w) wayAt.set(s2, w); }
   const gangCut = sl => aisleAt.has(sl) && !wayAt.has(sl) ? S.design.gangWidth/2 + .05 : 0;
-  const vomRows = n => { const j0 = Math.max(1, Math.min(n - 5, Math.floor(n*(tc.entryAt || 0.42)))); return [j0, Math.min(n, j0 + 4)]; };
   const vomCut = (sl, n, j) => { if (!vomAt.has(sl) || n < 6) return 0; const [ja, jb] = vomRows(n); return j >= ja && j < jb ? S.design.exitWidth/2 + .3 : 0; };
   for (const s2 of vomAt){ const n = nOf(s2), [ja, jb] = vomRows(n), w = n >= 6 ? squareWay(STAND, pk, T, s2, Math.floor((ja + jb)/2)) : null; if (w && !w.none && w.lo <= ja) vomWay.set(s2, w); }
   const gaps = wayGaps(STAND, pk, T, [...[...wayAt].map(([s2, way]) => ({way, r0:0, r1:nOf(s2), hw:S.design.gangWidth/2 + .05})), ...[...vomWay].map(([s2, way]) => { const [ja, jb] = vomRows(nOf(s2)); return {way, r0:ja, r1:jb, hw:S.design.exitWidth/2 + .3}; })]);
