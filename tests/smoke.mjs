@@ -20,7 +20,12 @@ const check = (ok, what) => { console.log(`${ok ? "  ok  " : "  FAIL"} ${what}`)
 const browser = await chromium.launch();
 // New visitors start in Simple mode; these checks reach every control, so they run in Advanced unless a check says otherwise.
 { const open = browser.newContext.bind(browser);
-  browser.newContext = async o => { const c = await open(o); await c.addInitScript(() => { try { if (!localStorage.getItem("groundworks-mode")) localStorage.setItem("groundworks-mode", "advanced"); } catch(e) {} }); return c; }; }
+  // Old Trafford and Ibrox have no button on Start for now, but their designs are still in the app (and their numbers pinned),
+  // so the checks get a plain button for each, unless they ask for the page just as visitors see it (asIs).
+  browser.newContext = async ({ asIs, ...o } = {}) => { const c = await open(o);
+    if (!asIs) await c.addInitScript(() => addEventListener("DOMContentLoaded", () => { const at = document.querySelector('#presets [data-p="blank"]');
+      if (at) at.insertAdjacentHTML("afterend", '<button class="btn" data-p="ot">Old Trafford<small>test</small></button><button class="btn" data-p="ibrox">Ibrox<small>test</small></button>'); }));
+    await c.addInitScript(() => { try { if (!localStorage.getItem("groundworks-mode")) localStorage.setItem("groundworks-mode", "advanced"); } catch(e) {} }); return c; }; }
 
 // Pinned numbers: the exact capacity and number of check issues of the default design and every preset, kept in
 // tests/expected.json. Any change to the maths that moves one of them fails here, showing the old and new number.
@@ -68,22 +73,23 @@ const quick = process.argv.includes("--quick");
 {
   console.log("\nreal grounds");
   const list = JSON.parse(readFileSync(new URL("grounds/grounds.json", root), "utf8")), errors = [];
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 664 } }), page = await ctx.newPage(); page.setDefaultTimeout(60000); page.on("pageerror", e => errors.push(e.message));
+  const ctx = await browser.newContext({ asIs: true, viewport: { width: 390, height: 664 } }), page = await ctx.newPage(); page.setDefaultTimeout(60000); page.on("pageerror", e => errors.push(e.message));
   await ctx.addInitScript(() => { try { localStorage.setItem("groundworks-welcomed", "1"); } catch(e) {} });
   const idle = () => page.waitForFunction(() => document.documentElement.classList.contains("ready") && !window.__gw.busy() && window.__gw.last().total > 0);
   const now = () => page.evaluate(() => ({ cap: window.__gw.last().total, red: !!document.querySelector("#hudChecks .bad") || !document.getElementById("paneBadge").hidden, cards: document.querySelectorAll("#safety .card").length, url: location.search + location.hash }));
   const opened = {};
-  for (const g of list.filter(g => g.d)){
+  for (const g of list){
     await page.goto("about:blank"); await page.goto(`${base}?g=${encodeURIComponent(g.name)}#d=${g.d}`); await idle(); const n = opened[g.slug] = await now();
     check(n.cap === g.cap, `${g.name}'s page has the app's capacity (${g.cap}; the app says ${n.cap})`);
     check(!n.red && n.cards > 0 && !n.url, `${g.name} opened from its page doesn't point out its warnings, but Results lists them`); }
   await page.waitForSelector("#reals [data-ground]");
   const names = await page.$$eval("#reals button", bs => bs.map(b => b.querySelector("span").firstChild.data)), pics = await page.waitForFunction(() => [...document.querySelectorAll("#reals img")].every(i => i.naturalWidth > 0 && /-small/.test(i.src))).then(() => true, () => false);
   check(names.join() === list.map(g => g.name).join() && pics, `Start offers the real grounds, each with its small picture (${names.join(", ")})`);
+  check(!(await page.locator('[data-p="ot"], [data-p="ibrox"]').count()), "Old Trafford and Ibrox aren't offered for now");
   for (const g of list){
-    await page.evaluate(() => { window.__before = window.__gw.last(); }); await page.click(g.d ? `#reals [data-ground="${g.slug}"]` : `#reals [data-p="${g.preset}"]`);
+    await page.evaluate(() => { window.__before = window.__gw.last(); }); await page.click(`#reals [data-ground="${g.slug}"]`);
     await page.waitForFunction(() => window.__gw.last() !== window.__before); await idle(); const n = await now();
-    check(!n.red && (!g.d || n.cap === g.cap && n.cards === opened[g.slug].cards), `${g.name} opens from Start the same way`); }
+    check(!n.red && n.cap === g.cap && n.cards === opened[g.slug].cards, `${g.name} opens from Start the same way`); }
   await page.click("#undoBtn"); await page.waitForTimeout(300); await idle(); const undone = await now();
   await page.click("#nightBtn"); await idle(); const night = await now(); await page.reload(); await idle(); const again = await now();
   await page.click('#panes [data-pane="seats"]'); await page.click('#editor [data-act="addTier"]'); await page.waitForTimeout(300); await idle(); const edited = await now();
