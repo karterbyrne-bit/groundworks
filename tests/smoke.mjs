@@ -1042,7 +1042,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
     r.road = 0; for (let z=9;z<=15;z+=2) for (const y of [1, 3]) if (hit([W - 20, y, z], [W + .5, y, z])) r.road++;
     const zs = [-33, -30, -27, -24, -21, -18, 21, 24, 27, 30, 33]; r.tops = ref ? ref.tops : zs.map(z => { for (let y=top + 2;y>5;y-=.25) if (hit([W - 20, y, z], [W + 25, y, z])) return y; return 0; });
     r.above = zs.filter((z, i) => hit([W - 20, r.tops[i] + 1.9, z], [W + 25, r.tops[i] + 1.9, z])).length; return r; }, ref);
-  await open("plain"); const plain = await measure(), looks = quick ? ["temple", "concrete"] : ["brick", "timber", "deco", "decotower", "temple", "arcade", "concrete", "sheet", "fins", "glass", "veil", "grid", "pixels", "boca", "seventies", "exposed"], bad = {sign:[], clock:[], door:[], road:[], above:[]};
+  await open("plain"); const plain = await measure(), looks = quick ? ["temple", "concrete"] : ["brick", "timber", "deco", "decotower", "temple", "arcade", "concrete", "sheet", "fins", "glass", "veil", "grid", "pixels", "boca", "seventies", "cookie", "exposed"], bad = {sign:[], clock:[], door:[], road:[], above:[]};
   for (const look of looks){ await open(look); const m = await measure(plain);
     if (m.sign < plain.sign*.9) bad.sign.push(look); if (m.clock < plain.clock*.9) bad.clock.push(look); if (m.door > .4) bad.door.push(look); if (m.road) bad.road.push(look); if (m.above) bad.above.push(look); }
   const none = l => l.length ? "not on: " + l.join(", ") : `all ${looks.length} looks checked`;

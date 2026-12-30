@@ -3,7 +3,7 @@
 const STREET_LEVELS = {"":"The same as the wall above", glass:"A glazed concourse under a canopy", brick:"Red brick, with arched ways in", stone:"Pale stone, under a cornice"};
 const FACADE_LOOKS = {brick:"Brick, with rows of windows", timber:"Timber", deco:"Art deco ribs", decotower:"Art deco, with a stepped tower", temple:"Greek temple: columns and a pediment", arcade:"Roman arcade: rows of arches", concrete:"Concrete, with ramp towers (like the San Siro) on a big stand",
   sheet:"Metal cladding with a club-colour stripe", fins:"Metal fins over a glazed concourse", glass:"Glass and steel (like Anfield's, on a big stand)", veil:"Perforated metal over glass (like Tottenham's)", grid:"Windows all over (big diamonds on a tall stand)", pixels:"Panels fading into the club colour", boca:"Stacked blue and gold concrete, with murals (like La Bombonera)", seventies:"1970s steel frame and cladding (like Villa Park's old North Stand)",
-  exposed:"Exposed structure: raking beams, stair cores and open concourse bays", plain:"Plain wall"};
+  cookie:"Cookie cutter: slim concrete columns all the way round, like American bowls of the 1960s", exposed:"Exposed structure: raking beams, stair cores and open concourse bays", plain:"Plain wall"};
 /* Real-looking wall materials: brick courses, board-marked concrete, profiled metal sheet and timber boarding, drawn as
    light patterns that the wall's own colour tints. They repeat every few metres along the wall. */
 const wallTex = {};
@@ -48,8 +48,8 @@ function wallTexture(kind){
   t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.keep = true; return (wallTex[kind] = t);
 }
 M.glaze.map = wallTexture("panes");
-const LOOK_OWN = {boca:"bocaBlue", temple:"stone", arcade:"stone", timber:"glulam"}; // looks that bring their own colour until another is chosen
-const LOOK_TEX = {veil:"perf", brick:"brick", timber:"timber", sheet:"cladding", fins:"cladding", deco:"concrete", concrete:"concrete", grid:"concrete", exposed:"concrete", plain:"concrete"};
+const LOOK_OWN = {boca:"bocaBlue", cookie:"concrete", temple:"stone", arcade:"stone", timber:"glulam"}; // looks that bring their own colour until another is chosen
+const LOOK_TEX = {veil:"perf", brick:"brick", timber:"timber", sheet:"cladding", fins:"cladding", deco:"concrete", concrete:"concrete", cookie:"concrete", grid:"concrete", exposed:"concrete", plain:"concrete"};
 /* The same pattern gives the surface a little relief, so mortar joints, board marks and sheet ribs catch the light. */
 const RELIEF = {brick:2.2, concrete:1.2, cladding:2.6, timber:1.6, roofMetal:1.8, roofTin:2.2, roofPoly:.6, roofGlass:.3};
 function textured(key, kind){
@@ -130,7 +130,7 @@ function wallClock(pieces, mid, closed, name, half, reach){
   const q = on(s), top = s === mid ? topAt(mid) : low(s), y = top - r - 1.5; if (!q || top <= 2*r + 4) return;
   const at = d => [0, 1].map(k => lerp(q.p.a[k], q.p.b[k], q.f) + q.p.n[k]*d), d = Math.max(.4, reach(q.s, R, y - R, y + R) + .1); addClock(at(d), y, at(d + 60), r);
 }
-const TALL_LOOKS = new Set(["deco", "sheet", "fins", "brick", "timber", "concrete", "glass", "veil", "grid", "exposed"]), ANY_HEIGHT = new Set(["boca", "seventies", "temple", "arcade", "decotower", "pixels"]);
+const TALL_LOOKS = new Set(["deco", "sheet", "fins", "brick", "timber", "concrete", "glass", "veil", "grid", "exposed"]), ANY_HEIGHT = new Set(["boca", "cookie", "seventies", "temple", "arcade", "decotower", "pixels"]);
 /* A wall's own material a shade darker or lighter, so big panels can vary. */
 function toned(key, v){
   const k = key + "^" + v; if (v === 1) return key;
@@ -350,6 +350,9 @@ function drawWall(buf, look, wallKey, a, b, ya, yb, n, opt){
     bays(w, (d, w, k, end) => { if (end) return; const c = d + w/2; for (let j=0;j<n;j++){ const y = B + .7 + j*h, m = y + h/2, q = k*5 + j*3; for (const [a, b, e, g] of [[d, m, c, y], [c, y, d + w, m], [d, m, c, y + h], [c, y + h, d + w, m]]) run(wallKey, a, b - .7, e, g - .7, 1.5, 1.5);
         if (q % 7 === 0 && here(c)) quad(buf(club), Q(P(at(d + .7), .7), m), Q(P(at(c), .7), y + 1), Q(P(at(d + w - .7), .7), m), Q(P(at(c), .7), y + h - 1)); } });
     lip(wallKey, lo - 1, 1, 2.2);
+  } else if (tall && look === "cookie"){ // one slim column after another, all alike, over shaded decks, under a deep plain ring
+    const n = Math.max(1, Math.round(C/7)), h = C/n; deck(0, C, h); for (let j=1;j<n;j++) lip(wallKey, j*h - .4, .8, .5);
+    bays(5.5, d => { box(wallKey, d - .45, d + .45, 0, C, .1, 2.6); }); lip(wallKey, C, lo - C, 2.9);
   } else if (tall){ // exposed: the frame on show. Open decks, raking beams under the seats, stairs zigzagging up in bays of their own
     const n = Math.max(2, Math.round(C/8)), h = C/n; deck(0, C, h);
     bays(11, (d, w, k, end) => { box("concrete", d - .6, d + .6, 0, C, .1, 2.2); if (end) return; const stair = k % 4 === 2; if (stair) box("concrete", d + .5, d + w - .5, 0, C, .1, .5); const own = here(d + w/2);
