@@ -131,7 +131,7 @@ function bowlShapeBlock(){
     <div class="bowlplan">${cell("NW")}${cell("N")}${cell("NE")}${cell("W")}<span class="bp-floor">${field().custom ? "Floor" : "Pitch"}</span>${cell("E")}${cell("SW")}${cell("S")}${cell("SE")}</div>
     <div class="scales"><span>Quick shape:</span>${Object.entries(BOWL_SHAPES).map(([k,[label]]) => `<button class="btn small" data-act="bowlShape" data-shape="${k}">${label}</button>`).join("")}</div>
     ${check("Give each side its own seating and rows", "bowlVary", !!S.bowl.varyRows)}
-    ${S.bowl.varyRows ? `<p class="hint">Each side can have its own seating (a seated main stand with terraces round the rest, say) and depth; the corners blend from one side to the next. Set a tier to 0 rows on a side to leave it off there.</p>` : ""}
+    ${S.bowl.varyRows ? `<p class="hint">Each side can have its own seating (a seated main stand with terraces round the rest, say) and depth; the corners blend from one side to the next. Set a tier to 0 rows on a side to leave it off there.</p>${S.bowl.tiers.some(tr => SIDES.some(s => sideTypeOf(tr, s) !== sideTypeOf(tr, "N"))) ? pair("Width of the stairs between seats and terracing", "joinW", S.bowl.joinW || JOIN_WAY, .6, 3, .1, "m") + pair("Where those stairs go", "joinAt", S.bowl.joinAt || 0, -100, 100, 5, "%", "0 is where the corner starts. Higher moves them round the corner, lower along the side.") : ""}` : ""}
   </div></details>`;
 }
 /* Corner controls. A corner is what's left between two stands: each stand sets how far it runs or wraps into it, and the
