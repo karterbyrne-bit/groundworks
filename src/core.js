@@ -415,11 +415,13 @@ if (!LIGHT) M.window.onBeforeCompile = sh => {
 };
 M.window.customProgramCacheKey = () => "glass";
 for (const st in STYLES) weather(M["clad_"+st]);
+/* The club's two colours: fans, kits, flags, banners, the halo, fireworks and the scoreboard. They're the seats' until picked. */
+const clubOf = () => [S.club || S.seat, S.club2 || S.seat2 || "#f2f2f2"];
 function setSeatColours(){
   M.seated.color.set(S.seat); M.seatBack.color.set(S.seat).multiplyScalar(0.8); M.rail.color.set(S.seat);
   M.exec.color.set(S.seat).multiplyScalar(0.5); M.lattice.color.set(S.seat);
   const alt = S.seat2 || "#f2f2f2"; M.seatAlt.color.set(alt); M.seatAltBack.color.set(alt).multiplyScalar(0.85);
-  M.haloA.color.set(S.seat); M.haloB.color.set(alt);
+  const [c1, c2] = clubOf(); M.haloA.color.set(c1); M.haloB.color.set(c2);
   invalidate();
 }
 setSeatColours();
