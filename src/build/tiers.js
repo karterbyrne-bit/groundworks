@@ -104,14 +104,14 @@ function checkOverhang(ALL, STAND, TIER){
 function tierLook(ALL, STAND, TIER){
   const {buf} = ALL;
   const {st, sty} = STAND;
-  const {tierType, tc, bad} = TIER;
+  const {k, tierType, tc, bad} = TIER;
   /* the tier's own look: the style and colour of its front, and its own seat colour */
   const front = tc.front && tc.front !== "auto" ? tc.front : (sty.lattice ? "lattice" : "plain");
   const frontKey = front === "concrete" ? tint("concrete", tc.frontColour) : front === "brick" ? tint("clad_historic", tc.frontColour) : tint("fascia", tc.frontColour);
   const fasc = buf(bad && S.trim ? "fasciaBad" : st.sel ? "fasciaSel" : frontKey);
   const seatKey = (tierType === "seated" || tierType === "rail") && tc.seatColour ? tint(tierType, tc.seatColour) : tierType;
   const backKey = seatKey !== tierType ? tint("seatBack", tc.seatColour) : "seatBack";
-  Object.assign(TIER, {front, fasc, seatKey, backKey});
+  Object.assign(TIER, {front, fasc, seatKey, backKey}); (STAND.fronts = STAND.fronts || {})[k] = fasc;
 }
 
 /* Where the tunnel, dugouts, vehicle access and wheelchair platforms cut into this tier. */
@@ -286,12 +286,12 @@ function drawRows(ALL, STAND, TIER){
 /* The tier's back, underside, pillars and ends. */
 function drawTierBacks(ALL, STAND, TIER){
   const {poly, obstacles, roomAt, buf, farFrom, viewPosts} = ALL;
-  const {o, v, closed, m, sty, fac, look, cutOff, kinksOf, bend, pt, V, base, s0, cum, endOpen, profs, marks, tangent, wallKey, pillarAt, cutAt, inCut, cap} = STAND;
+  const {st, o, v, closed, m, sty, fac, look, cutOff, kinksOf, bend, pt, V, base, s0, cum, endOpen, profs, marks, tangent, wallKey, pillarAt, cutAt, inCut, cap} = STAND;
   const {k, pk, tierType, T, eye, tc, CT, aisleAt, wayAt, vomWay, entry, entryEvery, vomAt, walkRows, backAt, frontAt, emergAt, vomRows} = TIER;
   for (let s=0;s<m;s++){
     const p = pk(s), n = p && !p.ghost ? nRows(p) : 0; if (n < 1) continue;
     // open stand ends: close the tier, and wall in the space under a stacked tier
-    if (!closed && (s === 0 || s === m-1)){
+    if ((!closed && (s === 0 || s === m-1)) || (st.geo.half && tc.split/2 === st.geo.half[s])){ // (or the edge of a gap at a corner: see cornerGaps)
       cap(s, p, 0, n, endOpen(s)); if (sty.under === "bank" && !p.stacked && endOpen(s)){ const tg0 = tangent(s), o = s === 0 ? [-tg0[0], -tg0[1]] : tg0; bankEnd(buf, (d, y, w) => { const q = pt(s, d); return [q[0] + o[0]*w, y, q[1] + o[1]*w]; }, p, !profs[s].slice(k+1).some(q => q && !q.ghost && nRows(q) >= 1), (bankCrest(profs[s]) || {}).crest); } // the bank slopes off at an open end
       if (p.stacked){ const bk = p.front + n*T, top = p.hs[n-1], lb = Math.min(p.lowerBack, bk);
         const soff = d => lerp(p.hF - 1.5, top - 1.5, (d - p.front)/Math.max(.1, bk - p.front));
@@ -492,15 +492,20 @@ function checkExits(ALL, STAND, TIER){
 
 function joinSeating(ALL, STAND){
   const {buf} = ALL;
-  const {st, V, segs, nx, profs, K} = STAND;
+  const {st, V, segs, nx, profs, K, cap, fronts, wallKey} = STAND;
   /* Where seats meet terracing in the same tier (a corner between a seated side and a terrace end), the two kinds can't
-     share a row, so the join between them is a concrete stairway from the front of the tier to the back. */
+     share a row, so the join between them is a concrete stairway from the front of the tier to the back, with a wall and
+     handrail along the seats' side. The front of the tier carries on across it, and so do the wall and deck below. */
   const along = (p, t) => { const n = nRows(p), x = t*(n - 1), j = Math.min(n - 2, Math.floor(x)); return [p.front + t*n*p.T, n < 2 ? p.hF : lerp(p.hs[j], p.hs[j+1], x - j)]; };
   for (let k=st.drawFrom;k<K;k++) for (let i=0;i<segs;i++){
     const j1 = nx(i), a = profs[i][k], b = profs[j1][k];
     if (!a || !b || a.ghost || b.ghost || nRows(a) < 2 || nRows(b) < 2 || a.type === b.type) continue;
     const N = Math.min(60, Math.max(nRows(a), nRows(b))), both = (key, A, B, C, D) => { quad(buf(key), A, B, C, D); quad(buf(key), A, D, C, B); };
-    both("riser", V(i,a.front,0), V(j1,b.front,0), V(j1,b.front,b.hF), V(i,a.front,a.hF)); // its front, down to the ground
+    const lo = p => p.stacked ? p.hF - 1.5 : 0, hi = p => p.hF + (p.stacked ? 1.05 : .75), back = p => Math.max(p.front, p.lowerBack), under = p => Math.max(p.lowerBackH, heightAt([p], back(p)) - 1.5);
+    quad(fronts[k], V(i,a.front,lo(a)), V(j1,b.front,lo(b)), V(j1,b.front,hi(b)), V(i,a.front,hi(a)));
+    if (a.stacked && b.stacked && !a.lowerGhost && !b.lowerGhost){ quad(buf(wallKey), V(i,back(a),a.lowerBackH), V(j1,back(b),b.lowerBackH), V(j1,back(b),under(b)), V(i,back(a),under(a)));
+      quad(buf("concrete"), V(i,a.lowerBack,a.lowerBackH + 1.2), V(j1,b.lowerBack,b.lowerBackH + 1.2), V(j1,back(b),b.lowerBackH + 1.2), V(i,back(a),a.lowerBackH + 1.2)); }
+    const [s, p] = a.type === "terrace" ? [j1, b] : [i, a]; cap(s, p, 0, nRows(p));
     for (let q=0;q<N;q++){ const [da0, ha0] = along(a, q/N), [da1, ha1] = along(a, (q+1)/N), [db0, hb0] = along(b, q/N), [db1, hb1] = along(b, (q+1)/N);
       both("aisle", V(i,da0,ha0), V(j1,db0,hb0), V(j1,db1,hb0), V(i,da1,ha0)); // tread
       both("riser", V(i,da1,ha0), V(j1,db1,hb0), V(j1,db1,hb1), V(i,da1,ha1)); }
