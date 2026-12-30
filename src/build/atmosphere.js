@@ -15,6 +15,7 @@ function letterGrid(text, cols, rows){
   const w = g.measureText(text).width || 1, sx = Math.min(1, cols*0.92/w);
   g.setTransform(sx, 0, 0, 1, cols/2, rows/2); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#000"; g.fillText(text, 0, rows*0.04);
   const a = g.getImageData(0, 0, cols, rows).data, on = (col, row) => col >= 0 && row >= 0 && col < cols && row < rows && a[(row*cols + col)*4 + 3] > 110;
+  on.near = (col, row) => { for (let y=-1;y<=1;y++) for (let x=-3;x<=3;x++) if (on(col + x, row + y)) return true; return false; }; // right beside a letter: its plain edging
   if (Object.keys(letterGrids).length > 12) for (const x in letterGrids) delete letterGrids[x];
   return (letterGrids[k] = on);
 }
@@ -109,21 +110,22 @@ function addCrowd(recs, F){
     const dx = r.m1[0]-r.m0[0], dz = r.m1[1]-r.m0[1]; q.setFromAxisAngle(up, Math.atan2(-dz, dx));
     const standing = r.type === "terrace" || r.type === "rail" || (r.home && r.type !== "exec"), fill = (r.type === "exec" ? 0.75 : 1)*full, hgt = standing ? 1.35 : 0.62;
     if (r.empty) continue; // the segregation gap round the away end
-    const a = angle(r.x, r.z), inAway = !!r.away, kop = !inAway && !!r.home, cards = !inAway && r.lt; // the home end: all in the club's colours, full and on its feet; cards: lettering in the seats, held up as a card display
+    const a = angle(r.x, r.z), inAway = !!r.away, kop = !inAway && !!r.home, cards = !inAway && r.lt; // the home end: all in the club's colours, full and on its feet; cards: lettering in the seats, held up as a card display by the fans in the letters and right beside them
     for (let k=0;k<n && c<n0 - 400;k++){
-      const fillHere = kop || cards ? Math.max(fill, .99) : fill;
+      const at = (k + 0.5)/n, held = cards ? r.lt[Math.min(r.lt.length - 1, Math.floor(at*r.lt.length))] : null, card = held != null; // (null: clear of the letters, so just a fan like any other)
+      const fillHere = kop || card ? Math.max(fill, .99) : fill;
       if (gapRun > 0 && fillHere < .995){ gapRun--; continue; }
       if (rnd() > 1 - (1 - fillHere)/1.6){ gapRun = rnd() < .45 ? 1 + Math.floor(rnd()*2) : 0; continue; }
-      const f = (k + 0.5 + (cards ? 0 : (rnd()-0.5)*0.3))/n, x = r.m0[0] + dx*f, z = r.m0[1] + dz*f;
+      const f = card ? at : at + (rnd()-0.5)*0.3/n, x = r.m0[0] + dx*f, z = r.m0[1] + dz*f;
       const v = rnd(), shirt = inAway ? (v < .7 ? pick(awayS) : CLOTHES[Math.floor(rnd()*CLOTHES.length)])
         : r.type === "exec" ? CLOTHES[Math.floor(rnd()*4)] // suits and smart coats in the boxes
-        : cards ? (r.lt[Math.min(r.lt.length - 1, Math.floor(f*r.lt.length))] ? club2 : club) // the letters in the second colour, everyone round them in the first, so a full crowd spells them out
+        : card ? (held ? club2 : club) // the letters in the second colour, edged in the first, so a full crowd spells them out
         : kop && HE.tifo ? (Math.floor(r.j/3) % 2 ? club2 : club) // a card display: bands of colour held up row by row
         : kop ? (v < .7 ? pick(clubS) : v < .85 ? dark : pick(club2S))
         : v < .42 ? pick(clubS) : v < .52 ? dark : v < .59 ? pick(club2S) : CLOTHES[Math.floor(rnd()*CLOTHES.length)]; // and plenty in their own clothes
-      const head = (kop && HE.tifo) || cards ? shirt : rnd() < .14 ? (inAway ? away : rnd() < .7 ? club : CLOTHES[0]) : SKIN[Math.floor(rnd()*SKIN.length)]; // a bobble hat or a cap now and then; cards held over faces
+      const head = (kop && HE.tifo) || card ? shirt : rnd() < .14 ? (inAway ? away : rnd() < .7 ? club : CLOTHES[0]) : SKIN[Math.floor(rnd()*SKIN.length)]; // a bobble hat or a cap now and then; cards held over faces
       // tall and short, broad and slight, and the odd child next to a parent
-      const h = cards ? hgt : hgt*(0.86 + rnd()*0.28)*(rnd() < .05 ? 0.76 : 1), y = lerp(r.h0, r.h1, f) + (standing ? 0.05 + h/2 + 0.35 : 0.42 + h/2) + (rnd()-0.5)*0.05;
+      const h = card ? hgt : hgt*(0.86 + rnd()*0.28)*(rnd() < .05 ? 0.76 : 1), y = lerp(r.h0, r.h1, f) + (standing ? 0.05 + h/2 + 0.35 : 0.42 + h/2) + (rnd()-0.5)*0.05;
       if (nearEye(x, y, z)) continue; // cleared for the view from a seat
       const oc = obsCol && r.obs ? obsCol[r.obs] : null;
       place(x, y, z, h, widen*(0.8 + rnd()*0.42), oc || shirt, oc || head, a, 0.88 + rnd()*0.3);
