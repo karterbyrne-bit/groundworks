@@ -128,7 +128,8 @@ function syncUI(){
     if (f){ const what = f.round ? "circle" : "oval", size = f.round ? `${Math.round(f.W)} m across` : `${Math.round(f.W)} × ${Math.round(f.H)} m`;
       $("ovalFitNote").textContent = (f.past > .5 ? `${f.tried ? "An oval would be" : `This ${what} is`} too big for your plot by about ${Math.ceil(f.past)} m.` : f.tried ? "An oval would fit." : `This ${what} fits.`)
         + ` It's ${size}, with room inside it for ${n(f.rows.corner)} of the lower tier at the tightest corner, ${f.rows.N} along the sides and ${f.rows.E} at the ends.`
-        + (f.held ? ` It's as small as it can go: any smaller and it would cut into the front row.` : ""); } }
+        + (f.held ? ` It's as small as it can go: any smaller and it would cut into the front row.` : "")
+        + (S.sport === "athletics" ? "" : f.track ? ` It's too small to have had a 400 m running track inside: it would need to be about ${f.track} m bigger all round.` : " A 400 m running track would fit inside it."); } }
   $("grOn").checked = groundRoofOn();
   $("plotOn").checked = S.plot.on; $("plotBox").hidden = !S.plot.on; $("plotClip").checked = S.plot.clip;
   if (S.plot.pts && plotDrawn !== JSON.stringify(S.plot.pts)) renderPlot();

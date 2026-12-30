@@ -29,8 +29,8 @@ function clearOutline(F, OUT, ring, lows, set){
   return {A:A*h, B:B*h, held:h > 1};
 }
 /* Would an oval fit? Its size, and how many rows of the lower tier it has room for in front of it at the corners (the
-   tightest spot), along the sides and at the ends; also how far its upper tiers would run past the plot. Shown under
-   Upper tiers whether or not an outline is in use (an oval is tried when it isn't). */
+   tightest spot), along the sides and at the ends; also how far its upper tiers would run past the plot, and how many metres bigger
+   all round it would have to be to hold a 400 m running track with a metre to spare (0: it would fit). Shown under Upper tiers whether or not an outline is in use (an oval is tried when it isn't). */
 function ovalFit(ALL, OUT, nLow){
   const {F, set, lay, nc, ringGeo, lastBack, roomAt} = ALL, ring = ringGeo(), lows = ring.o.map((_, i) => lastBack(profile(bowlTiersAt(ring.tag[i], nc).slice(0, nLow), set)) || set), O = OUT.shape === "follow" ? {shape:"oval", size:0} : OUT, {A, B, held} = clearOutline(F, O, ring, lows, set);
   const T = S.types[S.bowl.tiers[0].type].row, rows = {corner:Infinity, N:0, E:0}; let past = 0;
@@ -39,7 +39,10 @@ function ovalFit(ALL, OUT, nLow){
     rows.corner = Math.min(rows.corner, n); const k = s === "N" || s === "S" ? "N" : "E"; rows[k] = Math.max(rows[k], n);
     const low = bowlTiersAt(ring.tag[i], nc), all = lay === "bowl" ? low : low.concat(S.stands[s].tiers);
     past = Math.max(past, d + Math.max(0, (lastBack(profile(all, set)) || 0) - (lastBack(profile(all.slice(0, nLow), set)) || set)) - roomAt(o, v, set)); });
-  return {round:O.shape === "circle", tried:OUT.shape === "follow", W:2*A, H:2*B, held, rows, past};
+  const {W, H} = SPORTS.athletics, R = H/2 + 1, L = (W - H)/2; let track = 0;
+  const holds = m => { for (let q=0;q<=30;q++){ const t = q*Math.PI/60; if (Math.hypot((L + R*Math.cos(t))/(A + m), R*Math.sin(t)/(B + m)) > 1) return false; } return true; };
+  while (track < 200 && !holds(track)) track++;
+  return {track, round:O.shape === "circle", tried:OUT.shape === "follow", W:2*A, H:2*B, held, rows, past};
 }
 
 /* The shape the stands follow: corners, upper tiers on their own outline, and how a bowl's sides join up. */
