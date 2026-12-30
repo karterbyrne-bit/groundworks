@@ -133,19 +133,21 @@ function deckTowers(ALL, STAND){
   }
 }
 
+const sliceOut = w => { const l = Math.hypot(w[0], w[1]) || 1; return [w[0]/l, w[1]/l]; };
 /* Stair towers, entrance gates and exits on the back wall. */
 function drawEntrances(ALL, STAND){
   const {buf, grow} = ALL;
-  const {st, closed, m, fac, pt, base, roofOn, endOpen, info, marks, tangent, wallKey} = STAND;
+  const {st, v, closed, m, fac, pt, base, roofOn, endOpen, info, marks, tangent, wallKey, cum, lenTotal, midI} = STAND;
   // façade extras: stair towers, entrance gates and window mullions on the back wall
   const backAt = i => info[i] ? info[i].back + (roofOn ? 1.5 : 0) : null; if (st.sel && !DRY) outlineStand(buf, m, info, pt, closed); // the stand being edited, picked out
   if (fac.towers){ const ts = closed ? [...marks(60)] : [0, m-1].filter(endOpen);
     for (const i of ts){ const b = backAt(i); if (b == null) continue; const tg = tangent(i), side = closed ? 0 : (i ? 4 : -4), q = pt(i, b + 3.5);
-      post(buf("tower"), q[0] + tg[0]*side, q[1] + tg[1]*side, 0, info[i].top, 6); grow(q[0], q[1]); } } // level with the back of the stand, so it doesn't poke up behind the fans
+      post(buf("tower"), q[0] + tg[0]*side, q[1] + tg[1]*side, 0, info[i].top, 6); grow(q[0], q[1]);
+      const n = sliceOut(v[i]), x = q[0] + tg[0]*side, z = q[1] + tg[1]*side; for (const d of closed ? [n] : [n, [tg[0]*Math.sign(side), tg[1]*Math.sign(side)]]) post(buf("glaze"), x + d[0]*2.3, z + d[1]*2.3, 1, info[i].top - 1.5, 2); post(buf("trim"), x, z, info[i].top - .6, info[i].top, 6.5); } } // a glazed bay up each outer face // level with the back of the stand, so it doesn't poke up behind the fans
   /* Entrances: turnstile blocks standing out from the back wall, each with a row of turnstile doors, an exit gate,
      a canopy and a band in the accent colour; plain gates in between. */
-  if (fac.gates){ const blocks = marks(36), band = fac.accent ? tint("trim", fac.accent) : "trim";
-    for (const i of marks(12)){ const b = backAt(i); if (b == null || base(i, b) > 0) continue; const tg = tangent(i); // (none where a road runs under)
+  if (fac.gates){ const blocks = marks(36), clear = i => fac.mainEntrance && !closed && Math.abs(cum[i] - cum[midI]) < Math.min(20, lenTotal*.16) + 19, band = fac.accent ? tint("trim", fac.accent) : "trim";
+    for (const i of marks(12)){ const b = backAt(i); if (b == null || base(i, b) > 0 || clear(i)) continue; const tg = tangent(i); // (none where a road runs under, or in the way of the main entrance)
       const at = (d, w, y) => { const q = pt(i, b + d); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; };
       const face = (key, d, w0, w1, y0, y1) => quad(buf(key), at(d,w0,y0), at(d,w1,y0), at(d,w1,y1), at(d,w0,y1));
       if (!blocks.has(i)){ face("gate", .08, -1.6, 1.6, 0, 3.4); continue; }
@@ -187,7 +189,9 @@ function drawNames(ALL, STAND){
   const {lay, buf} = ALL;
   const {st, v, closed, m, sty, fac, look, pt, base, nx, roofOn, cum, lenTotal, profs, info, tangent, wallKey, midI, rightAt, RRout, backAt, wallOpt, wAt, wallOut} = STAND;
   let nameAt = wAt[midI], nameHalf = 0; // the name on the outside wall, if there is one: how far along, and half its width (a clock there goes beside it)
-  if (fac.mainEntrance && info[midI] && !DRY && !(base(midI, backAt(midI)) > 0)) nameHalf = mainEntrance(buf, (d, w, y) => { const q = pt(midI, backAt(midI) + d), tg = tangent(midI); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; }, wallKey, roofOn && RRout && RRout[midI] ? RRout[midI].y(1) : info[midI].top, Math.min(20, lenTotal*.16), fac.sign || sponsorsOf().title || "", (w, y0, y1) => wallOut(wAt[midI], w, y0, y1)) || 0;
+  const twin = !!(S.arch && S.arch.towers) && !closed && sliceOut(v[midI])[1] < -.7; // the twin entrance towers go either side of it
+  if (fac.mainEntrance && info[midI] && !DRY && !(base(midI, backAt(midI)) > 0)) nameHalf = mainEntrance(buf, (d, w, y) => { const q = pt(midI, backAt(midI) + d), tg = tangent(midI); return [q[0] + tg[0]*w, y, q[1] + tg[1]*w]; }, wallKey, roofOn && RRout && RRout[midI] ? RRout[midI].y(1) : info[midI].top, Math.min(20, lenTotal*.16), fac.sign || sponsorsOf().title || "", (w, y0, y1) => wallOut(wAt[midI], w, y0, y1), twin) || 0;
+  if (nameHalf && twin){ const q = pt(midI, backAt(midI)); ALL.anchors.door = {x:q[0], half:Math.max(8, Math.min(20, lenTotal*.16))}; nameHalf = Math.max(nameHalf, ALL.anchors.door.half + 13); }
   if (STAND.vehOut && !DRY) vehicleWayOut(buf, STAND.vehOut, info, RRout, roofOn, profs, sty.under, cum); // and on out through the back of the stand
   // the stadium's name (naming rights) goes along the main stand's roof front, unless that stand has lettering of its own
   const SP = sponsorsOf(), named = !fac.sign && SP.title && SP.onStand !== false && st.key === (lay === "bowl" ? "B" : lay === "ring" ? "R0" : "N");

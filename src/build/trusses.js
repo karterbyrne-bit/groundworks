@@ -7,11 +7,12 @@
    they're drawn once the whole ground is up, so they clear every other stand too. They're plain steel, with no effect on capacity. */
 const TRUSSES = [];
 const trussEndsOf = rf => rf.trussEnds || (rf.trussArch ? "arch" : "posts"); // designs saved before the choice had just the arch switch
-/* A straight box truss from p to q (on the plan) with its underside at y: four chords, uprights, and zigzag bracing on every face. */
-function boxTruss(sb, p, q, y, D, half){
+/* A straight box truss from p to q (on the plan) with its underside at y (or, bowed, at y(s), s along it): four chords, uprights, and zigzag bracing on every face. */
+function boxTruss(sb, p, q, y0, D, half){
+  const bow = typeof y0 === "function", y = bow ? y0 : () => y0;
   const dx = q[0]-p[0], dz = q[1]-p[1], L = Math.hypot(dx, dz); if (L < 1) return; const t = [dx/L, dz/L], n = Math.max(1, Math.round(L/(D*1.05)));
-  const at = (s, up, side) => [p[0] + t[0]*s - t[1]*side*half, y + up, p[1] + t[1]*s + t[0]*side*half];
-  for (const up of [0, D]) for (const sd of [-1, 1]) bar(sb, at(0, up, sd), at(L, up, sd), D*.11);
+  const at = (s, up, side) => [p[0] + t[0]*s - t[1]*side*half, y(s) + up, p[1] + t[1]*s + t[0]*side*half];
+  for (const up of [0, D]) for (const sd of [-1, 1]) for (let k=0, N=bow ? n : 1;k<N;k++) bar(sb, at(L*k/N, up, sd), at(L*(k+1)/N, up, sd), D*.11);
   for (let k=0;k<=n;k++){ const s = L*k/n, e = L*(k+1)/n; for (const sd of [-1, 1]) bar(sb, at(s, 0, sd), at(s, D, sd), D*.05); for (const up of [0, D]) bar(sb, at(s, up, -1), at(s, up, 1), D*.05);
     if (k < n){ for (const sd of [-1, 1]) bar(sb, at(s, k % 2 ? D : 0, sd), at(e, k % 2 ? 0 : D, sd), D*.06); for (const up of [0, D]) bar(sb, at(s, up, k % 2 ? 1 : -1), at(e, up, k % 2 ? -1 : 1), D*.035); } }
 }
@@ -59,8 +60,11 @@ function drawTrusses(ALL){
         let h = Math.max(...tops.map(q => q[1])) + Math.max(13, Math.min(32, w*.36)), Sf = far; while (tops.some(([s, y]) => y && h*(1 - s*s/(Sf*Sf)) < y + 3.4) && Sf < far + 90) Sf += 2;
         trussArch(buf, cc, t, Sf, h, roofAt); for (const s of [-1, 1]) grow(cc[0] + t[0]*s*Sf, cc[1] + t[1]*s*Sf); top = Math.max(top, h + 3.4); continue; }
       let y = 0; for (let s=-ends[0];s<=ends[1];s+=2.5) y = Math.max(y, front ? roofAt(P(s)) || 0 : over(s)); y += front ? 0 : .35; const sb = buf("steel");
-      boxTruss(sb, P(-ends[0]), P(ends[1]), y, D, half); top = Math.max(top, y + D + .5);
-      for (let s = -own[0] + 3; s < own[1]; s += 6){ const q = P(s), r = roofAt(q); if (r != null && y - r > .5 && y - r < 9) for (const z of [-half, half]) bar(sb, [q[0] - t[1]*z, y, q[1] + t[0]*z], [q[0] - t[1]*z, r - .2, q[1] + t[0]*z], .2); } // struts down to the roof it holds up
-      ends.forEach((s, k) => { const q = P(s*(k*2 - 1)); trussLegs(buf, q, t, half, y + D, front ? .8 : 1.3); grow(q[0], q[1]); if (front) for (const z of [-half, half]) viewPosts.push({x:q[0] - t[1]*z, z:q[1] + t[0]*z, r:.4, y0:0, y1:y + D, cause:"pillar"}); }); } }
+      /* Along the front of a roof that dips towards its ends, a level truss would hang in the air over them, so it's bowed: one smooth curve that just clears the roof. */
+      const mid = (ends[1] - ends[0])/2, S2 = (ends[0] + ends[1])/2, low = []; if (front) for (let s=-own[0];s<=own[1];s+=2){ const r = roofAt(P(s)); if (r != null) low.push([(s - mid)/S2, r]); }
+      let e = low.length ? Math.min(...low.map(q => q[1])) : y; const crown = y + Math.min(3, (y - e)*.3); while (e < y && low.some(([u, r]) => crown - (crown - e)*u*u < r)) e += .25; const bow = y - e > 1.5, Y = s => bow ? crown - (crown - e)*((s - mid)/S2)**2 : y;
+      boxTruss(sb, P(-ends[0]), P(ends[1]), bow ? s => Y(s - ends[0]) : y, D, half); top = Math.max(top, Y(mid) + D + .5);
+      for (let s = -own[0] + 3; s < own[1]; s += 6){ const q = P(s), r = roofAt(q), y = Y(s); if (r != null && y - r > .5 && y - r < 9) for (const z of [-half, half]) bar(sb, [q[0] - t[1]*z, y, q[1] + t[0]*z], [q[0] - t[1]*z, r - .2, q[1] + t[0]*z], .2); } // struts down to the roof it holds up
+      ends.forEach((s, k) => { const q = P(s*(k*2 - 1)), y = Y(s*(k*2 - 1)); trussLegs(buf, q, t, half, y + D, front ? .8 : 1.3); grow(q[0], q[1]); if (front) for (const z of [-half, half]) viewPosts.push({x:q[0] - t[1]*z, z:q[1] + t[0]*z, r:.4, y0:0, y1:y + D, cause:"pillar"}); }); } }
   return top;
 }
