@@ -173,7 +173,8 @@ function addArchitecture(F, A, outline, outerTop, poly, standInfo, set, sext, bf
   const H = Math.max(8, outerTop), inPlot = (p) => !poly || inPoly(p, poly);
   let P = hull2(outline);
   const hull = P; // rounding the corners cuts across them a little, so grow the skin out until every part of every stand is inside it
-  for (let grow = 0; grow < 20; grow += 2){ P = A.skinShape === "round" ? chaikin(offsetPoly(hull, (poly ? 1 : 5) + grow), 4) : offsetPoly(hull, (poly ? 0.6 : 1.5) + grow); if (outline.every(q => inPoly(q, P))) break; }
+  const tight = Q => Q.flatMap((a, i) => { const b = Q[(i+1)%Q.length], l = Math.hypot(b[0]-a[0], b[1]-a[1]); return l > 60 ? [a, lerp2(a, b, 28/l), lerp2(a, b, 1 - 28/l)] : [a]; }); // rounds just the last 28 m or so either side of a corner
+  for (const near of [false, true]){ let fits = false; for (let grow = 0; grow < (near ? 40 : 8) && !fits; grow += 2){ const Q = offsetPoly(hull, (A.skinShape === "round" ? poly ? 1 : 5 : poly ? .6 : 1.5) + grow); P = A.skinShape === "round" ? chaikin(near ? tight(Q) : Q, 4) : Q; fits = outline.every(q => inPoly(q, P)); } if (fits) break; } // (a big square ground's corners would need the skin pushed a long way out all round, so it's squarer there instead)
   if (poly) P = P.map(p => inPlot(p) ? p : lerp2(p, [0,0], 0.04));
   P = evenly(P, 3); const N = normals(P), n = P.length;
   const cum = [0]; for (let i=1;i<=n;i++) cum.push(cum[i-1] + Math.hypot(P[i%n][0]-P[i-1][0], P[i%n][1]-P[i-1][1]));
