@@ -875,8 +875,7 @@ for (const [name, viewport] of [["desktop", { width: 1400, height: 900 }], ["pho
   // a design laid out as a ring of stands, from before the ring was taken out
   const ringed = more => { const d = JSON.parse(JSON.stringify(designs.mixed)); d.layout = "ring"; const N = JSON.parse(JSON.stringify(d.stands.N)); Object.assign(N.roof, {shape:"gable"}); N.tiers[0].rows = 17;
     d.ring = {turn:0, gap:6, stands:[Object.assign(JSON.parse(JSON.stringify(N)), {name:"Gap", share:1, tiers:[]}), Object.assign(N, {name:"Pavilion", share:2})]}; d.tunnel = {on:true, side:"R1"}; return Object.assign(d, more); };
-  await page.evaluate(() => { window.__heard = ""; const el = document.getElementById("toasts"); new MutationObserver(() => { window.__heard += el.innerText; }).observe(el, {childList:true, subtree:true}); }); // (a message can fade before it's looked for)
-  await link(ringed()); const tr = await page.evaluate(() => window.__heard), r1 = await state(), seats1 = await page.evaluate(() => window.__gw.last().total);
+  const tr = await link(ringed()), r1 = await state(), seats1 = await page.evaluate(() => window.__gw.last().total);
   check(/switched to a bowl/i.test(tr) && r1.layout === "bowl" && !r1.ring && r1.bowl.tiers[0].rows === 17 && r1.bowl.roof.shape === "slope" && !r1.bowl.name && seats1 > 0, `an old ring of stands opens as a bowl like its first stand, and says so (${seats1} seats)`);
   const odd = []; for (const ring of [undefined, null, {stands:"x"}, {stands:[null, {tiers:[]}]}]){ await link(ringed({ring})); const s = await state(); odd.push(s.layout === "bowl" && !s.ring); }
   check(odd.every(Boolean), "and so does one whose ring is missing, empty or damaged");

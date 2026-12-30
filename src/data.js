@@ -338,8 +338,9 @@ function dropRemovedSports(s){
     if (r){ if (r.roof.shape === "gable") r.roof.shape = "slope"; delete r.name; delete r.share; s.bowl = Object.assign(r, {dist:null}); } }
   delete s.ring; delete s.cricket; delete s.ballpark; delete s.convert; return s; // (convertible grounds were taken out in November 2026: a design that had one opens set up for its own sport)
 }
-const noteSwappedSport = () => { if (!swappedSport) return;
-  toast(swappedSport === "ring" ? "<b>Switched to a bowl.</b> This design used a ring of stands, which Stadio no longer has." : swappedSport === "tennis" ? "<b>Converting to tennis is switched off.</b> Stadio no longer has tennis." : `<b>Switched to football.</b> This design used ${swappedSport}, which Stadio no longer has.`); swappedSport = null; };
+const swapNote = () => { const was = swappedSport; swappedSport = null; // (what to say about it, once)
+  return !was ? "" : was === "ring" ? "<b>Switched to a bowl.</b> This design used a ring of stands, which Stadio no longer has." : was === "tennis" ? "<b>Converting to tennis is switched off.</b> Stadio no longer has tennis." : `<b>Switched to football.</b> This design used ${was}, which Stadio no longer has.`; };
+const noteSwappedSport = () => { const n = swapNote(); if (n) toast(n); };
 /* The biggest a size can be, whatever a design says (one typed in before the boxes had limits, or a damaged or hand-made
    link): far past anything you'd build, but short of what would leave the app grinding away for good. Changes nothing in an
    ordinary design. The rest of a design's numbers stop at 1,000 either way (seat and gangway sizes, angles and so on are far
