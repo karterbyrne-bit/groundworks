@@ -68,6 +68,7 @@ Groundworks has to stay quick on a phone, so its size is capped.
 | `src/build/stand.js` | One stand, bowl or corner: the order it's built in, and working out its tiers before anything is drawn |
 | `src/build/layouts.js` | Lays out the whole ground: a bowl, four stands or a mix, and the one roof over it all |
 | `src/build/totals.js` | Adds up capacity, cover and views, and makes the checks on the ground as a whole |
+| `src/build/track.js` | The see-through running track guide, laid over a football or rugby ground (a picture only) |
 | `src/build/finish.js` | The last stages of `build()`: turns it all into 3D, with the floor, crowd, surroundings and lights |
 | `src/build/stadium.js` | `build()`: the list of stages, in order, plus the one-tap fix search |
 | `src/ui/cards.js` | The Results tab's cards: warnings grouped by cause in plain words, and the one-tap fixes behind their buttons |
