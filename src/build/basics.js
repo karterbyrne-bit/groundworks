@@ -8,11 +8,13 @@ let LAST = null, LAST_REGIONS = [], tab = "N";
 /* A side with no tiers of its own whose roof covers the lower bowl below it. That roof wraps into its corners too, over
    whatever its neighbours leave: it never takes seats, or a corner stand's place, from them. */
 const roofOnly = s => { const st = S.stands[s]; return isHybrid() && !underGroundRoof(s) && !!st && !st.tiers.length && !!st.roof && st.roof.shape !== "none" && !bowlGone(s); };
+const canRunOn = () => layoutOf() === "stands" || (layoutOf() === "hybrid" && (!S.outer || (S.outer.shape || "follow") === "follow")); // (not where upper tiers follow an oval: there they bend round to it)
 function cornerPlan(c){
   const lay = layoutOf(), A = S.stands[c.a], B = S.stands[c.b], on = st => !!(st && st.tiers.length);
   const w = v => Math.max(0, Math.min(1, +v || 0));
   const cc = S.corners[c.key] || {};
-  let wa = on(A) ? w(A.wrap1) : 0, wb = on(B) ? w(B.wrap0) : 0, ra = 0, rb = 0; const cut = lay === "stands" && on(A) && on(B) && CUT_GAP[cc.cut] ? cc.cut : null;
+  let wa = on(A) ? w(A.wrap1) : 0, wb = on(B) ? w(B.wrap0) : 0, ra = 0, rb = 0; const cut = canRunOn() && on(A) && on(B) && CUT_GAP[cc.cut] ? cc.cut : null;
+  if (cut && lay !== "stands") wa = wb = 0;
   if (lay === "stands"){
     ra = on(A) && !wa ? +A.run1 || 0 : 0; rb = on(B) && !wb ? +B.run0 || 0 : 0;
     if (cut) wa = wb = ra = rb = 0;
@@ -45,6 +47,20 @@ function clippedEnds(axis, n, lo, hi, front, back){
   let i = 0;
   return (o, v) => { const u = o[0]*axis[0] + o[1]*axis[1], k = i++, L = d => -lim(lo, d) + k*.004, H = d => lim(hi, d) - (n - 1 - k)*.004; // (a hair apart, so cut slices keep their order)
     return {kinks, clip: d => { const s = Math.max(L(d), Math.min(H(d), u)) - u; return [o[0] + d*v[0] + s*axis[0], o[1] + d*v[1] + s*axis[1]]; }, off: d => u < L(d) + .75 || u > H(d) - .75}; };
+}
+/* One side made to run on dead straight: from its middle to each end asked for, its slices run square to the side instead
+   of following the bowl round. s: the side; ends: for each end, how far from the middle of the pitch it reaches, or null to
+   leave that end as it is; tagAt(u): the place on the bowl u along the side (or else taken from the slices replaced). */
+function runOn(g, s, ends, tagAt){
+  const n = SIDE_DIR[s], ax = SIDE_DIR[CORNERS.find(c => c.a === s).b], along = q => q[0]*ax[0] + q[1]*ax[1], out = q => q[0]*n[0] + q[1]*n[1];
+  let m = -1; g.o.forEach((q, i) => { if (out(g.v[i]) > .9*Math.hypot(...g.v[i]) && (m < 0 || Math.abs(along(q)) < Math.abs(along(g.o[m])))) m = i; });
+  if (m < 0) return g;
+  if (!tagAt) tagAt = u => { const e = u < along(g.o[m]) ? -1 : 1; let i = m; while (g.o[i + e] && e*(along(g.o[i + e]) - u) <= 0 && out(g.v[i + e]) > 0) i += e; return g.tag[i]; };
+  const u0 = along(g.o[m]), w = out(g.o[m]), row = far => { const k = Math.max(1, Math.ceil(Math.abs(far - u0)/4)); return Array.from({length:k}, (_, i) => u0 + (far - u0)*(i + 1)/k); };
+  const us = [...(ends[0] == null ? [] : row(-ends[0]).reverse()), u0, ...(ends[1] == null ? [] : row(ends[1]))], a = ends[0] == null ? m : 0, b = ends[1] == null ? m + 1 : g.o.length;
+  const pre = ends[0] == null ? [0, a] : [0, 0], post = ends[1] == null ? [b, g.o.length] : [0, 0], join = (k, mid) => [...g[k].slice(...pre), ...mid, ...g[k].slice(...post)];
+  const o = join("o", us.map(u => [n[0]*w + ax[0]*u, n[1]*w + ax[1]*u]));
+  return {o, v:join("v", us.map(() => n)), closed:false, tag:join("tag", us.map(tagAt)), frac:o.map((_, i) => i/Math.max(1, o.length - 1))};
 }
 /* How far round a rounded corner of the bowl (as a share of the corner) a stand on top must carry on for its front, d
    out from the play, to reach the end of the pitch: the corner's curve starts r short of the pitch's end, so without
@@ -156,24 +172,32 @@ function bowlRuns(nc){
   const tot = 4*(nc+1), range = p => { const g = Math.floor(p/2); return p % 2 ? [g*(nc+1)+nc, (g+1)*(nc+1)] : [g*(nc+1), g*(nc+1)+nc]; };
   return runs.map(r => ({lo:range(r.from)[0], hi:range(r.to)[1] % tot}));
 }
-/* A horseshoe's arms: where a long side's corner and the end beyond it are both left out, the side carries straight on
-   in its own direction to the end line of the play, squared off there, instead of stopping where the corner would have
-   started to curve. geo is one unbroken stretch of the bowl; F the playing area. (A side that already fans at its end,
-   as with angled or square corners, is left as it is.) */
-function bowlArms(geo, nc, F){
+/* Where a stretch ends on the line between a side and a corner that's left out, its last slice counts as the side, not the
+   (empty) corner, or the bowl would drop to nothing there under the stand on top. */
+function sideEnds(geo, nc){
+  const T = geo.tag.slice(), end = T.length - 1; if (geo.closed || end < 1) return geo;
+  for (const [i, d] of [[0, 1], [end, -1]]){ const at = bowlPiece(T[i], nc), next = bowlPiece(T[i] + d*.5, nc); if (at.corner && bowlGone(at.key) && !next.corner && !bowlGone(next.key)) T[i] += d*.01; }
+  return Object.assign({}, geo, {tag:T});
+}
+/* A horseshoe's arms: where a side's corner and the side beyond it are both left out, the side carries straight on in its
+   own direction to the end of the play (the goal line, or the touchline), squared off there, instead of stopping where the
+   corner would have started, or fanning out into it as an angled or square corner does. geo is one unbroken stretch of the
+   bowl; F the playing area; free(corner, side beyond): with stands on the bowl, whether that corner is empty. */
+function bowlArms(geo, nc, F, free){
   if (geo.closed || geo.o.length < 2) return geo;
-  const O = geo.o.slice(), V = geo.v.slice(), T = geo.tag.slice(), half = F.W/2;
   for (const first of [true, false]){
-    const e = first ? 0 : O.length - 1, pc = bowlPiece(T[e] + (first ? .5 : -.5), nc); if (pc.corner || (pc.key !== "N" && pc.key !== "S")) continue;
+    const last = geo.o.length - 1, e = first ? 0 : last, pc = bowlPiece(geo.tag[e] + (first ? .5 : -.5), nc); if (pc.corner) continue;
     const i = BOWL_PIECES.indexOf(pc.key), c = BOWL_PIECES[(i + (first ? 7 : 1)) % 8], end = BOWL_PIECES[(i + (first ? 6 : 2)) % 8];
-    const n = SIDE_DIR[pc.key], v = V[e], l = Math.hypot(v[0], v[1]) || 1; if (!bowlGone(c) || !bowlGone(end) || (v[0]*n[0] + v[1]*n[1])/l < .9999) continue;
-    const dir = Math.sign(O[e][0] - O[first ? 1 : e - 1][0]) || 1, gap = half - Math.abs(O[e][0]); if (gap < .5) continue;
-    const k = Math.max(1, Math.round(gap/4)), add = []; T[e] += first ? .01 : -.01; // (the old end now counts as the side too, not the corner)
-    for (let s=1;s<=k;s++) add.push([O[e][0] + dir*gap*s/k, O[e][1]]);
-    if (first){ O.unshift(...add.reverse()); V.unshift(...add.map(() => v)); T.unshift(...add.map(() => T[0])); } // (tagged just inside the side, so they count as that side, not the corner)
-    else { O.push(...add); V.push(...add.map(() => v)); T.push(...add.map(() => T[T.length - 1])); }
+    if (!bowlGone(c) || !bowlGone(end) || (free && !free(CORNERS.find(x => x.key === c), end))) continue;
+    const n = SIDE_DIR[pc.key], ax = Math.abs(n[0]) > .5 ? 1 : 0, half = (ax ? F.H : F.W)/2, v = geo.v[e], l = Math.hypot(v[0], v[1]) || 1, at = geo.o[e];
+    if ((v[0]*n[0] + v[1]*n[1])/l < .9999){ geo = runOn(geo, pc.key, first ? [half, null] : [null, half]); continue; } // it fans at its end: straightened from its middle
+    const dir = Math.sign(at[ax] - geo.o[first ? 1 : e - 1][ax]) || (first ? -1 : 1)*Math.sign(SIDE_DIR[CORNERS.find(x => x.a === pc.key).b][ax]), gap = half - dir*at[ax]; if (gap < .5) continue;
+    const O = geo.o.slice(), V = geo.v.slice(), T = geo.tag.slice(), k = Math.max(1, Math.round(gap/4)), add = [], put = first ? "unshift" : "push"; T[e] += first ? .01 : -.01; // (the old end now counts as the side too, not the corner)
+    for (let q=1;q<=k;q++){ const p = at.slice(); p[ax] += dir*gap*q/k; add.push(p); } if (first) add.reverse();
+    const t = T[e]; O[put](...add); V[put](...add.map(() => v)); T[put](...add.map(() => t)); // (tagged just inside the side, so they count as that side, not the corner)
+    geo = {o:O, v:V, closed:false, tag:T, frac:O.map((_, i) => i/Math.max(1, O.length - 1))};
   }
-  return O.length === geo.o.length ? geo : {o:O, v:V, closed:false, tag:T, frac:O.map((_, i) => i/Math.max(1, O.length - 1))};
+  return geo;
 }
 /* Distance along a line from o (in steps of v) to where it meets an ellipse round the centre, on the far side. */
 function ellipseHit(o, v, A, B){

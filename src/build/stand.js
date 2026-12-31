@@ -179,7 +179,7 @@ function standOutline(ALL, STAND){
   const tangent = (i, d = s0) => { let a, b;
     if (closed){ a = pt((i-1+m)%m,d); b = pt((i+1)%m,d); } else { a = pt(Math.max(0,i-1),d); b = pt(Math.min(m-1,i+1),d); }
     const tx = b[0]-a[0], tz = b[1]-a[1], l = Math.hypot(tx,tz) || 1; return [tx/l, tz/l]; };
-  const above = st.drawFrom > 0, K = Math.max(0, ...profs.map(p => p.length));
+  const above = st.drawFrom > 0 && !bowlGone(st.ck || st.key), K = Math.max(0, ...profs.map(p => p.length));
   const realCount = Math.max(0, ...profs.map(p => p.filter((x,k) => k >= st.drawFrom && !x.ghost).length));
   STAND.vehOut = null; STAND.standWc = 0; STAND.standSeats = 0; STAND.standEvac = 0; STAND.standTop = 0; STAND.standBack = 0; const kinds = new Set(), segRecs = [], tierRecs = [], towerReqs = [];
   const wallBase = sty.wall === "concrete" ? "concrete" : sty.wall === "glassClad" ? "glassClad" : "clad_" + cfg.style;

@@ -140,6 +140,7 @@ const pct = v => Math.round(v*100) + "%";
 const lower = k => SIDE_NAMES[k].toLowerCase();
 function cornerSummary(c){
   const P = cornerPlan(c), A = S.stands[c.a], B = S.stands[c.b], bits = [];
+  if (P.cut && layoutOf() === "hybrid") return `Both stands' upper tiers run straight on past the pitch, over the lower bowl, with their front corners clipped to fit and ${P.cut === "gap" ? "a gap" : "a barrier"} between them. Set how far under each stand's Length.`;
   if (P.cut) return `Both stands run on past the pitch, with their front corners clipped to fit and ${P.cut === "gap" ? "an emergency way out" : "a barrier"} between them. ${P.cut === "gap" ? "The front tiers can leave through it, so it counts in the emergency check. " : ""}Set how far under each stand's Length.`;
   if (P.ra > 0) bits.push(`The ${lower(c.a)} runs ${Math.round(P.ra)} m past the pitch into it.`);
   if (P.rb > 0) bits.push(`The ${lower(c.b)} runs ${Math.round(P.rb)} m past the pitch into it.`);
@@ -204,9 +205,9 @@ function renderEditor(){
       ${CORNERS.map(c => { const cc = S.corners[c.key], P = cornerPlan(c), how = cornerHow(c, P), both = S.stands[c.a].tiers.length > 0 && S.stands[c.b].tiers.length > 0;
         return `<div class="cornerbox"><div class="tier-h"><span>${c.name}</span></div>
         <div class="row"><label>Corner</label><select data-cmode="${c.key}" aria-label="${c.name}">
-          ${[["open","Open"],["fill","Filled by the stands"],["stand","Its own corner stand"]].concat(both && layoutOf() === "stands" ? [["gap","Both run on, gap between"], ["barrier","Both run on, barrier between"]] : [], how === "part" ? [["part","Part way (set under each stand's Length)"]] : []).map(([v,l]) => `<option value="${v}"${how === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
-        ${CUT_GAP[how] ? "" : `<div class="row"><label>Shape</label><select data-cshape="${c.key}" aria-label="Shape of the ${c.name.toLowerCase()}">${[["", `Same as the rest (${{curved:"curved", angled:"angled", square:"right angle"}[S.cornerShape || "curved"]})`], ["curved","Curved"], ["angled","Angled"], ["square","Right angle"]].map(([v, l]) => `<option value="${v}"${(cc.shape || "") === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>`}
-        ${!CUT_GAP[how] && layoutOf() !== "stands" && (cc.shape || S.cornerShape) !== "square" ? `<div class="row"><label>Curve size</label><output>${cc.r >= 0 ? cc.r : S.corner} m</output>
+          ${[["open","Open"],["fill","Filled by the stands"],["stand","Its own corner stand"]].concat(both && canRunOn() ? [["gap","Both run on, gap between"], ["barrier","Both run on, barrier between"]] : [], how === "part" ? [["part","Part way (set under each stand's Length)"]] : []).map(([v,l]) => `<option value="${v}"${how === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>
+        ${CUT_GAP[how] && layoutOf() === "stands" ? "" : `<div class="row"><label>Shape</label><select data-cshape="${c.key}" aria-label="Shape of the ${c.name.toLowerCase()}">${[["", `Same as the rest (${{curved:"curved", angled:"angled", square:"right angle"}[S.cornerShape || "curved"]})`], ["curved","Curved"], ["angled","Angled"], ["square","Right angle"]].map(([v, l]) => `<option value="${v}"${(cc.shape || "") === v ? " selected" : ""}>${l}</option>`).join("")}</select></div>`}
+        ${layoutOf() !== "stands" && (cc.shape || S.cornerShape) !== "square" ? `<div class="row"><label>Curve size</label><output>${cc.r >= 0 ? cc.r : S.corner} m</output>
           <input type="range" data-cr="${c.key}" min="0" max="40" step="1" value="${cc.r >= 0 ? cc.r : S.corner}" aria-label="Curve size of the ${c.name.toLowerCase()}"></div>` : ""}
         ${how === "fill" && both ? `<div class="row"><label>Where they meet</label><output>${meetText(c, P.wa)}</output>
           <input type="range" data-cmeet="${c.key}" min="0" max="100" step="5" value="${Math.round(P.wa*100)}" aria-label="Where the stands meet in ${c.name}"></div>` : ""}
@@ -251,7 +252,7 @@ function renderEditor(){
         ${above ? check("Square off the ends (rows run straight to an open end rather than fanning out; where it meets another stand it still curves round to join it)", "squareEnds", !!cfg.squareEnds) : ""}</div></details>` : ""}
       ${above ? `<p class="hint">These tiers sit on top of the lower bowl and follow its shape. Remove them all to leave just the bowl here, with or without a roof.${bowlGone(tab) ? " The lower bowl is left out on this side, so they start at ground level." : ""}</p>` : ""}
       ${bowl || ring ? bowlShapeBlock() : ""}
-      ${tierBlocks(cfg.tiers, above, "", (bowl || ring) && S.bowl.varyRows, !bowl && !ring)}
+      ${tierBlocks(cfg.tiers, above && !bowlGone(tab), "", (bowl || ring) && S.bowl.varyRows, !bowl && !ring)}
       ${noRoof ? first("roofside") : ""}${noWalls ? first("outside") : ""}
       ${cfg.tiers.length < MAX_TIERS ? `<button class="btn small" data-act="addTier" data-also="${noRoof ? "roof " : ""}${noWalls ? "outside" : ""}">Add a tier</button>` : `<p class="hint">${MAX_TIERS} tiers is as high as it goes.</p>`}
       ${ring ? `<p class="hint roofside">The lower bowl has no roof of its own. Pick a stand to change its roof.</p>` : noRoof ? "" : (gUnder() ? "" : `<div class="acts-row roofside"><button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button><button class="btn small" data-act="altRoof">Try another roof</button></div>`) + roofBlock(cfg, bowl)}
