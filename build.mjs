@@ -2,8 +2,9 @@
 // three.js and the fonts are packed into the page too, so it never depends on another website being up.
 // Run: npm install   (once)   then   npm run build
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
-import { transformSync, buildSync } from "esbuild";
+import { transformSync, buildSync, build as bundle } from "esbuild";
 import { minify } from "terser";
+import { slimThree, squeezeTagged } from "./slim-three.mjs";
 import { groundPages } from "./grounds/pages.mjs";
 
 const read = p => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -18,7 +19,8 @@ const FILES = [
   "ui/cards.js", "ui/readout.js", "ui/camera.js", "ui/stand-editor.js", "ui/ground.js", "ui/saving.js", "ui/simple.js", "ui/welcome.js", "ui/analytics.js",
 ];
 // if the 3D engine didn't arrive (a page cut off part way), boot.js shows a card instead of the app starting
-const js = "(function(){\nif (typeof THREE === \"undefined\" || !THREE.OrbitControls){ if (window.gwNo3D) window.gwNo3D(); return; }\n" + FILES.map(src).join("\n") + "\n})();\n";
+const appCode = FILES.map(src).join("\n");
+const js = "(function(){\nif (typeof THREE === \"undefined\" || !THREE.OrbitControls){ if (window.gwNo3D) window.gwNo3D(); return; }\n" + squeezeTagged(appCode) + "\n})();\n";
 const css = src("styles.css");
 const body = src("body.html");
 const boot = src("boot.js");
@@ -28,13 +30,13 @@ const boot = src("boot.js");
 // kept, which leaves out most of the library; the list is worked out here, so there's nothing to keep up to date.
 // Add-ons (camera controls) live in their own files; any of these the app names is bundled too.
 const ADDONS = {OrbitControls:"controls/OrbitControls.js"};
-const named = [...new Set(FILES.map(src).join("\n").match(/\bTHREE\.[A-Za-z0-9_]+/g).map(n => n.slice(6)))].sort();
+const named = [...new Set(appCode.match(/\bTHREE\.[A-Za-z0-9_]+/g).map(n => n.slice(6)))].sort();
 const used = named.filter(n => !ADDONS[n]), addons = named.filter(n => ADDONS[n]);
-const three = buildSync({
+const three = (await bundle({
   stdin: { contents: `import { ${used.join(", ")} } from "three";\n` + addons.map(n => `import { ${n} } from "three/examples/jsm/${ADDONS[n]}";\n`).join("") +
     `window.THREE = { ${named.join(", ")} };`, resolveDir: new URL(".", import.meta.url).pathname },
-  bundle: true, minify: !dev, format: "iife", target: "es2020", write: false, legalComments: "none",
-}).outputFiles[0].text;
+  bundle: true, minify: !dev, format: "iife", target: "es2020", write: false, legalComments: "none", plugins: [slimThree(appCode)], // (see slim-three.mjs)
+})).outputFiles[0].text;
 
 // Vercel Web Analytics: bundle the inject function into the page
 const analytics = buildSync({
@@ -58,9 +60,10 @@ const fontCss = FONTS.flatMap(([family, pkg, weights]) => weights.map(w => {
   return `@font-face{font-family:"${family}";font-style:normal;font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${data}) format("woff2")}`;
 })).join("\n");
 
-const min = (code, loader) => dev ? code : transformSync(code, { minify: true, target: "es2019", loader }).code;
-// the app's own code is squeezed again by terser, which gets it about 3% smaller than esbuild does alone
-const outJs = dev ? js : (await minify(min(js, "js"), {ecma: 2019, compress: {passes: 2}, format: {ecma: 2019}})).code;
+const min = (code, loader) => dev ? code : transformSync(code, { minify: true, target: "es2020", loader }).code;
+// the app's code and three.js are squeezed again by terser, which gets them about 3% smaller than esbuild does alone
+const squeeze = async code => dev ? code : (await minify(code, {ecma: 2020, compress: {passes: 3}, format: {ecma: 2020}})).code;
+const outJs = await squeeze(min(js, "js")), outThree = await squeeze(three);
 const outBoot = min(boot, "js");
 const outCss = min(css, "css");
 const outBody = dev ? body : body.replace(/\n\s+/g, "\n");
@@ -107,7 +110,7 @@ ${outCss}</style>
 <body>
 ${outBody}
 <script>${outBoot}</script>
-<script>${three}</script>
+<script>${outThree}</script>
 <script>${outJs}</script>
 <script>${analytics}</script>
 <script>if(window.__vercelAnalyticsInject&&location.protocol==="https:"&&!/localhost|-git-|-projects\\.vercel\\.app$/.test(location.hostname)){window.__vercelAnalyticsInject();}</script>

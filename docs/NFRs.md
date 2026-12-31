@@ -8,7 +8,7 @@ These describe *how well* Groundworks should work, rather than what it does. Eac
 
 | # | Requirement | Target | Status |
 |---|---|---|---|
-| P1 | Download size | The page is under 400 KB compressed. | ✅ About 340 KB with gzip (GitHub Pages compresses automatically). |
+| P1 | Download size | The page is under 400 KB compressed. | ✅ About 345 KB with gzip (GitHub Pages compresses automatically). |
 | P2 | First view | On a mid-range phone with 4G, the stadium is on screen within 3 seconds. | 🟡 A loading screen shows straight away. Still to be timed on a real phone. |
 | P3 | Response to edits | A change to a setting shows in the 3D view within 0.5 seconds. | 🟡 Instant on a laptop. Check on a mid-range phone. |
 | P4 | Smooth movement | Orbiting the camera stays at 30 frames per second or better on a 2021 mid-range phone. | 🟡 Not yet measured. |

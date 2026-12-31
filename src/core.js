@@ -237,13 +237,6 @@ function enterDist(poly, o, v, d0){
   }
   return best;
 }
-/* Where a slice's line (o + d·v, d may be negative) last crosses an outline: the far edge of it, seen from inside. */
-function lineHit(poly, o, v){
-  let best = null;
-  for (let k=0;k<poly.length;k++){ const A = poly[k], B = poly[(k+1)%poly.length], E = [B[0]-A[0], B[1]-A[1]], den = cross(v, E); if (Math.abs(den) < 1e-12) continue;
-    const w = [A[0]-o[0], A[1]-o[1]], d = cross(w, E)/den, s = cross(w, v)/den; if (s >= -1e-9 && s <= 1+1e-9 && (best == null || d > best)) best = d; }
-  return best;
-}
 /* A site feature's footprint, grown by a margin. */
 function featurePoly(f, margin){
   const a = (f.angle || 0)*Math.PI/180, u = [Math.cos(a), Math.sin(a)], n = [-u[1], u[0]], L = f.length/2 + (margin || 0), W = f.width/2 + (margin || 0);
@@ -376,7 +369,7 @@ for (const st in STYLES) M["clad_"+st] = std({color:STYLES[st].clad, roughness: 
 /* Weathering, worked out on the graphics card from where each point is, so it needs no extra pictures and costs phones
    next to nothing: big soft patches of lighter and darker tone across each stand, rain streaks running down the walls
    from ledges and roof edges, and grime along the bottom few metres where splashes and feet reach. */
-const WEATHER_GLSL = `
+const WEATHER_GLSL = /* glsl */`
 float wHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); }
 float wNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
   return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y); }`;
@@ -387,7 +380,7 @@ function weather(m, streaks){
     sh.uniforms.wStreak = {value: m.userData.weather};
     sh.vertexShader = "varying vec3 vWPos; varying vec3 vWN;\n" + sh.vertexShader.replace("#include <begin_vertex>",
       "#include <begin_vertex>\n vWPos = (modelMatrix*vec4(transformed, 1.0)).xyz; vWN = normalize(mat3(modelMatrix)*objectNormal);");
-    sh.fragmentShader = "varying vec3 vWPos; varying vec3 vWN; uniform float wStreak;" + WEATHER_GLSL + "\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+    sh.fragmentShader = "varying vec3 vWPos; varying vec3 vWN; uniform float wStreak;" + WEATHER_GLSL + "\n" + sh.fragmentShader.replace("#include <color_fragment>", /* glsl */`#include <color_fragment>
       { float tone = 1.0 + (wNoise(vWPos.xz*0.035) - 0.5)*0.24 + (wNoise(vWPos.xz*0.21 + 7.0) - 0.5)*0.08;
         float wall = smoothstep(0.35, 0.9, 1.0 - abs(vWN.y));
         vec2 side = normalize(vec2(-vWN.z, vWN.x) + vec2(1e-4)); float along = dot(vWPos.xz, side);
@@ -406,7 +399,7 @@ for (const k of ["roofSolid", "roofConcrete", "roofGreen", "roofEdge"]) weather(
 M.window.metalness = .25; M.window.roughness = .06; M.window.color.set(0x1c2630);
 if (!LIGHT) M.window.onBeforeCompile = sh => {
   sh.vertexShader = "varying vec3 vWPos;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vWPos = (modelMatrix*vec4(transformed, 1.0)).xyz;");
-  sh.fragmentShader = "varying vec3 vWPos;" + WEATHER_GLSL + "\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+  sh.fragmentShader = "varying vec3 vWPos;" + WEATHER_GLSL + "\n" + sh.fragmentShader.replace("#include <color_fragment>", /* glsl */`#include <color_fragment>
     { vec2 cell = floor(vec2((vWPos.x + vWPos.z)*0.55, vWPos.y*0.3)); float r = wHash(cell), up = fract(vWPos.y*0.3);
       vec3 room = mix(vec3(0.05, 0.055, 0.06), vec3(0.32, 0.3, 0.26), smoothstep(0.55, 0.95, up)*step(0.35, r)); // a ceiling showing in most
       room = mix(room, vec3(0.5, 0.46, 0.36), step(0.86, r)*smoothstep(0.2, 0.9, up)); // the odd lit room
