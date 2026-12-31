@@ -154,15 +154,17 @@ function layoutStands(ALL){
 
 /* A lower bowl with stands on top of it. */
 function layoutHybrid(ALL){
-  const {set, shapeOf, radOf, nc, ringGeo, cornerCfg, shapeT, bendAt, lastBack, total4, bowlGeos, sideAt, levelBySide} = ALL;
+  const {F, set, shapeOf, radOf, nc, ringGeo, cornerCfg, shapeT, bendAt, lastBack, total4, bowlGeos, sideAt, levelBySide} = ALL;
   const ring = ringGeo(), rc = S.bowl.tiers.length, lowCfg = Object.assign({}, S.bowl, {roof:R("none")});
-  for (const geo of bowlGeos(ring).map(g => cornerGaps(g, nc, set)))
+  const plans = {}; for (const c of CORNERS) plans[c.key] = cornerPlan(c);
+  // a horseshoe's arms run on to the end line, bowl and stand alike, unless a stand fills that corner
+  const armed = g => bowlArms(sideEnds(g, nc), nc, F, c => { const P = plans[c.key], end = "NS".includes(c.a) ? c.b : c.a; return !P.stand && (S.stands[end].squareEnds || !((end === c.a ? P.wa : P.wb) > 0)); });
+  for (const geo of bowlGeos(ring).map(g => cornerGaps(armed(g), nc, set)))
     buildSliced(ALL, {name:"Lower bowl", key:"B", geo, cfg:lowCfg, set, tiersFor:i => splitTiers(geo, i, retype(geo, i, bowlTiersAt(geo.tag[i], nc))), tierRef:k => S.bowl.tiers[k], drawFrom:0, sel: tab === "B", sideAt:sideAt(geo), levelPiece:levelBySide(geo)});
   /* The stands on top of the bowl follow its shape, each wrapping as far round into its corners as it says. */
-  const plans = {}; for (const c of CORNERS) plans[c.key] = cornerPlan(c);
-  const past = (s, k, P) => P.stand || bowlGone(s) ? 0 : cornerReach(radOf(k), lastBack(profile(S.bowl.tiers, set)) || set, shapeOf(k)); // at least as far as the corner flags (where the bowl is left out on a side, its stand keeps to its own side and starts at ground level)
+  const past = (s, k, P) => P.stand || bowlGone(s) || bowlGone(k) ? 0 : cornerReach(radOf(k), lastBack(profile(S.bowl.tiers, set)) || set, shapeOf(k)); // at least as far as the corner flags (where the bowl is left out on a side, its stand keeps to its own side and starts at ground level; where only the corner is, its stand ends with the bowl under it)
   const geoOf = s => { const [gb, ga] = SIDE_GROUPS[s], kb = GROUP_KEY[gb], ka = GROUP_KEY[ga], P0 = plans[kb], P1 = plans[ka], na = CORNERS.find(c => c.key === kb).a, nb = CORNERS.find(c => c.key === ka).b;
-    const lo = gb*(nc+1) + nc*(1 - sideTurn(s, na, P0.wb, P0.wa, past(s, kb, P0), past(na, kb, P0), !bendAt)), hi = ga*(nc+1) + nc*sideTurn(s, nb, P1.wa, P1.wb, past(s, ka, P1), past(nb, ka, P1), !bendAt), g = subGeo(ring, lo, hi, total4);
+    const lo = gb*(nc+1) + nc*(1 - sideTurn(s, na, P0.wb, P0.wa, past(s, kb, P0), past(na, kb, P0), !bendAt)), hi = ga*(nc+1) + nc*sideTurn(s, nb, P1.wa, P1.wb, past(s, ka, P1), past(nb, ka, P1), !bendAt), g = armed(subGeo(ring, lo, hi, total4));
     return S.stands[s].squareEnds ? squareEnds(g, lastBack(profile(S.bowl.tiers, set)) || set, s) : g; }; // (squared off: its rows run straight on to its ends instead of fanning round)
   for (const s of SIDES){
     const cfg = S.stands[s]; if (!cfg.tiers.length && cfg.roof.shape === "none") continue;

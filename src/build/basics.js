@@ -156,17 +156,24 @@ function bowlRuns(nc){
   const tot = 4*(nc+1), range = p => { const g = Math.floor(p/2); return p % 2 ? [g*(nc+1)+nc, (g+1)*(nc+1)] : [g*(nc+1), g*(nc+1)+nc]; };
   return runs.map(r => ({lo:range(r.from)[0], hi:range(r.to)[1] % tot}));
 }
+/* Where a stretch ends on the line between a side and a corner that's left out, its last slice counts as the side, not the
+   (empty) corner, or the bowl would drop to nothing there under the stand on top. */
+function sideEnds(geo, nc){
+  const T = geo.tag.slice(), end = T.length - 1; if (geo.closed || end < 1) return geo;
+  for (const [i, d] of [[0, 1], [end, -1]]){ const at = bowlPiece(T[i], nc), next = bowlPiece(T[i] + d*.5, nc); if (at.corner && bowlGone(at.key) && !next.corner && !bowlGone(next.key)) T[i] += d*.01; }
+  return Object.assign({}, geo, {tag:T});
+}
 /* A horseshoe's arms: where a long side's corner and the end beyond it are both left out, the side carries straight on
    in its own direction to the end line of the play, squared off there, instead of stopping where the corner would have
    started to curve. geo is one unbroken stretch of the bowl; F the playing area. (A side that already fans at its end,
    as with angled or square corners, is left as it is.) */
-function bowlArms(geo, nc, F){
+function bowlArms(geo, nc, F, free){ // free(corner): with stands on the bowl, whether that corner is empty
   if (geo.closed || geo.o.length < 2) return geo;
   const O = geo.o.slice(), V = geo.v.slice(), T = geo.tag.slice(), half = F.W/2;
   for (const first of [true, false]){
     const e = first ? 0 : O.length - 1, pc = bowlPiece(T[e] + (first ? .5 : -.5), nc); if (pc.corner || (pc.key !== "N" && pc.key !== "S")) continue;
     const i = BOWL_PIECES.indexOf(pc.key), c = BOWL_PIECES[(i + (first ? 7 : 1)) % 8], end = BOWL_PIECES[(i + (first ? 6 : 2)) % 8];
-    const n = SIDE_DIR[pc.key], v = V[e], l = Math.hypot(v[0], v[1]) || 1; if (!bowlGone(c) || !bowlGone(end) || (v[0]*n[0] + v[1]*n[1])/l < .9999) continue;
+    const n = SIDE_DIR[pc.key], v = V[e], l = Math.hypot(v[0], v[1]) || 1; if (!bowlGone(c) || !bowlGone(end) || (free && !free(CORNERS.find(x => x.key === c))) || (v[0]*n[0] + v[1]*n[1])/l < .9999) continue;
     const dir = Math.sign(O[e][0] - O[first ? 1 : e - 1][0]) || 1, gap = half - Math.abs(O[e][0]); if (gap < .5) continue;
     const k = Math.max(1, Math.round(gap/4)), add = []; T[e] += first ? .01 : -.01; // (the old end now counts as the side too, not the corner)
     for (let s=1;s<=k;s++) add.push([O[e][0] + dir*gap*s/k, O[e][1]]);

@@ -251,7 +251,7 @@ function renderEditor(){
         ${above ? check("Square off the ends (rows run straight to an open end rather than fanning out; where it meets another stand it still curves round to join it)", "squareEnds", !!cfg.squareEnds) : ""}</div></details>` : ""}
       ${above ? `<p class="hint">These tiers sit on top of the lower bowl and follow its shape. Remove them all to leave just the bowl here, with or without a roof.${bowlGone(tab) ? " The lower bowl is left out on this side, so they start at ground level." : ""}</p>` : ""}
       ${bowl || ring ? bowlShapeBlock() : ""}
-      ${tierBlocks(cfg.tiers, above, "", (bowl || ring) && S.bowl.varyRows, !bowl && !ring)}
+      ${tierBlocks(cfg.tiers, above && !bowlGone(tab), "", (bowl || ring) && S.bowl.varyRows, !bowl && !ring)}
       ${noRoof ? first("roofside") : ""}${noWalls ? first("outside") : ""}
       ${cfg.tiers.length < MAX_TIERS ? `<button class="btn small" data-act="addTier" data-also="${noRoof ? "roof " : ""}${noWalls ? "outside" : ""}">Add a tier</button>` : `<p class="hint">${MAX_TIERS} tiers is as high as it goes.</p>`}
       ${ring ? `<p class="hint roofside">The lower bowl has no roof of its own. Pick a stand to change its roof.</p>` : noRoof ? "" : (gUnder() ? "" : `<div class="acts-row roofside"><button class="btn small" data-act="toggleRoof">${cfg.roof.shape === "none" ? "+ Roof" : "Remove roof"}</button><button class="btn small" data-act="altRoof">Try another roof</button></div>`) + roofBlock(cfg, bowl)}
