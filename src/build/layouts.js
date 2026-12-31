@@ -165,6 +165,9 @@ function layoutHybrid(ALL){
   const past = (s, k, P) => P.stand || bowlGone(s) || bowlGone(k) ? 0 : cornerReach(radOf(k), lastBack(profile(S.bowl.tiers, set)) || set, shapeOf(k)); // at least as far as the corner flags (where the bowl is left out on a side, its stand keeps to its own side and starts at ground level; where only the corner is, its stand ends with the bowl under it)
   const geoOf = s => { const [gb, ga] = SIDE_GROUPS[s], kb = GROUP_KEY[gb], ka = GROUP_KEY[ga], P0 = plans[kb], P1 = plans[ka], na = CORNERS.find(c => c.key === kb).a, nb = CORNERS.find(c => c.key === ka).b;
     const lo = gb*(nc+1) + nc*(1 - sideTurn(s, na, P0.wb, P0.wa, past(s, kb, P0), past(na, kb, P0), !bendAt)), hi = ga*(nc+1) + nc*sideTurn(s, nb, P1.wa, P1.wb, past(s, ka, P1), past(nb, ka, P1), !bendAt), g = armed(subGeo(ring, lo, hi, total4));
+    // at an open right-angle corner the rows would fan out until the two stands met: instead each stops at the end of the pitch, squared off
+    const half = ("NS".includes(s) ? F.W : F.H)/2, open = (k, P) => shapeOf(k) === "square" && !bowlGone(k) && !P.cut && !P.stand && !P.wa && !P.wb ? half : null, sq = [open(kb, P0), open(ka, P1)];
+    if (!S.stands[s].squareEnds && (sq[0] || sq[1])) return runOn(g, s, sq, tagOf(s));
     return S.stands[s].squareEnds ? squareEnds(g, lastBack(profile(S.bowl.tiers, set)) || set, s) : g; }; // (squared off: its rows run straight on to its ends instead of fanning round)
   /* Where two stands both run on past the pitch at a corner (as separate stands can), their upper tiers go straight on over the
      bowl, front corners clipped to pass each other, with a gap or a barrier between them. e: which end of the stand. */
