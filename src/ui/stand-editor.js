@@ -113,6 +113,7 @@ function roofBlock(cfg, bowl){
     ${rf.support === "toptruss" || rf.topTruss ? pick("The truss comes down", "roof.trussEnds", trussEndsOf(rf), TRUSS_ENDS) : ""}
     ${check("Level roofline (one straight height along the stand)", "roof.level", rf.level !== false)}
     ${bowl ? "" : check("Glass screens at the open ends (so the roof doesn't look as if it's floating)", "roof.endScreens", rf.endScreens !== false)}
+    ${canSquare() ? check(`Square off the ends (${SIDE_NAMES[OPPOSITE[tab]] && S.stands[OPPOSITE[tab]].tiers.length ? `this stand and the ${lower(OPPOSITE[tab])} run` : "this stand runs"} straight, and ${SIDES.filter(k => k !== tab && k !== OPPOSITE[tab]).map(k => "the " + lower(k)).join(" and ")} stop at the pitch)`, "squareOff", isSquared(tab)) : ""}
     ${check("Line up every roof in the ground at the same height", "roofAlign", !!S.roofAlign)}
     ${SIDE_NAMES[tab] && !bowl && !S.roofAlign ? pick("Roof height", "roof.match", rf.match || "", Object.assign({"":"Its own"}, ...SIDES.filter(k => k !== tab).map(k => ({[k]:"Same as the " + SIDE_NAMES[k].toLowerCase()})))) + (rf.match ? `<p class="hint">If this stand is taller, its rows stay as they are and its roof angles down towards the play to line up, instead of using its own tilt.</p>` : "") : ""}
     ${pair(rf.level !== false ? "Height above the tallest row" : "Height above the top row", "roof.lift", rf.lift, 1.5, 40, 0.5, "m")}
@@ -167,6 +168,28 @@ function setCorner(c, how){
   else { A.wrap1 = 0; B.wrap0 = 0; S.corners[c.key].mode = how === "stand" ? "stand" : "open";
     if (how === "stand" && !S.cornerCustom.length) S.cornerCustom.push(t("seated", 12, 22)); }
   return true;
+}
+/* Square off the ends (Roof tab, separate stands): a roof copies the stand under it, so it's the stands that are straightened.
+   This one and the one opposite run straight past the pitch, as far as the backs of the stands at either end (40 m at most, or
+   further if they already did), and those stop at the pitch. What the corners were like before is kept in the design
+   (S.squareWas, one for each pair of stands), so unticking it puts them back. */
+const canSquare = () => layoutOf() === "stands" && SIDES.includes(tab);
+const squarePair = s => [s, OPPOSITE[s]].filter(k => S.stands[k].tiers.length);
+const isSquared = s => squarePair(s).every(k => [0, 1].every(e => !(S.stands[k]["wrap" + e] > 0) && !cornerPlan(CORNERS.find(c => c.key === SIDE_ENDS[k][e])).cut));
+const ENDS = ["run0", "run1", "wrap0", "wrap1"];
+function squareOff(s, on){
+  const axis = "NS".includes(s) ? "NS" : "EW", was = (S.squareWas || {})[axis];
+  if (on){
+    const runs = squarePair(s).flatMap(k => [0, 1].map(e => { const st = S.stands[k], c = CORNERS.find(x => x.key === SIDE_ENDS[k][e]), nb = S.stands[c.a === k ? c.b : c.a], from = nb.tiers.length ? nb : st;
+      return [st, "run" + e, Math.max(+st["run" + e] || 0, Math.min(40, Math.round(Math.max(0, ...profile(from.tiers, from.dist == null ? S.setback : from.dist).map(p => p.rows > .5 ? p.back : 0)))))]; }));
+    S.squareWas = Object.assign({}, S.squareWas, {[axis]:{stands:Object.fromEntries(SIDES.map(k => [k, ENDS.map(f => +S.stands[k][f] || 0)])), corners:Object.fromEntries(CORNERS.map(c => [c.key, [S.corners[c.key].mode || "open", S.corners[c.key].cut || ""]]))}});
+    for (const c of CORNERS) setCorner(c, "open");
+    for (const [st, f, m] of runs) st[f] = m;
+    return; }
+  if (!was || !was.stands || !was.corners){ for (const c of CORNERS) setCorner(c, "fill"); return; } // never squared off here: the stands wrap round to meet instead
+  for (const k of SIDES) ENDS.forEach((f, i) => { S.stands[k][f] = +(was.stands[k] || [])[i] || 0; });
+  for (const c of CORNERS){ const [mode, cut] = was.corners[c.key] || [], cc = S.corners[c.key]; cc.mode = mode === "stand" ? mode : "open"; if (CUT_GAP[cut]) cc.cut = cut; else delete cc.cut; }
+  delete S.squareWas[axis];
 }
 /* A corner stand's own roof: how high it sits (its own height, or a neighbour's), its slope, and how far out it reaches. */
 const cornerSlide = (c, f, label, val, min, max, step, unit) => `<div class="row"><label>${label}</label><output>${val}${unit}</output>
@@ -341,6 +364,7 @@ $("editor").addEventListener("input", e => {
   if (!p || el.tagName === "SELECT") return;
   if (el.type === "checkbox"){
     if (p === "roofAlign"){ S.roofAlign = el.checked; renderEditor(); changed(); return; }
+    if (p === "squareOff"){ squareOff(tab, el.checked); renderEditor(); changed(); return; }
     if (p === "roof.level"){ setPath(targetObj(), p, el.checked); renderEditor(); changed(); return; }
     if (p === "bowlVary"){ S.bowl.varyRows = el.checked;
       if (el.checked) S.bowl.tiers.forEach(tr => { tr.sideRows = {N:tr.rows, S:tr.rows, E:tr.rows, W:tr.rows}; tr.sideType = {N:tr.type, S:tr.type, E:tr.type, W:tr.type}; });
